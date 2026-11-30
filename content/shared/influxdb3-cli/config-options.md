@@ -1052,6 +1052,7 @@ to Azure Blob Storage.
 - [object-store-retry-timeout](#object-store-retry-timeout)
 - [object-store-tls-allow-insecure](#object-store-tls-allow-insecure)
 - [object-store-tls-ca](#object-store-tls-ca)
+- [object-store-custom-options](#object-store-custom-options)
 
 #### bucket
 
@@ -1153,6 +1154,21 @@ signed by a private CA.
 | influxdb3 serve option  | Environment variables  |
 | :---------------------- | :-------------------- |
 | `--object-store-tls-ca` | `INFLUXDB3_OBJECT_STORE_TLS_CA` (preferred)<br>`OBJECT_STORE_TLS_CA` (deprecated; supported for backward compatibility) |
+
+***
+
+#### object-store-custom-options
+
+Specifies custom options for object store backends that require special handling.
+Currently supported options:
+
+- `unquote-etags`: Strips surrounding quotes from ETags in conditional update
+  (PUT) operations.  Useful for some S3-compatible backends that reject quoted
+  ETags in `If-Match` headers.
+
+| influxdb3 serve option          | Environment variables          |
+| :------------------------------ | :----------------------------- |
+| `--object-store-custom-options` | `INFLUXDB3_OBJECT_STORE_CUSTOM_OPTIONS` |
 
 ***
 
