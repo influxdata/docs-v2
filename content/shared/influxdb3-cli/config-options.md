@@ -393,6 +393,7 @@ export DATABASE_NODE=node0 && influxdb3 serve \
 #### object-store
 
 Specifies which object storage to use to store Parquet files.
+If you omit this option, {{< product-name >}} uses the `file` object store.
 This option supports the following values:
 
 - `memory`: Effectively no object persistence
