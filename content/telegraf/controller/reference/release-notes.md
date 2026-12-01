@@ -195,6 +195,11 @@ weight: 101
 
 ### Bug fixes
 
+- Show **Save** when you edit a configuration in the Telegraf Builder, and
+  warn before you leave the page with unsaved changes.
+  Previously, **Save** appeared only after switching to the Code Editor, and
+  navigating away discarded Builder edits without warning.
+  See [Update a configuration](/telegraf/controller/configs/update/#update-a-configuration).
 - Fix the **30m** auto-refresh interval on the **Agents** page, which
   refreshed every 5 hours.
 - Keep **API Tokens** highlighted in the navigation on token subpages.
