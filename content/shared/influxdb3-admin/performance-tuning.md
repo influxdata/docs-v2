@@ -89,7 +89,13 @@ Use the following to tune performance in _all-in-one_ deployments:
 > For specialized cluster nodes (ingest-only, query-only, etc.), see [Configure specialized cluster nodes](/influxdb3/version/admin/clustering/) for mode-specific optimizations.
 {{% /show-in %}}
 
-### Thread allocation (--num-io-threads{{% show-in "enterprise" %}}, --num-datafusion-threads{{% /show-in %}})
+{{% show-in "core" %}}
+### Thread allocation (`--num-io-threads`) {#thread-allocation-num-io-threads}
+{{% /show-in %}}
+
+{{% show-in "enterprise" %}}
+### Thread allocation (`--num-io-threads`, `--num-datafusion-threads`) {#thread-allocation-num-io-threads-num-datafusion-threads}
+{{% /show-in %}}
 
 {{% show-in "enterprise" %}}<span id="thread-allocation-num-io-threads-datafusion-num-threads"></span>{{% /show-in %}}
 
