@@ -143,10 +143,12 @@ influxdb3 --num-io-threads=4 serve \
 ```
 {{% /show-in %}}
 
+{{% show-in "enterprise" %}}
 > [!Warning]
 > #### Increase IO threads for concurrent writers
 >
 > If you have multiple concurrent writers (for example, Telegraf agents), the default of 2 IO threads can bottleneck write performance.
+{{% /show-in %}}
 
 ### Memory pool (--exec-mem-pool-size)
 
@@ -263,18 +265,20 @@ influxdb3 serve \
 
 ### CPU bottlenecks
 
-**Symptoms:** 100% CPU utilization, uneven thread usage (only 2 cores for writes)
+**Symptoms:** 100% CPU utilization, uneven thread usage{{% show-in "enterprise" %}} (only 2 cores for writes){{% /show-in %}}
 
 **Solutions:**
 1. Rebalance [thread allocation](#thread-allocation-num-io-threads{{% show-in "enterprise" %}}-num-datafusion-threads{{% /show-in %}})
-2. Check if only 2 cores are used for write parsing (increase IO threads)
+2. {{% show-in "core" %}}Check if a `--num-io-threads` setting limits write parsing to a few cores (remove the setting or increase it){{% /show-in %}}{{% show-in "enterprise" %}}Check if only 2 cores are used for write parsing (increase IO threads){{% /show-in %}}
 
+{{% show-in "enterprise" %}}
 > [!Important]
 > #### "My ingesters are only using 2 cores"
 > 
-> Increase `--num-io-threads` to 8-16+ for ingest nodes.{{% show-in "enterprise" %}} For dedicated ingest nodes with `--mode=ingest`, see [Configure ingest nodes](/influxdb3/version/admin/clustering/#configure-ingest-nodes).
+> Increase `--num-io-threads` to 8-16+ for ingest nodes. For dedicated ingest nodes with `--mode=ingest`, see [Configure ingest nodes](/influxdb3/version/admin/clustering/#configure-ingest-nodes).
 > On the upgraded storage engine, IO threads default to the licensed core count, so an ingester that uses only 2 cores usually has a `--num-io-threads` value carried over from its Parquet configuration.
-> Remove the setting. See [Reset thread counts before you upgrade](/influxdb3/enterprise/reference/internals/storage-engine/#reset-thread-counts-before-you-upgrade).{{% /show-in %}}
+> Remove the setting. See [Reset thread counts before you upgrade](/influxdb3/enterprise/reference/internals/storage-engine/#reset-thread-counts-before-you-upgrade).
+{{% /show-in %}}
 
 {{% show-in "enterprise" %}}
 The following issues are specific to the
