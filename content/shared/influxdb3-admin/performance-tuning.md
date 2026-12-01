@@ -112,17 +112,11 @@ Use the following to tune performance in _all-in-one_ deployments:
 {{% /show-in %}}
 
 {{% show-in "core" %}}
-```bash
-# Write-heavy: More IO threads
-influxdb3 --num-io-threads=12 serve \
-  --node-id=node0 \
-  --object-store=file --data-dir=~/.influxdb3
-
-# Query-heavy: Fewer IO threads
-influxdb3 --num-io-threads=4 serve \
-  --node-id=node0 \
-  --object-store=file --data-dir=~/.influxdb3
-```
+By default, the IO and DataFusion runtimes each use all available cores.
+A thread count lower than the number of cores gives that runtime fewer threads
+than the default.
+Set `--num-io-threads` or `--num-datafusion-threads` only when you want to
+restrict a runtime--for example, on a host that also runs other services.
 {{% /show-in %}}
 
 {{% show-in "enterprise" %}}
@@ -344,7 +338,7 @@ For a full list of replication options, see
 {{% show-in "core" %}}
 ```bash
 # 32-core system, high ingest rate
-influxdb3 --num-io-threads=12 serve \
+influxdb3 serve \
   --exec-mem-pool-size=80% \
   --wal-flush-interval=100ms \
   --node-id=node0 \
@@ -372,7 +366,7 @@ influxdb3 --num-io-threads=12 serve \
 {{% show-in "core" %}}
 ```bash
 # 32-core system, analytical queries
-influxdb3 --num-io-threads=4 serve \
+influxdb3 serve \
   --exec-mem-pool-size=90% \
   --file-cache-size=2gb \
   --node-id=node0 \
@@ -400,7 +394,7 @@ influxdb3 --num-io-threads=4 serve \
 {{% show-in "core" %}}
 ```bash
 # 32-core system, balanced operations
-influxdb3 --num-io-threads=8 serve \
+influxdb3 serve \
   --exec-mem-pool-size=70% \
   --file-cache-size=1gb \
   --node-id=node0 \
@@ -427,6 +421,12 @@ influxdb3 --num-io-threads=8 serve \
 
 ### Calculate optimal thread counts
 
+{{% show-in "core" %}}
+You don't need to calculate thread counts.
+By default, the IO and DataFusion runtimes each use all available cores.
+{{% /show-in %}}
+
+{{% show-in "enterprise" %}}
 Use this formula as a starting point:
 
 ```
@@ -437,6 +437,7 @@ Query complexity factor = Q (1-10, where 10 is most complex)
 IO threads = min(W + 2, N * 0.4)
 DataFusion threads = N - IO threads
 ```
+{{% /show-in %}}
 
 {{% show-in "enterprise" %}}
 > [!Important]
@@ -454,7 +455,7 @@ DataFusion threads = N - IO threads
 {{% show-in "core" %}}
 ```bash
 # Balanced configuration
-influxdb3 --num-io-threads=2 serve \
+influxdb3 serve \
   --exec-mem-pool-size=10GB \
   --file-cache-size=500mb \
   --node-id=node0 \
@@ -481,7 +482,7 @@ influxdb3 --num-io-threads=2 serve \
 {{% show-in "core" %}}
 ```bash
 # Write-optimized configuration
-influxdb3 --num-io-threads=6 serve \
+influxdb3 serve \
   --exec-mem-pool-size=45GB \
   --file-cache-size=2gb \
   --node-id=node0 \
@@ -509,7 +510,7 @@ influxdb3 --num-io-threads=6 serve \
 {{% show-in "core" %}}
 ```bash
 # Query-optimized configuration
-influxdb3 --num-io-threads=8 serve \
+influxdb3 serve \
   --exec-mem-pool-size=200GB \
   --file-cache-size=10gb \
   --object-store-connection-limit=200 \
@@ -790,10 +791,14 @@ iostat -x 1
 - Points dropped or rejected
 
 **Solutions:**
-1. Increase IO threads: `--num-io-threads=16`
+{{% show-in "core" %}}1. Remove any `--num-io-threads` setting that's lower than the number of cores
 2. Reduce batch sizes in writers
 3. Increase WAL flush frequency
-4. Check disk IO performance
+4. Check disk IO performance{{% /show-in %}}
+{{% show-in "enterprise" %}}1. Increase IO threads: `--num-io-threads=16`
+2. Reduce batch sizes in writers
+3. Increase WAL flush frequency
+4. Check disk IO performance{{% /show-in %}}
 
 ### Slow query performance
 
