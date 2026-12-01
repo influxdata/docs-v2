@@ -268,8 +268,10 @@ influxdb3 serve \
 **Symptoms:** 100% CPU utilization, uneven thread usage{{% show-in "enterprise" %}} (only 2 cores for writes){{% /show-in %}}
 
 **Solutions:**
-1. Rebalance [thread allocation](#thread-allocation-num-io-threads{{% show-in "enterprise" %}}-num-datafusion-threads{{% /show-in %}})
-2. {{% show-in "core" %}}Check if a `--num-io-threads` setting limits write parsing to a few cores (remove the setting or increase it){{% /show-in %}}{{% show-in "enterprise" %}}Check if only 2 cores are used for write parsing (increase IO threads){{% /show-in %}}
+{{% show-in "core" %}}1. Rebalance [thread allocation](#thread-allocation-num-io-threads{{% show-in "enterprise" %}}-num-datafusion-threads{{% /show-in %}})
+2. Check if a `--num-io-threads` setting limits write parsing to a few cores (remove the setting or increase it){{% /show-in %}}
+{{% show-in "enterprise" %}}1. Rebalance [thread allocation](#thread-allocation-num-io-threads{{% show-in "enterprise" %}}-num-datafusion-threads{{% /show-in %}})
+2. Check if only 2 cores are used for write parsing (increase IO threads){{% /show-in %}}
 
 {{% show-in "enterprise" %}}
 > [!Important]
