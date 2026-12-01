@@ -16,8 +16,7 @@ related:
   - /telegraf/controller/reference/api/
 ---
 
-{{% product-name %}} describes what a user or an API token may do with a
-**permission string**: a list of resources and the actions allowed on each.
+In {{% product-name %}}, a **permission string** describes what a user or an API token may do. A permission string consists of a list of resources and the actions allowed on each.
 Every [user role](/telegraf/controller/reference/authentication-authorization/#user-roles)
 has a fixed permission string, and every
 [API token](/telegraf/controller/tokens/) stores its own.
