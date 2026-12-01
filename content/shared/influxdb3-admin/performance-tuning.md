@@ -251,7 +251,7 @@ influxdb3 serve \
 **Symptoms:** Increasing write response times, timeouts, points dropped
 
 **Solutions:**
-1. Increase [IO threads](#thread-allocation-num-io-threads{{% show-in "enterprise" %}}-num-datafusion-threads{{% /show-in %}}) (default is only 2{{% show-in "enterprise" %}} on Parquet-engine clusters{{% /show-in %}})
+1. Increase [IO threads](#thread-allocation-num-io-threads{{% show-in "enterprise" %}}-num-datafusion-threads{{% /show-in %}}){{% show-in "enterprise" %}} (default is only 2 on Parquet-engine clusters){{% /show-in %}}
 2. Reduce [WAL flush interval](#wal-flush-interval-wal-flush-interval) (from 1s to 100ms)
 3. Check disk IO performance
 
