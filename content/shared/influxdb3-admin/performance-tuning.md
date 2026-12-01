@@ -93,8 +93,18 @@ Use the following to tune performance in _all-in-one_ deployments:
 
 {{% show-in "enterprise" %}}<span id="thread-allocation-num-io-threads-datafusion-num-threads"></span>{{% /show-in %}}
 
+{{% show-in "core" %}}
+**IO threads** handle HTTP requests and line protocol parsing. If you omit
+`--num-io-threads`, InfluxDB uses the parallelism available to the process.
+
+**DataFusion threads** process queries. If you omit
+`--num-datafusion-threads`, InfluxDB uses the detected CPU count without
+subtracting the IO threads.
+{{% /show-in %}}
+
+{{% show-in "enterprise" %}}
 **IO threads** handle HTTP requests and line protocol parsing. **Default: 2** (often insufficient).
-{{% show-in "enterprise" %}}**DataFusion threads** process queries and snapshots.{{% /show-in %}}
+**DataFusion threads** process queries and snapshots.
 
 > [!Note]
 > {{% product-name %}} automatically allocates remaining cores to DataFusion after reserving IO threads. You can configure both thread pools explicitly by setting the `--num-io-threads` and `--num-datafusion-threads` options.
