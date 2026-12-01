@@ -9,10 +9,9 @@ The goal is to find mistakes that a successful build, source search, and
 file-by-file PR review miss. Evaluate whether the **combined rendered site**
 tells a correct and coherent story for its intended readers.
 
-Reuse the existing preview and evidence pipeline. [DAR #806](https://github.com/influxdata/DAR/issues/806)
-owns the shared docs review and publication contract;
-[docs-tooling #493](https://github.com/influxdata/docs-tooling/issues/493)
-owns the execution/proof work. Extend their browser evaluator and report rather
+Reuse the existing preview and evidence pipeline. DAR provides the shared docs
+review and publication contract; docs-tooling provides the execution and proof
+capabilities. Extend their browser evaluator and report rather
 than adding another preview, CI system, approval mechanism, or tracker.
 
 ## 1. Assemble the candidate
@@ -81,14 +80,14 @@ InfluxDB docs.
 
 Use the existing revision-specific PR evidence report. Each finding includes:
 
-| Field | Content |
-| --- | --- |
-| Severity | Blocker, material, or advisory; state user impact |
-| Location | Staged URL, visible text/control, and navigation path |
-| Problem | What the reader sees and why it conflicts with the release brief or another page |
-| Evidence | Compared URLs, exact short quotes, screenshot or browser trace, source of truth |
-| Fix owner | Affected repository/PR or follow-up owner; unknown when not established |
-| Confidence | Confirmed defect or needs product clarification |
+| Field      | Content                                                                          |
+| ---------- | -------------------------------------------------------------------------------- |
+| Severity   | Blocker, material, or advisory; state user impact                                |
+| Location   | Staged URL, visible text/control, and navigation path                            |
+| Problem    | What the reader sees and why it conflicts with the release brief or another page |
+| Evidence   | Compared URLs, exact short quotes, screenshot or browser trace, source of truth  |
+| Fix owner  | Affected repository/PR or follow-up owner; unknown when not established          |
+| Confidence | Confirmed defect or needs product clarification                                  |
 
 Summarize the journeys actually followed, pages visited, areas not inspected,
 and current PR SHAs. Separate deterministic test outcomes from the agent's
@@ -102,7 +101,7 @@ Retain screenshots and traces under the existing 30-day evidence policy.
 The intended CI sequence is: **assemble candidate -> build and serve ->
 independent browser agent review -> update the existing evidence report**.
 Reuse the complete affected-page manifest and existing browser/proof workers
-under DAR #806 and docs-tooling #493. A human or release coordinator supplies
+in DAR and docs-tooling. A human or release coordinator supplies
 the launch brief and selects the candidate; the agent explores autonomously.
 
 Initially, run the same skill manually against a staging candidate as a
