@@ -108,6 +108,7 @@ subtracting the IO threads.
 
 > [!Note]
 > {{% product-name %}} automatically allocates remaining cores to DataFusion after reserving IO threads. You can configure both thread pools explicitly by setting the `--num-io-threads` and `--num-datafusion-threads` options.
+{{% /show-in %}}
 
 {{% show-in "enterprise" %}}
 > [!Important]
