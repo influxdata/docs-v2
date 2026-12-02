@@ -219,7 +219,7 @@ existing license if it's still valid.
 #### Default license file location
 
 When using the default license path (items 3-4 above), {{% product-name %}}
-looks for the license file in your [object store directory](/influxdb3/enterprise/get-started/setup/#object-store-examples):
+looks for the license file in your [object store directory](/influxdb3/enterprise/get-started/setup/#run-directly-on-your-machine):
 
 ```text
 <OBJECT_STORE>/<CLUSTER_ID>/commercial_license
