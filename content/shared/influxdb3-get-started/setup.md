@@ -198,10 +198,8 @@ influxdb3 serve \
 
 ### Run with Docker
 
-Choose Docker or Docker Compose to run the server in a container.
-
-{{< expand-wrapper >}}
-{{% expand "Docker with a mounted file system object store" %}}
+The following `docker run` example starts the server in a container.
+To use Docker Compose instead, see the [Compose example](#docker-compose-example) after it.
 
 To run the [Docker image](/influxdb3/version/install/#pull-the-docker-image) with persistent local storage, create the host directories and give the container user (UID and GID `1500:1500`) write access.
 The preparation command runs `chown` as root in a temporary container; the server runs as the image's default non-root user.
@@ -303,8 +301,10 @@ To restart the same container after it exits, rerun the command; `--rm` removes 
 > Create your admin token before allowing remote access.
 > For details, see [Docker port publishing and mapping](https://docs.docker.com/engine/network/port-publishing/).
 
-{{% /expand %}}
-{{% expand "Docker compose with a mounted file system object store" %}}
+#### Docker Compose example
+
+{{< expand-wrapper >}}
+{{% expand "Docker Compose with a mounted file system object store" %}}
 Before starting Compose, prepare the data and plugin directories with the same ownership as the Docker example:
 
 <!--pytest.mark.skip-->
