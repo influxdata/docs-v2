@@ -334,15 +334,20 @@ Merge your Core settings into this file rather than overwriting it.
     done
     ```
 
-3. Add your license email to the Enterprise configuration:
+3. Add your license email and license type to the Enterprise configuration:
 
     <!-- pytest.mark.skip -->
-    ```bash { placeholders="EMAIL_ADDRESS" }
+    ```bash { placeholders="EMAIL_ADDRESS|LICENSE_TYPE" }
     sudo sed -i 's|^#license-email.*|license-email = "EMAIL_ADDRESS"|' \
+      /etc/influxdb3/influxdb3-enterprise.conf
+    sudo sed -i 's|^#license-type.*|license-type = "LICENSE_TYPE"|' \
       /etc/influxdb3/influxdb3-enterprise.conf
     ```
 
-    Replace {{% code-placeholder-key %}}`EMAIL_ADDRESS`{{% /code-placeholder-key %}} with your email address for license activation.
+    Replace the following:
+
+    - {{% code-placeholder-key %}}`EMAIL_ADDRESS`{{% /code-placeholder-key %}}: your email address for license activation
+    - {{% code-placeholder-key %}}`LICENSE_TYPE`{{% /code-placeholder-key %}}: `trial` or `home`
 
 4. Verify the merged configuration:
 
