@@ -450,7 +450,7 @@ For the upgrade procedure, see
 
 Specifies the email address to associate with your {{< product-name >}} license
 and automatically responds to the interactive email prompt when the server starts.
-This option is mutually exclusive with [license-file](#license-file).
+This option is ignored when [`license-file`](#license-file) is set.
 
 | influxdb3 serve option | Environment variables |
 | :--------------------- | :-------------------- |
@@ -462,7 +462,7 @@ This option is mutually exclusive with [license-file](#license-file).
 
 Specifies the path to a license file for {{< product-name >}}. When provided, the license
 file's contents are used instead of requesting a new license.
-This option is mutually exclusive with [license-email](#license-email).
+When this option is set, [`license-email`](#license-email) and [`license-type`](#license-type) are ignored.
 
 | influxdb3 serve option | Environment variables |
 | :--------------------- | :-------------------- |
@@ -478,6 +478,8 @@ interactive license prompt. Provide one of the following license types:
 - `home`
 - `trial`
 - `commercial`
+
+This option is ignored when [`license-file`](#license-file) is set.
 
 | influxdb3 serve option | Environment variables |
 | :--------------------- | :-------------------- |
