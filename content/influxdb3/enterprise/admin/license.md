@@ -251,6 +251,11 @@ or other shared artifacts.
 The following examples show how to provide your license email for different
 {{% product-name %}} installation methods:
 
+These examples start a new {{% product-name %}} server.
+If you're upgrading from InfluxDB 3 Core, keep your Core node ID and data
+directory, and use the examples in
+[Upgrade from Core](/influxdb3/enterprise/admin/upgrade-from-core/).
+
 {{< code-tabs-wrapper >}}
 {{% code-tabs %}}
 [Quick install (CLI)](#)
@@ -295,7 +300,7 @@ services:
     container_name: influxdb3-enterprise
     image: influxdb:3-enterprise
     ports:
-      - 8181:8181
+      - "127.0.0.1:8181:8181"
     command:
       - influxdb3
       - serve
@@ -311,12 +316,12 @@ services:
     volumes:
       - type: bind
         # Path to store data on your host system
-        source: ~/.influxdb3/data
+        source: ~/.influxdb3/enterprise/data
         # Path to store data in the container
         target: /var/lib/influxdb3/data
       - type: bind
         # Path to store plugins on your host system
-        source: ~/.influxdb3/plugins
+        source: ~/.influxdb3/enterprise/plugins
         # Path to store plugins in the container
         target: /var/lib/influxdb3/plugins
 ```
@@ -325,10 +330,10 @@ Replace the following:
 
 - {{% code-placeholder-key %}}`EMAIL_ADDRESS`{{% /code-placeholder-key %}}: Your email address for license activation
 - {{% code-placeholder-key %}}`LICENSE_TYPE`{{% /code-placeholder-key %}}: `trial` or `home`
-- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: Your existing node identifier from Core
-- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: A new cluster identifier for Enterprise
-- {{% code-placeholder-key %}}`~/.influxdb3/data`{{% /code-placeholder-key %}}: The same data directory you used with Core
-- {{% code-placeholder-key %}}`~/.influxdb3/plugins`{{% /code-placeholder-key %}}: The same plugins directory you used with Core
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: A node identifier--for example, `node0`
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: A cluster identifier--for example, `cluster0`
+- `~/.influxdb3/enterprise/data`: The host directory where the server stores data
+- `~/.influxdb3/enterprise/plugins`: The host directory where the server stores plugins
 <!------------------------- END DOCKER COMPOSE ------------------------->
 {{% /code-tab-content %}}
 {{% code-tab-content %}}

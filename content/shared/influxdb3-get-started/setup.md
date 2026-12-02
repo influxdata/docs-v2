@@ -174,7 +174,7 @@ See [Object store examples](#object-store-examples).
 ### Run directly on your machine
 
 Use the installed `influxdb3` binary to start the server.
-The examples store data in `$HOME/.influxdb3` and bind the HTTP API to `127.0.0.1:8181` for local access.
+The examples store data in `$HOME/.influxdb3/data` and bind the HTTP API to `127.0.0.1:8181` for local access.
 
 {{% show-in "enterprise" %}}
 ```bash
@@ -183,7 +183,7 @@ influxdb3 serve \
   --cluster-id cluster01 \
   --object-store file \
   --http-bind 127.0.0.1:8181 \
-  --data-dir ~/.influxdb3
+  --data-dir ~/.influxdb3/data
 ```
 {{% /show-in %}}
 {{% show-in "core" %}}
@@ -192,7 +192,7 @@ influxdb3 serve \
   --node-id host01 \
   --object-store file \
   --http-bind 127.0.0.1:8181 \
-  --data-dir ~/.influxdb3
+  --data-dir ~/.influxdb3/data
 ```
 {{% /show-in %}}
 
@@ -209,7 +209,7 @@ The following commands use separate directories for Core and Enterprise so the e
 
 {{% show-in "enterprise" %}}
 <!--pytest.mark.skip-->
-```bash
+```bash { placeholders="EMAIL_ADDRESS|LICENSE_TYPE" }
 mkdir -p "$HOME/.influxdb3/enterprise/data" \
   "$HOME/.influxdb3/enterprise/plugins"
 
@@ -227,12 +227,21 @@ docker run --interactive --tty \
   influxdb:3-enterprise influxdb3 serve \
   --node-id node0 \
   --cluster-id cluster0 \
+  --license-email EMAIL_ADDRESS \
+  --license-type LICENSE_TYPE \
   --object-store file \
   --data-dir /var/lib/influxdb3/data \
   --plugin-dir /var/lib/influxdb3/plugins
 ```
 
-On first startup, follow the prompts to activate a trial or at-home license.
+Replace the following:
+
+- {{% code-placeholder-key %}}`EMAIL_ADDRESS`{{% /code-placeholder-key %}}: the email address to use for your license
+- {{% code-placeholder-key %}}`LICENSE_TYPE`{{% /code-placeholder-key %}}: `trial` or `home`
+
+On first startup, the server sends a verification email to that address.
+Click the link in the email to activate the license.
+Passing the email address and license type as options skips the interactive prompts, which can prevent license generation in Docker.
 For other license options, see [Manage your license](/influxdb3/enterprise/admin/license/).
 {{% /show-in %}}
 
@@ -329,6 +338,7 @@ services:
       - --plugin-dir=/var/lib/influxdb3/plugins
     environment:
       - INFLUXDB3_LICENSE_EMAIL=${INFLUXDB3_LICENSE_EMAIL:?Set your license email}
+      - INFLUXDB3_LICENSE_TYPE=${INFLUXDB3_LICENSE_TYPE:?Set your license type}
     volumes:
       - type: bind
         # Path to store data on your host system
@@ -341,16 +351,20 @@ services:
         # Path to store plugins in the container
         target: /var/lib/influxdb3/plugins
 ```
-Before starting Compose, enter the email address to use for your trial or at-home license:
+Before starting Compose, enter the email address for your license and set the license type to `trial` or `home`:
 
 <!--pytest.mark.skip-->
-```bash
+```bash { placeholders="LICENSE_TYPE" }
 printf 'License email: '
 read -r INFLUXDB3_LICENSE_EMAIL
 export INFLUXDB3_LICENSE_EMAIL
+export INFLUXDB3_LICENSE_TYPE=LICENSE_TYPE
 ```
 
-Follow the license activation instructions in the server logs.
+Replace {{% code-placeholder-key %}}`LICENSE_TYPE`{{% /code-placeholder-key %}} with `trial` or `home`.
+
+On first startup, the server sends a verification email to that address.
+Click the link in the email to activate the license.
 For more information, see [Manage your license](/influxdb3/version/admin/license/).
 {{% /show-in %}}
 {{% show-in "core" %}}
@@ -418,6 +432,7 @@ The startup examples use the local file system.
 For S3-compatible storage or an in-memory store, use the following server options when you run directly on your machine.
 With Docker or Compose, replace the `--object-store` and `--data-dir` arguments in the container command with these options, and remove the data directory bind mount.
 Keep the port publishing settings from your startup path.
+When you run directly on your machine, add `--http-bind 127.0.0.1:8181` to these commands until you [create your admin token](#create-an-operator-token).
 
 {{< expand-wrapper >}}
 {{% expand "S3 object storage" %}}
@@ -548,14 +563,16 @@ InfluxDB 3 Enterprise licenses:
 > [!Important]
 > #### Trial and at-home licenses with Docker
 >
-> To generate the trial or home license in Docker, bypass the email prompt.
+> To generate the trial or home license in Docker, bypass the email and license type prompts.
 > The first time you start a new instance, provide your email address with the
 > `--license-email` option or the `INFLUXDB3_LICENSE_EMAIL` environment variable.
+> Provide the license type (`trial` or `home`) with the `--license-type` option
+> or the `INFLUXDB3_LICENSE_TYPE` environment variable.
 >
 > _Currently, if you use Docker and enter your email address in the prompt, a bug may
 > prevent the container from generating the license ._
 >
-> For more information, see [the Docker Compose example](/influxdb3/enterprise/admin/license/?t=Docker+compose#start-the-server-with-your-license-email).
+> For more information, see [the Docker Compose example](/influxdb3/enterprise/admin/license/?t=Docker+Compose#start-the-server-with-your-license-email).
 {{% /show-in %}}
 
 > [!Tip]
