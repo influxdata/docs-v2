@@ -2,6 +2,8 @@
 - [Prerequisites](#prerequisites)
 - [Quick-Start Mode (Development)](#quick-start-mode-development)
 - [Start InfluxDB](#start-influxdb)
+  - [Run directly on your machine](#run-directly-on-your-machine)
+  - [Run with Docker](#run-with-docker)
   - [Object store examples](#object-store-examples)
 {{% show-in "enterprise" %}}
 - [Set up licensing](#set-up-licensing)
@@ -113,7 +115,7 @@ Provide the following:
 - _(Optional)_ `--http-bind`: The address and port for the HTTP API
   _(default is `0.0.0.0:8181`, which listens on all network interfaces)_.
   To accept only local connections until you create your first admin token,
-  specify `127.0.0.1:8181` for a native server.
+  specify `127.0.0.1:8181` when running directly on your machine.
   With Docker, keep the server bound to `0.0.0.0:8181` inside the container
   and publish the port on the host loopback address as described below.
 
@@ -139,11 +141,12 @@ Provide the following:
 >
 > Close the window using one of the following methods:
 >
-> - For a native server, use `--http-bind 127.0.0.1:8181`.
+> - When running directly on your machine, use `--http-bind 127.0.0.1:8181`.
 >   With Docker, keep the default `--http-bind 0.0.0.0:8181` inside the container
 >   and use `--publish 127.0.0.1:8181:8181` on the host.
 >   [Create your admin token](#create-an-operator-token) before changing the
->   native bind address or Docker host-port mapping to allow remote access.
+>   bind address for a server running directly on your machine or the Docker
+>   host-port mapping to allow remote access.
 > - Block the server port with a firewall until you create the token.
 > - Start the server with a
 >   [preconfigured admin token](/influxdb3/version/admin/tokens/admin/preconfigured/)
@@ -163,64 +166,41 @@ Provide the following:
 > separation between clusters and individual nodes.
 > {{% /show-in %}}
 
-For this getting started guide, use the `file` object store to persist data to
-your local disk.
+Choose how to start {{% product-name %}}.
+Both paths use the `file` object store to persist data to disk.
+For production deployments that need durable or highly available storage, use an object storage service such as Amazon S3, Azure Blob Storage, or Google Cloud Storage.
+See [Object store examples](#object-store-examples).
+
+### Run directly on your machine
+
+Use the installed `influxdb3` binary to start the server.
+The examples store data in `$HOME/.influxdb3` and bind the HTTP API to `127.0.0.1:8181` for local access.
 
 {{% show-in "enterprise" %}}
 ```bash
-# File system object store
-# Provide the filesystem directory
 influxdb3 serve \
   --node-id host01 \
   --cluster-id cluster01 \
   --object-store file \
+  --http-bind 127.0.0.1:8181 \
   --data-dir ~/.influxdb3
 ```
 {{% /show-in %}}
 {{% show-in "core" %}}
 ```bash
-# File system object store
-# Provide the file system directory
 influxdb3 serve \
   --node-id host01 \
   --object-store file \
+  --http-bind 127.0.0.1:8181 \
   --data-dir ~/.influxdb3
 ```
 {{% /show-in %}}
 
-### Object store examples
+### Run with Docker
+
+Choose Docker or Docker Compose to run the server in a container.
 
 {{< expand-wrapper >}}
-{{% expand "File system object store" %}}
-
-Store data in a specified directory on the local filesystem.
-This is the default object store type.
-
-Replace the following with your values:
-
-{{% show-in "enterprise" %}}
-```bash
-# Filesystem object store
-# Provide the filesystem directory
-influxdb3 serve \
-  --node-id host01 \
-  --cluster-id cluster01 \
-  --object-store file \
-  --data-dir ~/.influxdb3
-```
-{{% /show-in %}}
-{{% show-in "core" %}}
-```bash
-# File system object store
-# Provide the file system directory
-influxdb3 serve \
-  --node-id host01 \
-  --object-store file \
-  --data-dir ~/.influxdb3
-```
-{{% /show-in %}}
-
-{{% /expand %}}
 {{% expand "Docker with a mounted file system object store" %}}
 
 To run the [Docker image](/influxdb3/version/install/#pull-the-docker-image) with persistent local storage, create the host directories and give the container user (UID and GID `1500:1500`) write access.
@@ -430,6 +410,16 @@ The plugin directory stores processing engine plugins separately from server dat
 > and update the container port in the mapping to match.
 
 {{% /expand %}}
+{{< /expand-wrapper >}}
+
+### Object store examples
+
+The startup examples use the local file system.
+For S3-compatible storage or an in-memory store, use the following server options when you run directly on your machine.
+With Docker or Compose, replace the `--object-store` and `--data-dir` arguments in the container command with these options, and remove the data directory bind mount.
+Keep the port publishing settings from your startup path.
+
+{{< expand-wrapper >}}
 {{% expand "S3 object storage" %}}
 
 Store data in an S3-compatible object store.
@@ -649,11 +639,10 @@ The command returns a token string for authenticating CLI commands and API reque
 > Store your token securely—you cannot retrieve it from the database later.
 
 Now that an admin token exists, the server requires a token for all requests.
-If you started the server on `127.0.0.1` to protect the
-[bootstrap window](#start-influxdb), you can now restart it on the address you
-want to use--for example, `--http-bind IP_ADDRESS:8181` to listen on a specific
-interface, or omit `--http-bind` to listen on all interfaces (default is
-`--http-bind 0.0.0.0:8181`).
+If you need remote access, restart the server with the address you intend to use:
+
+- [Running directly on your machine](#run-directly-on-your-machine): set `--http-bind` to that address and port.
+- [Running with Docker](#run-with-docker): change the host address in the port mapping.
 
 ### Set your token for authorization
 
