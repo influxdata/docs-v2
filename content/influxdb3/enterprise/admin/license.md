@@ -182,71 +182,7 @@ existing license if it's still valid.
 > When starting the server, only use one or the other.
 -->
 
-### Activate a commercial license
-
-1.  [Contact InfluxData Sales](https://influxdata.com/contact-sales/) to obtain
-    an {{< product-name >}} Commercial license. Provide the following:
-
-    - Cluster UUID
-    - Object Store Info
-
-    > [!Note]
-    > This information is provided in the output of the {{< product-name >}}
-    > server if you try to start the server without a valid license.
-
-    InfluxData will provide you with a commercial license file.
-    The license file is a JWT file that contains the license information.
-
-2.  When starting the {{< product-name >}} server, provide the license file
-    path using one of the following methods:
-
-    - **CLI option:** Use the [`--license-file`](/influxdb3/enterprise/reference/config-options/#license-file) option with the `influxdb3 serve` command
-    - **Environment variable:** Set the `INFLUXDB3_LICENSE_FILE` environment variable.
-    - **TOML config (DEB/RPM-only):** Set the [`license-file`](/influxdb3/enterprise/reference/config-options/#license-file) option in the [`/etc/influxdb3/influxdb3-enterprise.conf` file](/influxdb3/enterprise/install/#toml-configuration-linux) for a DEB or RPM install
-
-### License detection
-
-{{% product-name %}} checks for a license in the following order:
-
-1. `--license-file` CLI option or `license-file` TOML option
-2. `INFLUXDB3_LICENSE_FILE` environment variable
-3. Default commercial license path in the object store
-4. Default trial/home license path in the object store
-5. `--license-email` CLI option or `license-email` TOML option
-6. `INFLUXDB3_LICENSE_EMAIL` environment variable
-7. If no license is found, the server won't start
-
-#### Default license file location
-
-When using the default license path (items 3-4 above), {{% product-name %}}
-looks for the license file in your [object store directory](/influxdb3/enterprise/get-started/setup/#run-directly-on-your-machine):
-
-```text
-<OBJECT_STORE>/<CLUSTER_ID>/commercial_license
-<OBJECT_STORE>/<CLUSTER_ID>/trial_or_home_license
-```
-
-### Move a valid license to another object store
-
-In v3.10 and later, you can copy a valid license file to the object store for
-another {{% product-name %}} deployment.
-Copy the file to the default license path that the new server checks:
-
-```text
-<NEW_OBJECT_STORE>/<NEW_CLUSTER_ID>/commercial_license
-<NEW_OBJECT_STORE>/<NEW_CLUSTER_ID>/trial_or_home_license
-```
-
-When the new server finds a valid license file in this location, it uses the
-file before checking license email options.
-Copying a license file doesn't renew an expired license or change its CPU
-limit.
-
-Treat license files as secrets.
-Don't commit a license file or include its contents in logs, support requests,
-or other shared artifacts.
-
-### Start the server with your license email
+#### Start the server with your license email
 
 The following examples show how to provide your license email for different
 {{% product-name %}} installation methods:
@@ -306,7 +242,6 @@ services:
       - serve
       - --node-id=NODE_ID
       - --cluster-id=CLUSTER_ID
-      - --license-type=LICENSE_TYPE
       - --object-store=file
       - --data-dir=/var/lib/influxdb3/data
       - --plugin-dir=/var/lib/influxdb3/plugins
@@ -358,7 +293,29 @@ Replace the following:
 {{% /code-tab-content %}}
 {{< /code-tabs-wrapper >}}
 
-### Start the server with your license file
+### Activate a commercial license
+
+1.  [Contact InfluxData Sales](https://influxdata.com/contact-sales/) to obtain
+    an {{< product-name >}} Commercial license. Provide the following:
+
+    - Cluster UUID
+    - Object Store Info
+
+    > [!Note]
+    > This information is provided in the output of the {{< product-name >}}
+    > server if you try to start the server without a valid license.
+
+    InfluxData will provide you with a commercial license file.
+    The license file is a JWT file that contains the license information.
+
+2.  When starting the {{< product-name >}} server, provide the license file
+    path using one of the following methods:
+
+    - **CLI option:** Use the [`--license-file`](/influxdb3/enterprise/reference/config-options/#license-file) option with the `influxdb3 serve` command
+    - **Environment variable:** Set the `INFLUXDB3_LICENSE_FILE` environment variable.
+    - **TOML config (DEB/RPM-only):** Set the [`license-file`](/influxdb3/enterprise/reference/config-options/#license-file) option in the [`/etc/influxdb3/influxdb3-enterprise.conf` file](/influxdb3/enterprise/install/#toml-configuration-linux) for a DEB or RPM install
+
+#### Start the server with your license file
 
 The following examples show how to provide your license file for different
 {{% product-name %}} installation methods:
@@ -424,6 +381,48 @@ influxdb3 serve \
 
 For more information about `influxdb3 serve` options, see the
 [CLI reference](/influxdb3/enterprise/reference/cli/influxdb3/serve/).
+
+### License detection
+
+{{% product-name %}} checks for a license in the following order:
+
+1. `--license-file` CLI option or `license-file` TOML option
+2. `INFLUXDB3_LICENSE_FILE` environment variable
+3. Default commercial license path in the object store
+4. Default trial/home license path in the object store
+5. `--license-email` CLI option or `license-email` TOML option
+6. `INFLUXDB3_LICENSE_EMAIL` environment variable
+7. If no license is found, the server won't start
+
+#### Default license file location
+
+When using the default license path (items 3-4 above), {{% product-name %}}
+looks for the license file in your [object store directory](/influxdb3/enterprise/get-started/setup/#run-directly-on-your-machine):
+
+```text
+<OBJECT_STORE>/<CLUSTER_ID>/commercial_license
+<OBJECT_STORE>/<CLUSTER_ID>/trial_or_home_license
+```
+
+### Move a valid license to another object store
+
+In v3.10 and later, you can copy a valid license file to the object store for
+another {{% product-name %}} deployment.
+Copy the file to the default license path that the new server checks:
+
+```text
+<NEW_OBJECT_STORE>/<NEW_CLUSTER_ID>/commercial_license
+<NEW_OBJECT_STORE>/<NEW_CLUSTER_ID>/trial_or_home_license
+```
+
+When the new server finds a valid license file in this location, it uses the
+file before checking license email options.
+Copying a license file doesn't renew an expired license or change its CPU
+limit.
+
+Treat license files as secrets.
+Don't commit a license file or include its contents in logs, support requests,
+or other shared artifacts.
 
 ## Change your license type
 
