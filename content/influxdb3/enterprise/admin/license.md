@@ -435,7 +435,7 @@ Check your current license type and status:
 
 <!-- pytest.mark.skip -->
 ```bash
-influxdb3 show license --host http://localhost:8181
+influxdb3 show license info --host http://localhost:8181
 ```
 
 ### Switch between Trial and At-Home licenses
@@ -494,7 +494,7 @@ Verify the new license:
 
 <!-- pytest.mark.skip -->
 ```bash
-influxdb3 show license --host http://localhost:8181
+influxdb3 show license info --host http://localhost:8181
 ```
 
 <!----------------------------- END QUICK INSTALL ----------------------------->
@@ -517,7 +517,7 @@ Verify the new license:
 
 <!-- pytest.mark.skip -->
 ```bash
-influxdb3 show license --host http://localhost:8181
+influxdb3 show license info --host http://localhost:8181
 ```
 
 <!-------------------------------- END DOCKER --------------------------------->
@@ -553,7 +553,7 @@ influxdb3 show license --host http://localhost:8181
 
     <!-- pytest.mark.skip -->
     ```bash
-    influxdb3 show license --host http://localhost:8181
+    influxdb3 show license info --host http://localhost:8181
     ```
 
 <!------------------------------- END DEB/RPM --------------------------------->

@@ -104,7 +104,7 @@ After starting Enterprise, verify the upgrade was successful:
 influxdb3 --version
 
 # Verify your license
-influxdb3 show license --host http://localhost:8181
+influxdb3 show license info --host http://localhost:8181
 ```
 
 Query your existing data to confirm it's accessible.
@@ -241,7 +241,7 @@ docker exec influxdb3-enterprise \
 
 # Verify your license
 docker exec influxdb3-enterprise \
-  influxdb3 show license --host http://localhost:8181
+  influxdb3 show license info --host http://localhost:8181
 ```
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
@@ -253,7 +253,7 @@ docker compose exec influxdb3-enterprise \
 
 # Verify your license
 docker compose exec influxdb3-enterprise \
-  influxdb3 show license --host http://localhost:8181
+  influxdb3 show license info --host http://localhost:8181
 ```
 {{% /code-tab-content %}}
 {{< /code-tabs-wrapper >}}
@@ -398,7 +398,7 @@ After starting Enterprise, verify the upgrade was successful:
 influxdb3 --version
 
 # Verify your license
-influxdb3 show license --host http://localhost:8181
+influxdb3 show license info --host http://localhost:8181
 ```
 
 Query your existing data to confirm it's accessible.
