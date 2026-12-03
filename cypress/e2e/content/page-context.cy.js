@@ -39,7 +39,7 @@ describe('Page Context Module', () => {
       });
 
       it('should have correct context value for v3-wayfinding.js usage', () => {
-        // v3-wayfinding.js imports: context, host, hostname, path, protocol, referrer, referrerHost
+        // v3-wayfinding.js imports: context, host, hostname, path, referrer, referrerHost
         cy.window().then((win) => {
           // These values should be available in the window for modules to use
           expect(win.location.pathname).to.include(expectedProduct);

@@ -5,7 +5,6 @@ import {
   host,
   hostname,
   path,
-  protocol,
   referrer,
   referrerHost,
 } from './page-context.js';
@@ -80,19 +79,15 @@ function submitWayfindingData(engine, action) {
   // Build lp using page data and engine data
   const lp = `ioxwayfinding,host=${hostname},path=${path},referrer=${referrer},engine=${engine} action="${action}"`;
 
-  // Send the wayfinding data
-  const xhr = new XMLHttpRequest();
-  xhr.open(
-    'POST',
-    'https://j32dswat7l.execute-api.us-east-1.amazonaws.com/prod/wayfinding'
-  );
-  xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-  xhr.setRequestHeader('Access-Control-Allow-Origin', `${protocol}//${host}`);
-  xhr.setRequestHeader('Content-Type', 'text/plain; charset=utf-8');
-  xhr.setRequestHeader('Accept', 'application/json');
-  xhr.send(lp);
-
-  return false;
+  // keepalive lets the request finish after the switch button navigates away
+  // from the page. A string body is sent as text/plain, which needs no CORS
+  // preflight.
+  fetch(
+    'https://j32dswat7l.execute-api.us-east-1.amazonaws.com/prod/wayfinding',
+    { method: 'POST', body: lp, keepalive: true }
+  ).catch(() => {
+    // Tracking must never interrupt the reader.
+  });
 }
 
 function initialize() {
