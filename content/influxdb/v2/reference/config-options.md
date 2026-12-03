@@ -3670,6 +3670,8 @@ tls-key = "/path/to/influxdb.key"
 
 ### tls-min-version
 Minimum accepted TLS version.
+Valid values are `1.0`, `1.1`, `1.2`, and `1.3`.
+TLS 1.0 and TLS 1.1 are deprecated and insecure. Use `1.2` or `1.3`.
 
 **Default:** `1.2`
 
@@ -3681,12 +3683,12 @@ Minimum accepted TLS version.
 <!--pytest.mark.skip-->
 
 ```sh
-influxd --tls-min-version=1.2
+influxd --tls-min-version=1.3
 ```
 
 ###### Environment variable
 ```sh
-export INFLUXD_TLS_MIN_VERSION=1.2
+export INFLUXD_TLS_MIN_VERSION=1.3
 ```
 
 ###### Configuration file
@@ -3698,18 +3700,18 @@ export INFLUXD_TLS_MIN_VERSION=1.2
 {{% /code-tabs %}}
 {{% code-tab-content %}}
 ```yml
-tls-min-version: "1.2"
+tls-min-version: "1.3"
 ```
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
 ```toml
-tls-min-version = "1.2"
+tls-min-version = "1.3"
 ```
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
 ```json
 {
-  "tls-min-version": "1.2"
+  "tls-min-version": "1.3"
 }
 ```
 {{% /code-tab-content %}}
