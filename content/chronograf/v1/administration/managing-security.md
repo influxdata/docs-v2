@@ -563,13 +563,16 @@ If both the TLS certificate and key are in the same file, specify them using the
     {{% /note %}}
 
 3. _(Optional)_ To specify which TLS cipher suites to allow, use the `TLS_CIPHERS` environment variable or the `--tls-ciphers` CLI option.
-    Chronograf supports all cipher suites in the
+    Chronograf accepts the cipher suite names in the
     [Go `crypto/tls` package](https://golang.org/pkg/crypto/tls/#pkg-constants)
-    and, by default, allows them all.
+    and, by default, uses the Go default cipher suites.
+    The list applies to TLS 1.2 and earlier.
+    Go doesn't support configuring TLS 1.3 cipher suites.
 4. _(Optional)_ To specify the minimum and maximum TLS versions to allow, use the
     `TLS_MIN_VERSION` and `TLS_MAX_VERSION` environment variables or the
     `--tls-min-version` and `--tls-max-version` CLI options.
-    By default, the minimum TLS version allowed is `tls1.2` and the maximum version is
+    Valid values are `1.0`, `1.1`, `1.2`, and `1.3`.
+    By default, the minimum TLS version allowed is `1.2` and the maximum version is
     unlimited.
 
 #### Example with CLI options
@@ -577,18 +580,18 @@ If both the TLS certificate and key are in the same file, specify them using the
 chronograf \
   --cert=my.crt \
   --key=my.key \
-  --tls-ciphers=TLS_RSA_WITH_AES_256_CBC_SHA,TLS_AES_128_GCM_SHA256 \
-  --tls-min-version=tls1.2 \
-  --tls-max-version=tls1.3
+  --tls-ciphers=TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 \
+  --tls-min-version=1.2 \
+  --tls-max-version=1.3
 ```
 
 #### Example with environment variables
 ```sh
 TLS_CERTIFICATE=my.crt \
 TLS_PRIVATE_KEY=my.key \
-TLS_CIPHERS=TLS_RSA_WITH_AES_256_CBC_SHA,TLS_AES_128_GCM_SHA256 \
-TLS_MIN_VERSION=tls1.2 \
-TLS_MAX_VERSION=tls1.3 \
+TLS_CIPHERS=TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 \
+TLS_MIN_VERSION=1.2 \
+TLS_MAX_VERSION=1.3 \
 chronograf
 ```
 
@@ -598,9 +601,9 @@ docker run \
   -v /host/path/to/certs:/certs \
   -e TLS_CERTIFICATE=/certs/my.crt \
   -e TLS_PRIVATE_KEY=/certs/my.key \
-  -e TLS_CIPHERS=TLS_RSA_WITH_AES_256_CBC_SHA,TLS_AES_128_GCM_SHA256 \
-  -e TLS_MIN_VERSION=tls1.2 \
-  -e TLS_MAX_VERSION=tls1.3 \
+  -e TLS_CIPHERS=TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 \
+  -e TLS_MIN_VERSION=1.2 \
+  -e TLS_MAX_VERSION=1.3 \
   chronograf:{{< current-version >}}
 ```
 
