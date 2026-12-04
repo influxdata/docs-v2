@@ -54,6 +54,12 @@ Their examples use `gh:` plugin paths and other trigger types that
 When you follow them, replace the `gh:` path with the filename from the table, and use an
 `every:` or `cron:` trigger specification.
 
+> [!Note]
+> When you use the Basic transformation plugin, set the `target_database`
+> trigger argument.
+> If you don't, the plugin writes to a database named `default` instead of the
+> trigger's database.
+
 ## Run a plugin
 
 Use [`influxdb3 create trigger`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/)
@@ -83,6 +89,9 @@ against.
   `--upload` and `gh:` plugin paths don't work.
 - **No extra Python packages**: `influxdb3 install package` is disabled.
   Each preinstalled plugin already has its dependencies.
+- **No configuration files**: Pass plugin settings with `--trigger-arguments`.
+  Plugins that accept a TOML file through `config_file_path` can't read one in
+  {{% product-name %}}.
 - **Managed versions**: InfluxData installs and updates the plugins.
   An instance can start running a newer version of a plugin after it restarts.
 
