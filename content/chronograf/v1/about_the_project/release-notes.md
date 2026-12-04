@@ -10,6 +10,18 @@ aliases:
   - /chronograf/v1/about_the_project/release-notes-changelog/
 ---
 
+## v1.11.9 {date="2026-12-04"}
+
+### Security fixes
+
+- Upgrade Go to 1.26.11, `golang.org/x/net` to 0.62.0, and `golang.org/x/crypto` to 0.59.0.
+
+### Maintenance updates
+
+- Upgrade the development dependency `http-proxy-middleware` to 2.0.12.
+- Upgrade `ws` to 8.23.1.
+- Upgrade `cross-spawn` to 6.0.10.
+
 ## v1.11.8 {date="2026-11-25"}
 
 ### Bug Fixes
