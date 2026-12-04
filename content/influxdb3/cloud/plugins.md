@@ -55,16 +55,11 @@ When you follow them, replace the `gh:` path with the filename from the table, a
 `every:` or `cron:` trigger specification.
 
 > [!Note]
-> Set these trigger arguments even though the plugin pages list them as
-> optional:
+> In {{% product-name %}}, set these trigger arguments:
 >
-> - **Basic transformation**: Set `target_database`.
->   If you don't, the plugin writes to a database named `default` instead of
->   the trigger's database.
+> - **Basic transformation**: Set `target_database` to the trigger's database.
 > - **MQTT subscriber**: Set `client_id` to a value that's unique on your
 >   broker.
->   If you don't, the plugin uses `influxdb3_mqtt_subscriber`, and subscribers
->   that share a client ID can take each other's messages.
 
 ## Run a plugin
 
