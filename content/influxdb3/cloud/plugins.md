@@ -19,7 +19,7 @@ The processing engine runs Python plugins inside your {{% product-name %}}
 instance.
 {{% product-name %}} includes a set of preinstalled plugins that you run with
 schedule triggers.
-You can't upload your own plugins.
+Custom plugin support isn't available in {{% product-name %}} yet.
 
 - [Requirements](#requirements)
 - [Available plugins](#available-plugins)
