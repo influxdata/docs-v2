@@ -331,19 +331,25 @@ With SQLite installed, no additional setup is required.
 ### PostgreSQL
 
 The following steps assume you have a running PostgreSQL or
-PostgreSQL-compatible server running.
+PostgreSQL-compatible server.
 
+1.  With your PostgreSQL client of choice (for example, `psql` or a web-based
+    query editor), connect as a user that can create roles and databases,
+    and then run the following commands to create a `telegraf` user and a
+    `telegraf_controller` database owned by that user:
 
-1.  Create a database named `telegraf_controller`:
-
-    ```sql
-    CREATE DATABASE telegraf_controller;
+    ```sql { placeholders="POSTGRES_PASSWORD" }
+    CREATE USER telegraf WITH PASSWORD 'POSTGRES_PASSWORD';
+    CREATE DATABASE telegraf_controller OWNER telegraf;
     ```
 
-2.  Run with PostgreSQL URL:
+    Replace {{% code-placeholder-key %}}`POSTGRES_PASSWORD`{{% /code-placeholder-key %}}
+    with a password for the `telegraf` user.
 
-    ```sh
-    telegraf_controller --database="postgresql://user:password@localhost:5432/telegraf_controller"
+2.  Run {{% product-name %}} with the PostgreSQL URL for the new database:
+
+    ```sh { placeholders="POSTGRES_PASSWORD" }
+    telegraf_controller --database="postgresql://telegraf:POSTGRES_PASSWORD@localhost:5432/telegraf_controller"
     ```
 
 The application will automatically run migrations on first startup.
@@ -427,7 +433,7 @@ telegraf_controller --port=3000 --heartbeat-port=9000
 
 # Use PostgreSQL database
 telegraf_controller \
-  --database="postgresql://user:password@localhost:5432/telegraf_db"
+  --database="postgresql://user:password@localhost:5432/telegraf_controller"
 
 # Use custom SQLite database location
 telegraf_controller \
@@ -450,7 +456,7 @@ telegraf_controller \
 
 # Use PostgreSQL database
 ./telegraf_controller.exe `
-  --database="postgresql://user:password@localhost:5432/telegraf_db"
+  --database="postgresql://user:password@localhost:5432/telegraf_controller"
 
 # Use custom SQLite database location
 ./telegraf_controller.exe `
@@ -485,7 +491,7 @@ APP_PORT=3000
 HEARTBEAT_PORT=9000
 
 # Use PostgreSQL database
-DATABASE_URL=postgresql://user:password@localhost:5432/telegraf_db
+DATABASE_URL=postgresql://user:password@localhost:5432/telegraf_controller
 
 # Use custom SQLite database location
 DATABASE_URL=/path/to/custom/database.db
@@ -511,7 +517,7 @@ $env:APP_PORT=3000
 $env:HEARTBEAT_PORT=9000
 
 # Use PostgreSQL database
-$env:DATABASE_URL=postgresql://user:password@localhost:5432/telegraf_db
+$env:DATABASE_URL=postgresql://user:password@localhost:5432/telegraf_controller
 
 # Use custom SQLite database location
 $env:DATABASE_URL=C:\path\to\custom\database.db
