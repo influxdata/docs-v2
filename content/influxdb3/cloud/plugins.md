@@ -33,8 +33,7 @@ engineer know.
 
 ## Available plugins
 
-Every {{% product-name %}} instance with a processing engine includes the
-following plugins.
+{{% product-name %}} includes the following plugins.
 To run a plugin, pass its filename to `--path` when you create a trigger.
 For each plugin's trigger arguments, see its plugin page.
 
@@ -80,8 +79,8 @@ against.
 
 - **Schedule triggers only**: Use `every:<DURATION>` or `cron:<EXPRESSION>`.
   `table:`, `all_tables`, and `request:` triggers aren't available.
-- **Preinstalled plugins only**: You can't upload a plugin with `--upload` or
-  fetch one with a `gh:` path.
+- **Preinstalled plugins only**: Custom plugins aren't supported yet, so
+  `--upload` and `gh:` plugin paths don't work.
 - **No extra Python packages**: `influxdb3 install package` is disabled.
   Each preinstalled plugin already has its dependencies.
 - **Managed versions**: InfluxData installs and updates the plugins.
