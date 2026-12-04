@@ -28,11 +28,8 @@ Custom plugin support isn't available in {{% product-name %}} yet.
 
 ## Requirements
 
-Plugins run only on an instance that has a Processing Engine component:
-
-- **Single-node instances** include the processing engine.
-- **Multi-node instances** need the **Processing Engine** add-on.
-  Select it in the Admin UI when you create or resize the instance.
+To run one of the preinstalled plugins on your instance, let your support
+engineer know.
 
 ## Available plugins
 
