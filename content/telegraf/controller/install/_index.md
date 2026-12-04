@@ -220,7 +220,7 @@ run it in place. You can also run {{% product-name %}} as a service.
 #### Run the executable in place
 
 ```sh
-./telegraf_controller
+telegraf_controller
 ```
 
 #### Install the executable as a systemd service {note="Optional"}
@@ -267,7 +267,7 @@ export PATH="/usr/local/bin:$PATH"
 #### Run the executable in place {#macos-executable-in-place}
 
 ```bash
-./telegraf_controller
+telegraf_controller
 ```
 
 #### Install as a LaunchDaemon {note="Optional"}
@@ -343,7 +343,7 @@ PostgreSQL-compatible server running.
 2.  Run with PostgreSQL URL:
 
     ```sh
-    ./telegraf_controller --database="postgresql://user:password@localhost:5432/telegraf_controller"
+    telegraf_controller --database="postgresql://user:password@localhost:5432/telegraf_controller"
     ```
 
 The application will automatically run migrations on first startup.
@@ -360,7 +360,7 @@ RDS, Google Cloud SQL, or a corporate CA), provide the CA certificate with
 `sslrootcert`:
 
 ```sh { callout="sslmode=verify-full|sslrootcert=/etc/ssl/certs/ca.pem" callout-color="orange" }
-./telegraf_controller \
+telegraf_controller \
   --database="postgresql://user:password@db.example.com:5432/telegraf_controller?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca.pem"
 ```
 
