@@ -237,7 +237,7 @@
   description: Generates scheduled, configurable waveform time-series data for demos, testing, dashboards, alerts, and plugin validation without external sources. Simulates outage gaps by default.
   tags:
     - scheduled
-  introduced: v0.3.0
+  introduced: v0.4.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/signal_generator
 - name: simple_data_replicator
