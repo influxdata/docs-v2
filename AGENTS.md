@@ -40,6 +40,12 @@ yarn validate:agent-instructions
   - `content/influxdb3/core/`
   - `content/influxdb3/enterprise/`
 
+- Review automated docs-v2 sync PRs from `influxdata/influxdb3_plugins` for
+  style, structure, and formatting. Rely on the plugin development team's
+  technical verification and use the
+  [plugin sync review checklist](helper-scripts/influxdb3-plugins/README.md#review-sync-pull-requests)
+  to route findings.
+
 - Use `python`, not `py`, for code block language identifiers.
 
 - Some sandboxes block writes to `api.github.com` while GET requests succeed.
