@@ -49,18 +49,18 @@
 #     - [The plan for InfluxDB 3.0 Open Source](https://influxdata.com/blog/the-plan-for-influxdb-3-0-open-source)
 #     - [InfluxDB 3.0 benchmarks](https://influxdata.com/blog/influxdb-3-0-is-2.5x-45x-faster-compared-to-influxdb-open-source/)
 
-- id: influxdb-v2-10-1-release
+- id: influxdb-v2-10-2-release
   level: note
   scope:
     - /influxdb/v2/
-  title: 'InfluxDB OSS 2.10.1 is available'
+  title: 'InfluxDB OSS 2.10.2 is available'
   slug: |
     When upgrading from 2.8.x or earlier, save any API tokens you need.
     Token hashing is enabled by default since 2.9.0; migrated token strings can't be recovered.
   message: |
-    - Improved `/health` and `/ready` startup diagnostics.
+    - Adaptive sizing for the TSI series ID set cache.
 
-    [Release notes](/influxdb/v2/reference/release-notes/influxdb/#v2101) |
+    [Release notes](/influxdb/v2/reference/release-notes/influxdb/#v2102) |
     [Token hashing](/influxdb/v2/admin/tokens/#token-hashing)
 
 - id: explorer-1-12-key-enhancements
