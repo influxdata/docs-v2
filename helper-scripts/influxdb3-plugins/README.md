@@ -190,7 +190,39 @@ Only registry-confirmed retirement can prune pages when the checkout is absent.
 | `yarn verify-plugin-coverage` | Report the documentation gap per axis.             |
 | `yarn test:sync-plugins`      | Run the tests.                                     |
 
-## Coverage
+## Cloud plugin pages
+
+The sync generates pages for the seven preinstalled Cloud plugins from `cloud-plugins.yaml`.
+The `cloud` entry in `docs_mapping.yaml` selects this configuration file.
+It defines server filenames, required arguments, schedule examples, and queries to check plugin output.
+After confirming a change to a Cloud feature or installed plugin version, update `cloud-plugins.yaml`.
+
+The generator overwrites each generated Cloud page.
+Make changes in `cloud-plugins.yaml` before regenerating the pages.
+
+Cloud pages don't reuse the Core and Enterprise README transformation.
+Those READMEs describe self-managed installation, unsupported trigger types,
+and file-based configuration.
+Cloud's installed plugins are independent of the latest upstream registry version.
+Retiring a plugin upstream doesn't remove its Cloud page.
+
+To generate only the Cloud pages, run the following commands from the repository root.
+These commands don't fetch the registry or change other products' pages.
+
+```bash
+node helper-scripts/influxdb3-plugins/cloud-plugins.js --dry-run
+node helper-scripts/influxdb3-plugins/cloud-plugins.js
+```
+
+Full syncs generate all seven Cloud pages.
+With `--plugin`, the sync generates only the Cloud pages for the specified plugins.
+The MQTT, AMQP, Kafka, and OPC UA pages have `draft: true` until Cloud plugin versions and credential and certificate configuration are confirmed.
+Track that follow-up in [DAR #852](https://github.com/influxdata/DAR/issues/852).
+Keep their names unlinked in the Cloud landing page until those drafts are ready.
+Don't remove `draft` based only on an upstream README example.
+The onboarding guide and the other three Cloud plugin pages don't depend on these answers.
+
+## Registry coverage
 
 `yarn verify-plugin-coverage` reconciles active official registry plugins
 against what docs-v2 publishes. It checks four artifacts: a
@@ -218,8 +250,9 @@ cd helper-scripts/influxdb3-plugins
 node port_to_docs.js --plugin basic_transformation,downsampler
 ```
 
-`--plugin` restricts the README transform only, and skips discovery, the data
-file, and stub scaffolding. Omit it, or pass `all`, for a full run.
+`--plugin` restricts both the README transform and Cloud rendition generation.
+It skips discovery, the data file, and Core/Enterprise stub scaffolding.
+Omit it, or pass `all`, for a full run.
 
 Review the result before committing:
 
