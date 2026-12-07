@@ -51,7 +51,7 @@ Choose Enterprise when you need:
 
 InfluxDB 3 Cloud is the fully managed, cloud-hosted version of InfluxDB 3
 Enterprise.
-It is generally available on Microsoft Azure and AWS.
+It is available on Microsoft Azure and AWS.
 See [Supported regions](/influxdb3/cloud/reference/regions/) for deployment locations.
 InfluxData provisions and operates a single-tenant instance for you, so you
 don't install, run, or scale servers yourself.

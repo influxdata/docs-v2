@@ -1,7 +1,7 @@
 ---
 title: Get started with {{< product-name >}}
 description: >
-  {{< product-name >}} is a fully managed, single-tenant service, generally available
+  {{< product-name >}} is a fully managed, single-tenant service, available
   on Microsoft Azure and AWS. Learn how to write and query time series data
   with {{< product-name >}}.
 menu:
@@ -19,7 +19,7 @@ related:
 [InfluxDB 3 Enterprise](/influxdb3/enterprise/).
 InfluxData provisions and operates the underlying infrastructure, so you can
 write and query time series data without running or scaling servers yourself.
-The service is generally available on Microsoft Azure and AWS.
+The service is available on Microsoft Azure and AWS.
 See [Supported regions](/influxdb3/cloud/reference/regions/) for deployment locations.
 
 If you already have an instance, [configure the CLI and connect](/influxdb3/cloud/get-started/setup/#configure-the-influxdb3-cli).
