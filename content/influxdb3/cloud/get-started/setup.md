@@ -15,6 +15,7 @@ related:
   - /influxdb3/cloud/admin/databases/
   - /influxdb3/cloud/admin/tokens/
   - /influxdb3/cloud/reference/cli/influxdb3/
+  - /influxdb3/cloud/plugins/
 source: /shared/influxdb3-get-started/setup-cloud.md
 ---
 

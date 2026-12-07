@@ -1,0 +1,183 @@
+plugins:
+  downsampler:
+    name: Downsampler
+    filename: downsampler.py
+    description: Aggregate data already in your Cloud database into larger time intervals.
+    required:
+      source_measurement: Source table with numeric fields and recent data.
+      target_measurement: Destination table for the aggregated data.
+      window: Historical window to process on each run, such as `6h`.
+    setup: |-
+      This example requires a `cpu_metrics` table with numeric fields and data from the last six hours.
+      It writes hourly averages to `cpu_hourly` in the same database.
+      `interval=1h` sets the aggregation interval.
+      `every:1h` sets how often the plugin runs.
+    schedule: every:1h
+    arguments: source_measurement=cpu_metrics,target_measurement=cpu_hourly,interval=1h,window=6h,calculations=avg
+    trigger: cpu_hourly_downsample
+    output_table: cpu_hourly
+    verify: |-
+      Query after the first hourly run.
+      If no output appears, check the source table, numeric fields, and six-hour data window.
+  basic_transformation:
+    name: Basic transformation
+    filename: basic_transformation.py
+    description: Rename fields or transform values in data already stored in your Cloud database.
+    required:
+      measurement: Source table containing the data to transform.
+      target_measurement: Destination table for transformed data.
+      target_database: Set to the same database as `--database` in Cloud.
+      window: Historical window to process on each scheduled run, such as `1h`.
+    setup: |-
+      This example requires a `raw_temps` table with a numeric `temperature` field in degrees Celsius and data from the last hour.
+      The source schema must already contain the fields and tags the plugin reads.
+      The plugin converts the values to degrees Fahrenheit.
+      It writes the converted values to `temps_fahrenheit`.
+      Replace `DATABASE_NAME` in both `--database` and `target_database` with the same database name.
+    schedule: every:30m
+    arguments: 'measurement=raw_temps,target_measurement=temps_fahrenheit,target_database=DATABASE_NAME,window=1h,values_transformations=temperature:"convert_degC_to_degF"'
+    trigger: transform_temperature
+    output_table: temps_fahrenheit
+    verify: |-
+      Query after the first scheduled run.
+      Check the transformed temperature values against your source data.
+  mqtt_subscriber:
+    draft: true
+    name: MQTT subscriber
+    filename: mqtt_subscriber.py
+    description: Collect messages from MQTT topics into your Cloud database.
+    required:
+      broker_host: Hostname of an MQTT broker reachable from your Cloud instance.
+      topics: Space-separated topics to subscribe to.
+      client_id: MQTT client identifier that is unique on your broker.
+    connection: |-
+      This example uses an anonymous broker connection.
+      For password authentication, provide both `username` and `password`.
+      The current plugin requires a server-side `ca_cert` file for TLS with password authentication.
+      A certificate path on your computer isn't available to the hosted plugin.
+      Confirm the connection settings supported by your Cloud instance before using an authenticated broker.
+    setup: |-
+      Replace `BROKER_HOST` with your broker hostname.
+      Replace `UNIQUE_CLIENT_ID` with a client identifier unique on that broker.
+      In this example, the plugin reads line protocol from the `cloud_metrics` topic.
+      Publish a message such as `cpu_metrics,host=device1 usage_user=12.5` to that topic to supply input data.
+      With `format=lineprotocol`, the payload defines the destination table.
+      For JSON or text payloads, also configure a destination table and field mappings.
+      Configure the broker's required authentication and TLS settings before connecting.
+    schedule: every:5s
+    arguments: broker_host=BROKER_HOST,topics=cloud_metrics,client_id=UNIQUE_CLIENT_ID,format=lineprotocol
+    trigger: mqtt_cloud_metrics
+    output_table: cpu_metrics
+    verify: |-
+      Publish a message after creating the trigger.
+      After the plugin processes messages on its schedule, query for the row from your message.
+  amqp_subscriber:
+    draft: true
+    name: AMQP subscriber
+    filename: amqp_subscriber.py
+    description: Collect messages from AMQP queues into your Cloud database.
+    required:
+      host: Hostname of an AMQP broker reachable from your Cloud instance.
+      queues: Space-separated queue names to consume from.
+      username: Broker username for the default `plain` authentication mechanism.
+      password: Broker password for the default `plain` authentication mechanism.
+    connection: |-
+      Before using the example, set the `AMQP_USERNAME` and `AMQP_PASSWORD` environment variables to dedicated broker credentials.
+      Broker passwords passed as trigger arguments are stored in the trigger configuration.
+      Use these credentials only for this plugin.
+      Don't log the credentials.
+      Configure TLS before transmitting credentials.
+      The current plugin enables TLS with a server-side `ssl_ca_cert` file.
+      A certificate path on your computer isn't available to the hosted plugin.
+      Before running this example, confirm how to provision certificates in Cloud.
+      Add the TLS settings that Cloud supports.
+    setup: |-
+      Replace `BROKER_HOST` with your broker hostname.
+      In this example, the plugin consumes line protocol from the `cloud_metrics` queue.
+      Publish a message such as `cpu_metrics,host=device1 usage_user=12.5` to that queue to supply input data.
+      With `format=lineprotocol`, the payload defines the destination table.
+      For JSON or text payloads, also configure a destination table and field mappings.
+      Configure the broker's required authentication and TLS settings before connecting.
+    schedule: every:5s
+    arguments: host=BROKER_HOST,queues=cloud_metrics,format=lineprotocol,username=$AMQP_USERNAME,password=$AMQP_PASSWORD
+    trigger: amqp_cloud_metrics
+    output_table: cpu_metrics
+    verify: |-
+      Publish a message after creating the trigger.
+      After the plugin processes messages on its schedule, query for the row from your message.
+  kafka_subscriber:
+    draft: true
+    name: Kafka subscriber
+    filename: kafka_subscriber.py
+    description: Collect messages from Kafka topics into your Cloud database.
+    required:
+      bootstrap_servers: Space-separated Kafka broker addresses in `hostname:port` format, reachable from your Cloud instance.
+      topics: Space-separated topics to consume from.
+      group_id: Kafka consumer group ID for this ingestion task.
+    connection: |-
+      This example uses a broker that doesn't require authentication.
+      For an authenticated broker, configure `security_protocol`, `sasl_mechanism`, `sasl_username`, and `sasl_password` as required by your broker.
+      Certificate options such as `ssl_ca_cert` refer to files on the server, not your computer.
+      Confirm the connection settings supported by your Cloud instance before using a secured broker.
+    setup: |-
+      Replace `BROKER_ADDRESS` with a Kafka broker address, such as `broker.example.com:9092`.
+      Replace `CONSUMER_GROUP` with your consumer group ID.
+      In this example, the plugin consumes line protocol from the `cloud_metrics` topic.
+      Publish a message such as `cpu_metrics,host=device1 usage_user=12.5` to that topic to supply input data.
+      With `format=lineprotocol`, the payload defines the destination table.
+      Other message formats require format-specific mapping or schema configuration.
+      Configure the broker's required authentication and TLS settings before connecting.
+    schedule: every:5s
+    arguments: bootstrap_servers=BROKER_ADDRESS,topics=cloud_metrics,group_id=CONSUMER_GROUP,format=lineprotocol
+    trigger: kafka_cloud_metrics
+    output_table: cpu_metrics
+    verify: |-
+      Publish a message after creating the trigger.
+      After the plugin polls for messages on its schedule, query for the row from your message.
+  opcua:
+    draft: true
+    name: OPC UA
+    filename: opcua.py
+    description: Read values from an OPC UA server into your Cloud database.
+    required:
+      server_url: OPC UA endpoint URL using `opc.tcp://` or `opc.tls://`, reachable from your Cloud instance.
+      table_name: Destination table for the values.
+      nodes: Space-separated mappings in `field_name:namespace:identifier[:type]` format. Alternatively, use `browse_root` for discovery.
+    connection: |-
+      This example uses an anonymous server connection.
+      Password authentication uses `username` and `password`.
+      If you set `security_policy`, the current plugin requires `certificate` and `private_key` files on the server.
+      Local file paths don't make these files available to the hosted plugin.
+      Confirm the connection settings supported by your Cloud instance before using an authenticated server.
+    setup: |-
+      Replace `OPC_UA_URL` with your server endpoint, such as `opc.tcp://opc.example.com:4840`.
+      Replace the example mapping `temperature:2:s=SpindleTemp:float` with a namespace and node identifier on your server.
+      It maps the node `ns=2;s=SpindleTemp` to a floating-point `temperature` field in `machine_metrics`.
+      Configure your server's required authentication and security settings before connecting.
+    schedule: every:5s
+    arguments: server_url=OPC_UA_URL,table_name=machine_metrics,nodes=temperature:2:s=SpindleTemp:float
+    trigger: opcua_machine_metrics
+    output_table: machine_metrics
+    verify: |-
+      Query after the first scheduled read.
+      Compare the temperature field with the value reported by your OPC UA server.
+  nws_weather:
+    name: NWS weather
+    filename: nws_weather_sampler.py
+    description: Collect US National Weather Service observations as sample data in your Cloud database.
+    required: {}
+    setup: |-
+      The plugin has a default station list.
+      You can omit `--trigger-arguments` when you create the trigger.
+      This example selects `KSEA` and `KSFO` with a dot-separated `stations` value.
+      The plugin writes observations to `weather_observations`.
+      The Cloud instance needs outbound HTTPS access to `api.weather.gov`.
+      You don't need a National Weather Service API key.
+    schedule: every:5m
+    arguments: stations=KSEA.KSFO,measurement=weather_observations
+    trigger: nws_weather_observations
+    output_table: weather_observations
+    verify: |-
+      Query after the first scheduled fetch.
+      Check for observations from the selected stations.
+      Observation timestamps can precede the fetch time.

@@ -12,6 +12,7 @@ related:
   - /influxdb3/cloud/admin/
   - /influxdb3/cloud/write-data/
   - /influxdb3/cloud/query-data/
+  - /influxdb3/cloud/plugins/
 ---
 
 {{% product-name %}} is the fully managed, cloud-hosted version of
@@ -32,6 +33,12 @@ This guide walks through the basic steps of getting started with
 > Your instance can take up to one hour to provision after confirmation.
 > Once it's ready, follow this guide to create a database and resource token, write data, and run queries.
 > See [Set up InfluxDB](/influxdb3/cloud/get-started/setup/) for trial support and expiration details.
+
+## Run a plugin after setup
+
+Once you've created a database and configured the CLI, use
+[Plugins and triggers](/influxdb3/cloud/plugins/) to choose a preinstalled plugin,
+create a scheduled trigger, check its output, and manage its execution.
 
 ## Data model
 
