@@ -51,6 +51,8 @@ Choose Enterprise when you need:
 
 InfluxDB 3 Cloud is the fully managed, cloud-hosted version of InfluxDB 3
 Enterprise.
+It is generally available on Amazon Web Services (AWS) and Microsoft Azure.
+See [Supported regions](/influxdb3/cloud/reference/regions/) for deployment locations.
 InfluxData provisions and operates a single-tenant instance for you, so you
 don't install, run, or scale servers yourself.
 It provides the native v3 write and query APIs and supports SQL and InfluxQL.
@@ -61,8 +63,8 @@ Choose InfluxDB 3 Cloud when:
 - You need a single-tenant instance
 - You want to use the native v3 write and query APIs in a managed service
 
-[Start an InfluxDB 3 Cloud trial](https://www.influxdata.com/influxdb3-cloud-signup/)
-or [get started with InfluxDB 3 Cloud](/influxdb3/cloud/get-started/).
+[Get started with InfluxDB 3 Cloud](/influxdb3/cloud/get-started/) to connect to an existing instance.
+To evaluate the service, [start a trial](https://www.influxdata.com/influxdb3-cloud-signup/).
 
 ## InfluxDB 3 Core—open source, single-node
 

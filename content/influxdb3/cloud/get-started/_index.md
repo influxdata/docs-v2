@@ -1,8 +1,8 @@
 ---
 title: Get started with {{< product-name >}}
 description: >
-  {{< product-name >}} is the fully managed, cloud-hosted version of InfluxDB 3
-  Enterprise. Learn how to get started writing and querying time series data
+  {{< product-name >}} is a fully managed, single-tenant service, generally available
+  on AWS and Microsoft Azure. Learn how to write and query time series data
   with {{< product-name >}}.
 menu:
   influxdb3_cloud:
@@ -19,6 +19,10 @@ related:
 [InfluxDB 3 Enterprise](/influxdb3/enterprise/).
 InfluxData provisions and operates the underlying infrastructure, so you can
 write and query time series data without running or scaling servers yourself.
+The service is generally available on Amazon Web Services (AWS) and Microsoft Azure.
+See [Supported regions](/influxdb3/cloud/reference/regions/) for deployment locations.
+
+If you already have an instance, [configure the CLI and connect](/influxdb3/cloud/get-started/setup/#configure-the-influxdb3-cli).
 
 This guide walks through the basic steps of getting started with
 {{% product-name %}}, including the following:
@@ -26,7 +30,7 @@ This guide walks through the basic steps of getting started with
 {{< children type="ordered-list" >}}
 
 > [!Note]
-> #### Start your trial
+> #### Evaluate with a trial
 >
 > [Sign up for a trial](https://www.influxdata.com/influxdb3-cloud-signup/), then check your signup email for instructions.
 > After you confirm that you want to start your trial, you're redirected to the Admin UI to log in.

@@ -250,9 +250,9 @@
 #     docker pull influxdb:2
 #     ```
 
-# Activate with the November 19, 2026 trial launch merge (07:30 PST).
-# There is no date gate; do not merge or deploy this release branch early.
-- id: influxdb3-cloud-ga
+# Replace the trial announcement when the release owner authorizes publication.
+# There is no date gate; keep this change unpublished until then.
+- id: influxdb3-cloud-general-availability
   level: note
   scope:
     - /
@@ -267,20 +267,9 @@
     - /platform/
     - /resources/
     - /shared/
-  title: 'InfluxDB 3 Cloud trials are now available'
+  title: 'InfluxDB 3 Cloud is generally available'
   slug: |
-    Try fully managed InfluxDB 3.
-    [Sign up for a trial](https://www.influxdata.com/influxdb3-cloud-signup/).
+    Use fully managed, single-tenant InfluxDB 3 on AWS or Microsoft Azure.
   message: |
-    **InfluxDB 3 Cloud** brings InfluxDB 3 to a fully managed, single-tenant
-    service. InfluxData runs the cluster; you write, query, and administer
-    your data.
-
-    **Highlights:**
-
-    - Fully managed and single-tenant
-    - SQL and InfluxQL support
-    - Native v3 write and query APIs
-
-    For more information, see the
-    [InfluxDB 3 Cloud documentation](/influxdb3/cloud/).
+    [Cloud docs](/influxdb3/cloud/) |
+    [Supported regions](/influxdb3/cloud/reference/regions/)
