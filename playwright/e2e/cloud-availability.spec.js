@@ -48,12 +48,12 @@ test('Cloud availability and security are reachable from the homepage', async ({
   const product = page.locator('.product').filter({
     has: page.locator('[data-product-path="influxdb3/cloud"]'),
   });
-  await expect(product).toContainText('generally available');
+  await expect(product).toContainText('Microsoft Azure and AWS');
   await expect(product).toContainText('AWS');
   await expect(product).toContainText('Azure');
   await product.locator('[data-product-path="influxdb3/cloud"]').click();
   const article = page.locator('article.article--content');
-  await expect(article).toContainText('generally available');
+  await expect(article).toContainText('Microsoft Azure and AWS');
   await expect(article.locator('#security-and-compliance')).toBeVisible();
   await expect(
     article.getByRole('link', { name: 'Database permissions', exact: true })

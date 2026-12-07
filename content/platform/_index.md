@@ -67,7 +67,7 @@ The following table compares InfluxDB across the v3, v2, and v1 generations.
 
 **Product availability:**
 
-- **InfluxDB 3 Cloud**: Generally available on Microsoft Azure and AWS.
+- **InfluxDB 3 Cloud**: Available on Microsoft Azure and AWS.
   See [Supported regions](/influxdb3/cloud/reference/regions/) for deployment locations.
   To evaluate the service, [sign up for a trial](https://www.influxdata.com/influxdb3-cloud-signup/).
 - **InfluxDB Cloud (TSM)**: Legacy managed v2 product; new signups are directed to InfluxDB Cloud Serverless (v3)
