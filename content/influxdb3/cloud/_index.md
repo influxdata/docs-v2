@@ -2,7 +2,7 @@
 title: InfluxDB 3 Cloud documentation
 description: >
   InfluxDB 3 Cloud is a fully managed, single-tenant time series database,
-  generally available on Amazon Web Services (AWS) and Microsoft Azure.
+  generally available on Microsoft Azure and AWS.
 menu:
   influxdb3_cloud:
     name: InfluxDB 3 Cloud
@@ -14,7 +14,7 @@ cascade:
 
 InfluxDB 3 Cloud is a fully managed, single-tenant time series database based on
 [InfluxDB 3 Enterprise](/influxdb3/enterprise/).
-It is generally available on Amazon Web Services (AWS) and Microsoft Azure.
+InfluxDB 3 Cloud is generally available on Microsoft Azure and AWS.
 InfluxData operates the infrastructure so you can write and query time series data without managing servers.
 
 See [Supported regions](/influxdb3/cloud/reference/regions/) for deployment locations.
@@ -37,7 +37,6 @@ For information about InfluxData's SOC 2 Type II report and ISO/IEC 27001 and IS
 > #### Evaluate with a trial
 >
 > [Sign up for an InfluxDB 3 Cloud trial](https://www.influxdata.com/influxdb3-cloud-signup/).
-> New trial signups currently use AWS object storage in the United States.
 > Check the email address you used to sign up for instructions to confirm and start your trial.
 > For provisioning, support, and trial expiration details, see
 > [Get your instance](/influxdb3/cloud/get-started/setup/#get-your-instance).

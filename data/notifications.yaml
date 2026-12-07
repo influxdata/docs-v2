@@ -267,9 +267,9 @@
     - /platform/
     - /resources/
     - /shared/
-  title: 'InfluxDB 3 Cloud is generally available'
+  title: 'InfluxDB 3 Cloud is generally available on Microsoft Azure and AWS'
   slug: |
-    Use fully managed, single-tenant InfluxDB 3 on AWS or Microsoft Azure.
+    Use fully managed, single-tenant InfluxDB 3 on Microsoft Azure or AWS.
   message: |
     [Cloud docs](/influxdb3/cloud/) |
     [Supported regions](/influxdb3/cloud/reference/regions/)
