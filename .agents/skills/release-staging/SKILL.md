@@ -63,6 +63,7 @@ Look especially for:
   waiting state, a failure case, or the next actionable step.
 - **Publication mistakes:** launch-only copy is exposed before authorization,
   or still-visible old access instructions contradict the published launch.
+- **Persistent reader state:** a new announcement reaches readers who dismissed the old notice, respects exclusions, and stays dismissed after readers close it and reload.
 
 Distinguish an obsolete availability restriction from a real technical
 limitation. Check factual claims against the launch brief and authoritative
