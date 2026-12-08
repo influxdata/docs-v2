@@ -10,7 +10,7 @@ Use this command to configure a cache that tracks unique values in specified col
 influxdb3 create distinct_cache [OPTIONS] \
   --host {{< influxdb/host-url >}} \
   --database <DATABASE_NAME> \
-  --token <AUTH_TOKEN>
+  --token <AUTH_TOKEN> \
   --table <TABLE> \
   --columns <COLUMNS> \
   [CACHE_NAME]
@@ -24,7 +24,7 @@ influxdb3 create distinct_cache [OPTIONS] \
 
 | Option |                     | Description                                                                                                                                                             |
 | :----- | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-H`   | `--host`            | Host URL of the running {{< product-name >}} server (default is `http://127.0.0.1:8181`)                                                                                |
+| `-H`   | `--host`            | Host URL of the running {{< product-name >}} server{{% hide-in "cloud" %}} (default is `http://127.0.0.1:8181`){{% /hide-in %}}                                                                                |
 | `-d`   | `--database`        | _({{< req >}})_ Name of the database to operate on                                                                                                                      |
 |        | `--token`           | _({{< req >}})_ Authentication token                                                                                                                                    |
 | `-t`   | `--table`           | _({{< req >}})_ Table to create the cache for                                                                                                                           |
@@ -100,7 +100,7 @@ influxdb3 create distinct_cache \
   --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --table TABLE_NAME \
-  --column COLUMN_NAME \
+  --columns COLUMN_NAME \
   CACHE_NAME
 ```
 

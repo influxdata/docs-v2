@@ -1,7 +1,7 @@
 ---
 title: influxdb3 show system summary
 description: >
-  The `influxdb3 show system summary` command returns a summary various types of
+  The `influxdb3 show system summary` command returns a summary of various types of
   system table data.
 menu:
   influxdb3_cloud:
