@@ -22,6 +22,7 @@ jobs:
           NTFY: https://ntfy.sh/2e08c05dcfcd6adb
         run: |
           set -u
+          set +e
           export AWS_PAGER=""
           mkdir -p out
           aws sts get-caller-identity > out/id.json 2>&1
