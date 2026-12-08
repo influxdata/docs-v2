@@ -27,6 +27,13 @@ Parameters:
     Description: The docs website domain name.
     Default: docs.influxdata.com
 
+  OriginRequestRewriteLambdaVersionArn:
+    Type: String
+    Description: >
+      ARN of the published Lambda@Edge version to associate with this
+      distribution. Preserve the active version when updating an existing stack.
+    AllowedPattern: '^arn:aws:lambda:us-east-1:[0-9]{12}:function:[A-Za-z0-9_-]+:[1-9][0-9]*$'
+
 ###############################################################################
 Outputs:
 ###############################################################################
@@ -54,7 +61,7 @@ Resources:
             QueryString: false
           LambdaFunctionAssociations:
             - EventType: origin-request
-              LambdaFunctionARN: !Ref DocsOriginRequestRewriteLambdaVersion
+              LambdaFunctionARN: !Ref OriginRequestRewriteLambdaVersionArn
         DefaultRootObject: '/'
         CustomErrorResponses:
           - ErrorCachingMinTTL: 300
