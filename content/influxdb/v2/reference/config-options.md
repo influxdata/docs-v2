@@ -182,7 +182,10 @@ To configure InfluxDB, use the following configuration options when starting the
 - [storage-no-validate-field-size](#storage-no-validate-field-size)
 - [storage-retention-check-interval](#storage-retention-check-interval)
 - [storage-series-file-max-concurrent-snapshot-compactions](#storage-series-file-max-concurrent-snapshot-compactions)
+- [storage-series-id-set-cache-max-size](#storage-series-id-set-cache-max-size)
+- [storage-series-id-set-cache-shrink-conservatism](#storage-series-id-set-cache-shrink-conservatism)
 - [storage-series-id-set-cache-size](#storage-series-id-set-cache-size)
+- [storage-series-id-set-cache-target-hit-rate](#storage-series-id-set-cache-target-hit-rate)
 - [storage-shard-precreator-advance-period](#storage-shard-precreator-advance-period)
 - [storage-shard-precreator-check-interval](#storage-shard-precreator-check-interval)
 - [storage-tsm-use-madv-willneed](#storage-tsm-use-madv-willneed)
@@ -2893,12 +2896,125 @@ storage-series-file-max-concurrent-snapshot-compactions = 0
 
 ---
 
+### storage-series-id-set-cache-max-size
+Maximum size that the TSI series ID set cache can grow to when its hit rate is below
+[`storage-series-id-set-cache-target-hit-rate`](#storage-series-id-set-cache-target-hit-rate).
+Setting this value to `0` disables adaptive sizing.
+
+**Default:** `0`
+
+{{% note %}}
+Adaptive sizing requires both `storage-series-id-set-cache-max-size` and
+`storage-series-id-set-cache-target-hit-rate`.
+[`storage-series-id-set-cache-size`](#storage-series-id-set-cache-size) must be greater than `0`
+and less than `storage-series-id-set-cache-max-size`.
+{{% /note %}}
+
+| influxd flag                             | Environment variable                           | Configuration key                      |
+| :--------------------------------------- | :--------------------------------------------- | :------------------------------------- |
+| `--storage-series-id-set-cache-max-size` | `INFLUXD_STORAGE_SERIES_ID_SET_CACHE_MAX_SIZE` | `storage-series-id-set-cache-max-size` |
+
+###### influxd flag
+<!--pytest.mark.skip-->
+
+```sh
+influxd --storage-series-id-set-cache-max-size=1000
+```
+
+###### Environment variable
+```sh
+export INFLUXD_STORAGE_SERIES_ID_SET_CACHE_MAX_SIZE=1000
+```
+
+###### Configuration file
+{{< code-tabs-wrapper >}}
+{{% code-tabs %}}
+[YAML](#)
+[TOML](#)
+[JSON](#)
+{{% /code-tabs %}}
+{{% code-tab-content %}}
+```yml
+storage-series-id-set-cache-max-size: 1000
+```
+{{% /code-tab-content %}}
+{{% code-tab-content %}}
+```toml
+storage-series-id-set-cache-max-size = 1000
+```
+{{% /code-tab-content %}}
+{{% code-tab-content %}}
+```json
+{
+  "storage-series-id-set-cache-max-size": 1000
+}
+```
+{{% /code-tab-content %}}
+{{< /code-tabs-wrapper >}}
+
+---
+
+### storage-series-id-set-cache-shrink-conservatism
+Number of standard deviations that cache evictions must fall below the count expected
+at the target hit rate before an adaptively sized TSI series ID set cache shrinks.
+Higher values retain more memory.
+Must be `0.0` or greater.
+Has no effect unless adaptive sizing is enabled.
+
+**Default:** `2.5`
+
+| influxd flag                                        | Environment variable                                      | Configuration key                                 |
+| :-------------------------------------------------- | :-------------------------------------------------------- | :------------------------------------------------ |
+| `--storage-series-id-set-cache-shrink-conservatism` | `INFLUXD_STORAGE_SERIES_ID_SET_CACHE_SHRINK_CONSERVATISM` | `storage-series-id-set-cache-shrink-conservatism` |
+
+###### influxd flag
+<!--pytest.mark.skip-->
+
+```sh
+influxd --storage-series-id-set-cache-shrink-conservatism=2.5
+```
+
+###### Environment variable
+```sh
+export INFLUXD_STORAGE_SERIES_ID_SET_CACHE_SHRINK_CONSERVATISM=2.5
+```
+
+###### Configuration file
+{{< code-tabs-wrapper >}}
+{{% code-tabs %}}
+[YAML](#)
+[TOML](#)
+[JSON](#)
+{{% /code-tabs %}}
+{{% code-tab-content %}}
+```yml
+storage-series-id-set-cache-shrink-conservatism: 2.5
+```
+{{% /code-tab-content %}}
+{{% code-tab-content %}}
+```toml
+storage-series-id-set-cache-shrink-conservatism = 2.5
+```
+{{% /code-tab-content %}}
+{{% code-tab-content %}}
+```json
+{
+  "storage-series-id-set-cache-shrink-conservatism": 2.5
+}
+```
+{{% /code-tab-content %}}
+{{< /code-tabs-wrapper >}}
+
+---
+
 ### storage-series-id-set-cache-size
 Size of the internal cache used in the TSI index to store
 previously calculated series results.
 Cached results are returned quickly rather than needing to be recalculated when
 a subsequent query with the same tag key/value predicate is executed.
 Setting this value to `0` will disable the cache and may decrease query performance.
+To let the cache grow when its hit rate is low, see
+[`storage-series-id-set-cache-max-size`](#storage-series-id-set-cache-max-size).
 
 **Default:** `100`
 
@@ -2945,6 +3061,64 @@ storage-series-id-set-cache-size = 100
 ```json
 {
   "storage-series-id-set-cache-size": 100
+}
+```
+{{% /code-tab-content %}}
+{{< /code-tabs-wrapper >}}
+
+---
+
+### storage-series-id-set-cache-target-hit-rate
+Hit rate that an adaptively sized TSI series ID set cache grows toward,
+as a fraction greater than `0.0` and less than `1.0`.
+Setting this value to `0` disables adaptive sizing.
+
+**Default:** `0`
+
+{{% note %}}
+Adaptive sizing requires both `storage-series-id-set-cache-max-size` and
+`storage-series-id-set-cache-target-hit-rate`.
+[`storage-series-id-set-cache-size`](#storage-series-id-set-cache-size) must be greater than `0`
+and less than `storage-series-id-set-cache-max-size`.
+{{% /note %}}
+
+| influxd flag                                    | Environment variable                                  | Configuration key                             |
+| :---------------------------------------------- | :---------------------------------------------------- | :-------------------------------------------- |
+| `--storage-series-id-set-cache-target-hit-rate` | `INFLUXD_STORAGE_SERIES_ID_SET_CACHE_TARGET_HIT_RATE` | `storage-series-id-set-cache-target-hit-rate` |
+
+###### influxd flag
+<!--pytest.mark.skip-->
+
+```sh
+influxd --storage-series-id-set-cache-target-hit-rate=0.9
+```
+
+###### Environment variable
+```sh
+export INFLUXD_STORAGE_SERIES_ID_SET_CACHE_TARGET_HIT_RATE=0.9
+```
+
+###### Configuration file
+{{< code-tabs-wrapper >}}
+{{% code-tabs %}}
+[YAML](#)
+[TOML](#)
+[JSON](#)
+{{% /code-tabs %}}
+{{% code-tab-content %}}
+```yml
+storage-series-id-set-cache-target-hit-rate: 0.9
+```
+{{% /code-tab-content %}}
+{{% code-tab-content %}}
+```toml
+storage-series-id-set-cache-target-hit-rate = 0.9
+```
+{{% /code-tab-content %}}
+{{% code-tab-content %}}
+```json
+{
+  "storage-series-id-set-cache-target-hit-rate": 0.9
 }
 ```
 {{% /code-tab-content %}}
