@@ -28,7 +28,10 @@ weight: 101
 - Exit with status `78` (configuration error) when the storage configuration is invalid,
   and report the error on the storage engine check in `/health` and `/ready`.
 - Keep TSI index files open until merged series ID set results are no longer in use.
-- Reject boolean configuration values for the numeric adaptive cache options instead of interpreting them as `1` or `0`.
+- Reject configuration-file boolean values for the floating-point
+  [`storage-series-id-set-cache-target-hit-rate`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-target-hit-rate) and
+  [`storage-series-id-set-cache-shrink-conservatism`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-shrink-conservatism)
+  options instead of interpreting them as `1` or `0`.
 - Identify the correct configuration key when the
   [series file snapshot compaction limit](/influxdb/v2/reference/config-options/#storage-series-file-max-concurrent-snapshot-compactions) is negative.
 

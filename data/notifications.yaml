@@ -57,6 +57,8 @@
   slug: |
     Adapt the TSI series ID set cache to your query workload.
     Control cache growth and shrinking with new configuration options.
+
+    **Upgrading from 2.8.x or earlier?** Save your API token strings before upgrading.
   message: |
     Set a target hit rate and maximum cache size to control cache growth.
     Adjust shrink conservatism to control how readily the cache shrinks.
