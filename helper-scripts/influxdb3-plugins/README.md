@@ -190,7 +190,71 @@ Only registry-confirmed retirement can prune pages when the checkout is absent.
 | `yarn verify-plugin-coverage` | Report the documentation gap per axis.             |
 | `yarn test:sync-plugins`      | Run the tests.                                     |
 
-## Coverage
+## Cloud plugin pages
+
+The sync generates pages for the seven preinstalled Cloud plugins from `cloud-plugins.yaml`.
+The `cloud` entry in `docs_mapping.yaml` selects this configuration file.
+It defines server filenames, required arguments, schedule examples, and queries to check plugin output.
+After confirming a change to a Cloud feature or installed plugin version, update `cloud-plugins.yaml`.
+
+The generator overwrites each generated Cloud page.
+Make changes in `cloud-plugins.yaml` before regenerating the pages.
+
+Cloud pages don't reuse the Core and Enterprise README transformation.
+Those READMEs describe self-managed installation, unsupported trigger types,
+and file-based configuration.
+Cloud's installed plugins are independent of the latest upstream registry version.
+Retiring a plugin upstream doesn't remove its Cloud page.
+
+To generate only the Cloud pages, run the following commands from the repository root.
+These commands don't fetch the registry or change other products' pages.
+
+```bash
+node helper-scripts/influxdb3-plugins/cloud-plugins.js --dry-run
+node helper-scripts/influxdb3-plugins/cloud-plugins.js
+```
+
+Full syncs generate all seven Cloud pages.
+With `--plugin`, the sync generates only the Cloud pages for the specified plugins.
+The MQTT, AMQP, Kafka, and OPC UA pages have `draft: true` until Cloud plugin versions and credential and certificate configuration are confirmed.
+Track that follow-up in [DAR #852](https://github.com/influxdata/DAR/issues/852).
+Keep their names unlinked in the Cloud landing page until those drafts are ready.
+Don't remove `draft` based only on an upstream README example.
+The onboarding guide and the other three Cloud plugin pages don't depend on these answers.
+
+### Review Cloud plugin changes
+
+Use [Cloud prerequisites](../../content/influxdb3/cloud/plugins/_index.md) for the enablement and authorization procedure.
+Keep CLI examples self-contained with the host, instance admin token, and database.
+Define each placeholder before its first command.
+When you verify output, use the database and table from that example.
+Keep a trigger's existence, a successful plugin run, and the plugin's output as separate checks.
+
+Match Core and Enterprise page-title and navigation conventions unless a product difference requires another title.
+Keep Cloud descriptions specific to its supported plugins and trigger types.
+Use the site's generated **On this page** navigation rather than a manual table of contents.
+
+Verify Cloud support with Cloud product documentation or confirmation from its owner.
+Engine documentation, upstream plugin code, and gateway routes don't establish successful hosted execution or customer access to server-side files.
+Keep internal evidence and unanswered product questions in the appropriate tracker.
+Use PR descriptions to identify the resulting documentation changes and remaining checks.
+
+Changes to wording that apply across deployments belong in the upstream plugin README.
+Regenerate the Core and Enterprise shared pages after those upstream changes land.
+Keep Cloud filenames, permissions, enablement, and managed-service restrictions in the Cloud configuration.
+For ownership of generated and hand-maintained regions, see [Ownership](#ownership).
+
+Track the remaining work separately:
+
+- [DAR #852](https://github.com/influxdata/DAR/issues/852): installed Cloud versions, credentials, supported security modes, and certificate/key provisioning and rotation.
+- [docs-v2 #8118](https://github.com/influxdata/docs-v2/issues/8118): hosted trigger lifecycle, supported metadata and log checks, and trial eligibility confirmation.
+- [docs-v2 #8115](https://github.com/influxdata/docs-v2/issues/8115): prepare the task-based guide approach for Core, Enterprise, and Cloud before publishing the new Cloud introduction.
+
+For draft-page rendering, limit a Hugo render segment to `/influxdb3/cloud/plugins/**`.
+This checks all seven Cloud pages without rendering unrelated shared source files as standalone product pages.
+Build and link results validate the documentation, not hosted plugin behavior.
+
+## Registry coverage
 
 `yarn verify-plugin-coverage` reconciles active official registry plugins
 against what docs-v2 publishes. It checks four artifacts: a
@@ -218,8 +282,9 @@ cd helper-scripts/influxdb3-plugins
 node port_to_docs.js --plugin basic_transformation,downsampler
 ```
 
-`--plugin` restricts the README transform only, and skips discovery, the data
-file, and stub scaffolding. Omit it, or pass `all`, for a full run.
+`--plugin` restricts both the README transform and Cloud rendition generation.
+It skips discovery, the data file, and Core/Enterprise stub scaffolding.
+Omit it, or pass `all`, for a full run.
 
 Review the result before committing:
 
