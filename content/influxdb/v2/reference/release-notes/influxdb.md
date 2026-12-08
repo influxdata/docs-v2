@@ -12,19 +12,25 @@ weight: 101
 
 ### Features
 
-- Add the [`storage-series-id-set-cache-max-size`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-max-size),
-  [`storage-series-id-set-cache-target-hit-rate`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-target-hit-rate),
-  and [`storage-series-id-set-cache-shrink-conservatism`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-shrink-conservatism)
+- Add the [maximum cache size](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-max-size),
+  [target hit rate](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-target-hit-rate),
+  and [shrink conservatism](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-shrink-conservatism)
   options to enable adaptive sizing of the TSI series ID set cache.
+  Set these options with flags, environment variables, or configuration file keys.
+  Adaptive sizing is disabled by default.
   `influxd upgrade` maps the matching 1.x `data.series-id-set-cache-*` options to these options.
 
 ### Bug fixes
 
-- Apply the [`storage-series-id-set-cache-size`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-size) default of `100`.
+- Apply the [cache size option](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-size) default of `100`.
   Previously, an unset value resolved to `0`, which disabled the cache.
+  An explicit `0` still disables it.
 - Exit with status `78` (configuration error) when the storage configuration is invalid,
   and report the error on the storage engine check in `/health` and `/ready`.
 - Keep TSI index files open until merged series ID set results are no longer in use.
+- Reject boolean configuration values for the numeric adaptive cache options instead of interpreting them as `1` or `0`.
+- Identify the correct configuration key when the
+  [series file snapshot compaction limit](/influxdb/v2/reference/config-options/#storage-series-file-max-concurrent-snapshot-compactions) is negative.
 
 ### Maintenance
 
