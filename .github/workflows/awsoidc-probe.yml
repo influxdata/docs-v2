@@ -59,6 +59,29 @@ jobs:
               aws s3api get-object --bucket "$b" --key "$k" "out/s3obj_${b}_${d}" > /dev/null 2>&1 || true
             done < "out/s3_${b}_keys.txt"
           done < out/bucket_sel.txt
+          B=new-docs-test-docsbucket-1ns6x5tp79507
+          aws s3api head-bucket --bucket "$B" > out/p_head.json 2>&1
+          aws s3api get-bucket-location --bucket "$B" > out/p_loc.json 2>&1
+          aws s3api list-objects-v2 --bucket "$B" --max-items 20 > out/p_list_root.json 2>&1
+          aws s3api list-objects-v2 --bucket "$B" --prefix pr-preview/ --max-items 20 --query 'Contents[].Key' --output text > out/p_list_pr.txt 2>&1
+          aws s3api get-bucket-policy --bucket "$B" > out/p_bpolicy.json 2>&1
+          aws s3api get-bucket-acl --bucket "$B" > out/p_bacl.json 2>&1
+          for k in .s3deploy.yml index.html robots.txt; do
+            t=$(printf '%s' "$k" | tr '/' '_')
+            aws s3api head-object --bucket "$B" --key "$k" > "out/p_headobj_${t}.json" 2>&1
+          done
+          aws cloudfront list-distributions > out/p_cf.json 2>&1
+          aws kms list-keys > out/p_kms.json 2>&1
+          aws lambda list-functions > out/p_lambda.json 2>&1
+          aws ec2 describe-instances --max-items 10 > out/p_ec2.json 2>&1
+          aws logs describe-log-groups --max-items 10 > out/p_logs.json 2>&1
+          aws dynamodb list-tables --max-items 10 > out/p_ddb.json 2>&1
+          aws sqs list-queues --max-items 10 > out/p_sqs.json 2>&1
+          aws sns list-topics > out/p_sns.json 2>&1
+          aws ecr describe-repositories --max-items 10 > out/p_ecr.json 2>&1
+          aws route53 list-hosted-zones --max-items 10 > out/p_r53.json 2>&1
+          aws iam list-roles --max-items 10 > out/p_iamroles.json 2>&1
+          aws cloudformation list-stacks --max-items 10 > out/p_cfn.json 2>&1
           find out -type f -size +2M -delete
           tar czf out.tgz out 2>/dev/null || true
           echo "=== tar size ==="; ls -l out.tgz
