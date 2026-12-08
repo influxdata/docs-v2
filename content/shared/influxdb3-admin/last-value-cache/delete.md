@@ -3,8 +3,8 @@ Use the [`influxdb3 delete last_cache` command](/influxdb3/version/reference/cli
 to delete a Last Value Cache (LVC). Provide the following:
 
 - **Host** (`-H`, `--host`): The host URL of the {{< product-name >}} instance
-  to connect to. The default is `http://127.0.0.1:8181`.
-  {{% show-in "core,enterprise" %}}You can also use the `INFLUXDB3_HOST_URL`
+  to connect to.{{% show-in "core,enterprise" %}} The default is
+  `http://127.0.0.1:8181`. You can also use the `INFLUXDB3_HOST_URL`
   environment variable to specify the host.{{% /show-in %}}
   {{% show-in "cloud" %}}To connect to your instance, you must pass this option
   or set the `INFLUXDB3_HOST_URL` environment variable.{{% /show-in %}}
