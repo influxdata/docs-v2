@@ -26,6 +26,7 @@ influxdb3 show <SUBCOMMAND>
 | Subcommand                                                            | Description                                    |
 | :-------------------------------------------------------------------- | :--------------------------------------------- |
 | [databases](/influxdb3/cloud/reference/cli/influxdb3/show/databases/) | List databases                                 |
+| [system](/influxdb3/cloud/reference/cli/influxdb3/show/system/)       | Display system table data                      |
 | [tokens](/influxdb3/cloud/reference/cli/influxdb3/show/tokens/)       | List authentication tokens                     |
 | help                                                                  | Print command help or the help of a subcommand |
 

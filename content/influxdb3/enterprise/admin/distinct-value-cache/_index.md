@@ -14,6 +14,7 @@ related:
   - /influxdb3/enterprise/reference/sql/functions/cache/#distinct_cache, distinct_cache SQL function
   - /influxdb3/explorer/manage-caches/distinct-value-caches/
 source: /shared/influxdb3-admin/distinct-value-cache/_index.md
+canonical: self
 ---
 
 <!-- The content for this page is located at

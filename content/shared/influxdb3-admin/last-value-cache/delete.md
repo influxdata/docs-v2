@@ -2,11 +2,15 @@
 Use the [`influxdb3 delete last_cache` command](/influxdb3/version/reference/cli/influxdb3/delete/last_cache/)
 to delete a Last Value Cache (LVC). Provide the following:
 
+- **Host** (`-H`, `--host`): The host URL of the {{< product-name >}} instance
+  to connect to.{{% show-in "core,enterprise" %}} The default is
+  `http://127.0.0.1:8181`.{{% /show-in %}} You can also use the
+  `INFLUXDB3_HOST_URL` environment variable to specify the host.
 - **Database** (`-d`, `--database`): _({{< req >}})_ The name of the database
   that the LVC you want to delete is associated with. You can also use the
   `INFLUXDB3_DATABASE_NAME` environment variable to specify the database.
 - **Token** (`--token`): _({{< req >}})_ Your {{< product-name >}}
-  {{% show-in "enterprise" %}}admin {{% /show-in %}}authentication token.
+  {{% show-in "enterprise,cloud" %}}admin {{% /show-in %}}authentication token.
   You can also use the `INFLUXDB3_AUTH_TOKEN` environment variable to specify
   the database.
 - **Table** (`-t`, `--table`): _({{< req >}})_ The name of the table that the
@@ -15,6 +19,7 @@ to delete a Last Value Cache (LVC). Provide the following:
 
 ```bash { placeholders="(DATABASE|TABLE|LVC)_NAME|AUTH_TOKEN" }
 influxdb3 delete last_cache \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   --table TABLE_NAME \
@@ -25,17 +30,17 @@ influxdb3 delete last_cache \
 
 To use the HTTP API to delete a Last Value Cache, send a `DELETE` request to the `/api/v3/configure/last_cache` endpoint with query parameters.
 
-{{% api-endpoint method="DELETE" endpoint="/api/v3/configure/last_cache" api-ref="/influxdb3/core/api/table/#operation/DeleteConfigureLastCache" %}}
+{{% api-endpoint method="DELETE" endpoint="/api/v3/configure/last_cache" api-ref="/influxdb3/version/api/table/#operation/DeleteConfigureLastCache" %}}
 
 ```bash { placeholders="(DATABASE|TABLE|LVC)_NAME|AUTH_TOKEN" }
-curl -X DELETE "https://localhost:8181/api/v3/configure/last_cache?db=DATABASE_NAME&table=TABLE_NAME&name=LVC_NAME" \
+curl -X DELETE "{{< influxdb/host-url >}}/api/v3/configure/last_cache?db=DATABASE_NAME&table=TABLE_NAME&name=LVC_NAME" \
   --header "Authorization: Bearer AUTH_TOKEN"
 ```
 
 ## Example
 
 ```bash
-curl -X DELETE "https://localhost:8181/api/v3/configure/last_cache?db=example-db&table=home&name=homeLastCache" \
+curl -X DELETE "{{< influxdb/host-url >}}/api/v3/configure/last_cache?db=example-db&table=home&name=homeLastCache" \
   --header "Authorization: Bearer 00xoXX0xXXx0000XxxxXx0Xx0xx0"
 ```
 
@@ -51,7 +56,7 @@ Replace the following:
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}:
   the name of the database that the LVC you want to delete is associated with
 - {{% code-placeholder-key %}}`AUTH_TOKEN`{{% /code-placeholder-key %}}:
-  your {{< product-name >}} {{% show-in "enterprise" %}}admin {{% /show-in %}}
+  your {{< product-name >}} {{% show-in "enterprise,cloud" %}}admin {{% /show-in %}}
   authentication token
 - {{% code-placeholder-key %}}`TABLE_NAME`{{% /code-placeholder-key %}}:
   the name of the table that the LVC you want to delete is associated with

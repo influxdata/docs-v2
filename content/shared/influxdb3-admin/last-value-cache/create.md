@@ -2,11 +2,15 @@
 Use the [`influxdb3 create last_cache` command](/influxdb3/version/reference/cli/influxdb3/create/last_cache/)
 to create a Last Value Cache (LVC). Provide the following:
 
+- **Host** (`-H`, `--host`): The host URL of the {{< product-name >}} instance
+  to connect to.{{% show-in "core,enterprise" %}} The default is
+  `http://127.0.0.1:8181`.{{% /show-in %}} You can also use the
+  `INFLUXDB3_HOST_URL` environment variable to specify the host.
 - **Database** (`-d`, `--database`): _({{< req >}})_ The name of the database to
   associate the LVC with. You can also use the `INFLUXDB3_DATABASE_NAME`
   environment variable to specify the database.
 - **Token** (`--token`): _({{< req >}})_ Your {{< product-name >}}
-  {{% show-in "enterprise" %}}admin {{% /show-in %}}authentication token.
+  {{% show-in "enterprise,cloud" %}}admin {{% /show-in %}}authentication token.
   You can also use the `INFLUXDB3_AUTH_TOKEN` environment variable to specify
   the token.
 - **Table** (`-t`, `--table`): _({{< req >}})_ The name of the table to
@@ -43,13 +47,14 @@ to create a Last Value Cache (LVC). Provide the following:
 - **Cache name**: A unique name for the cache. If you don’t provide one,
   InfluxDB automatically generates a cache name for you.
 
-{{% show-in "core" %}}
+{{% show-in "core,cloud" %}}
 <!----------------------------- BEGIN CORE EXAMPLE ---------------------------->
 
 <!--pytest.mark.skip-->
 
 ```bash { placeholders="(DATABASE|TABLE|LVC)_NAME|AUTH_TOKEN|(KEY|VALUE)_COLUMNS|COUNT|TTL" }
 influxdb3 create last_cache \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   --table TABLE_NAME \
@@ -70,6 +75,7 @@ influxdb3 create last_cache \
 
 ```bash { placeholders="(DATABASE|TABLE|LVC)_NAME|AUTH_TOKEN|NODE_LIST|(KEY|VALUE)_COLUMNS|COUNT|TTL" }
 influxdb3 create last_cache \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   --table TABLE_NAME \
@@ -91,7 +97,7 @@ To use the HTTP API to create a Last Value Cache, send a `POST` request to the `
 {{% api-endpoint method="POST" endpoint="/api/v3/configure/last_cache" api-ref="/influxdb3/version/api/table/#operation/PostConfigureLastCache" %}}
 
 ```bash { placeholders="(DATABASE|TABLE|LVC)_NAME|AUTH_TOKEN|(KEY|VALUE)_COLUMNS|COUNT|TTL" }
-curl -X POST "https://localhost:8181/api/v3/configure/last_cache" \
+curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/last_cache" \
   --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "DATABASE_NAME",
@@ -107,7 +113,7 @@ curl -X POST "https://localhost:8181/api/v3/configure/last_cache" \
  ### Example
 
 ```bash
- curl -X POST "https://localhost:8181/api/v3/configure/last_cache" \
+ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/last_cache" \
   --header "Authorization: Bearer 00xoXX0xXXx0000XxxxXx0Xx0xx0" \
   --json '{
     "db": "example-db",
@@ -138,7 +144,7 @@ Replace the following:
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}:
   the name of the database to associate the LVC with
 - {{% code-placeholder-key %}}`AUTH_TOKEN`{{% /code-placeholder-key %}}:
-  your {{< product-name >}} {{% show-in "enterprise" %}}admin {{% /show-in %}}
+  your {{< product-name >}} {{% show-in "enterprise,cloud" %}}admin {{% /show-in %}}
   authentication token
 - {{% code-placeholder-key %}}`TABLE_NAME`{{% /code-placeholder-key %}}:
   the name of the table to associate the LVC with

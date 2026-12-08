@@ -2,7 +2,7 @@
 title: influxdb3 create
 description: >
   The `influxdb3 create` command creates a resource such as a database, table,
-  or authentication token.
+  cache, or authentication token.
 menu:
   influxdb3_cloud:
     parent: influxdb3 CLI
@@ -10,8 +10,8 @@ menu:
 weight: 300
 ---
 
-The `influxdb3 create` command creates a resource such as a database, table, or
-authentication token.
+The `influxdb3 create` command creates a resource such as a database, table,
+cache, or authentication token.
 
 ## Usage
 
@@ -23,12 +23,14 @@ influxdb3 create <SUBCOMMAND>
 
 ## Subcommands
 
-| Subcommand                                                            | Description                                    |
-| :-------------------------------------------------------------------- | :--------------------------------------------- |
-| [database](/influxdb3/cloud/reference/cli/influxdb3/create/database/) | Create a new database                          |
-| [table](/influxdb3/cloud/reference/cli/influxdb3/create/table/)       | Create a new table in a database               |
-| [token](/influxdb3/cloud/reference/cli/influxdb3/create/token/)       | Create a new authentication token              |
-| help                                                                  | Print command help or the help of a subcommand |
+| Subcommand                                                                        | Description                                    |
+| :-------------------------------------------------------------------------------- | :--------------------------------------------- |
+| [database](/influxdb3/cloud/reference/cli/influxdb3/create/database/)             | Create a new database                          |
+| [last_cache](/influxdb3/cloud/reference/cli/influxdb3/create/last_cache/)         | Create a new last value cache                  |
+| [distinct_cache](/influxdb3/cloud/reference/cli/influxdb3/create/distinct_cache/) | Create a new distinct value cache              |
+| [table](/influxdb3/cloud/reference/cli/influxdb3/create/table/)                   | Create a new table in a database               |
+| [token](/influxdb3/cloud/reference/cli/influxdb3/create/token/)                   | Create a new authentication token              |
+| help                                                                              | Print command help or the help of a subcommand |
 
 ## Options
 

@@ -7,6 +7,7 @@ system table.
 
 ```bash { placeholders="DATABASE_NAME|AUTH_TOKEN" }
 influxdb3 show system \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   table distinct_caches
@@ -30,6 +31,7 @@ system table. Provide a comma-delimited list of columns to return:
 
 ```bash { placeholders="DATABASE_NAME|AUTH_TOKEN" }
 influxdb3 show system \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   table distinct_caches \
@@ -45,6 +47,7 @@ specific columns. Provide a comma-delimited list of columns to sort by:
 
 ```bash { placeholders="DATABASE_NAME|AUTH_TOKEN" }
 influxdb3 show system \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   table distinct_caches \
@@ -59,7 +62,7 @@ In the examples above, replace the following:
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}:
   the name of the database to query system data from
 - {{% code-placeholder-key %}}`AUTH_TOKEN`{{% /code-placeholder-key %}}:
-  your {{< product-name >}} {{% show-in "enterprise" %}}admin {{% /show-in %}}
+  your {{< product-name >}} {{% show-in "enterprise,cloud" %}}admin {{% /show-in %}}
   authentication token
 
 ## Use the HTTP API
@@ -73,7 +76,7 @@ To use the HTTP API to query and output cache information from the system table,
 ### Query all caches
 
 ```bash { placeholders="DATABASE_NAME|AUTH_TOKEN" }
-curl -X POST "https://localhost:8181/api/v3/query_sql" \
+curl -X POST "{{< influxdb/host-url >}}/api/v3/query_sql" \
   --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "DATABASE_NAME",
@@ -85,7 +88,7 @@ curl -X POST "https://localhost:8181/api/v3/query_sql" \
 ## Query specific cache details
 
 ```bash { placeholders="DATABASE_NAME|AUTH_TOKEN|CACHE_NAME" }
-curl -X POST "https://localhost:8181/api/v3/query_sql" \
+curl -X POST "{{< influxdb/host-url >}}/api/v3/query_sql" \
   --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "DATABASE_NAME",

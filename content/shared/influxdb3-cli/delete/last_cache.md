@@ -45,6 +45,7 @@ You can use the following environment variables to set command options:
 
 ```bash { placeholders="(DATABASE|TABLE|CACHE)_NAME|AUTH_TOKEN" }
 influxdb3 delete last_cache \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   --table TABLE_NAME \

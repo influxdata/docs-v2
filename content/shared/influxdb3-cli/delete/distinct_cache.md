@@ -7,6 +7,7 @@ The `influxdb3 delete distinct_cache` command deletes a distinct value cache.
 
 ```bash
 influxdb3 delete distinct_cache [OPTIONS] \
+  --host {{< influxdb/host-url >}} \
   --database <DATABASE_NAME> \
   --table <TABLE> \
   [CACHE_NAME]
@@ -48,6 +49,7 @@ You can use the following environment variables to set command options:
 
 ```bash { placeholders="(DATABASE|TABLE|CACHE)_NAME|AUTH_TOKEN" }
 influxdb3 delete distinct_cache \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   --table TABLE_NAME \

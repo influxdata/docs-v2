@@ -41,7 +41,7 @@ To use the HTTP API to query cached data, send a `GET` or `POST` request to the 
 {{% api-endpoint method="POST" endpoint="/api/v3/query_sql" api-ref="/influxdb3/version/api/query-data/#operation/PostExecuteQuerySQL" %}}
 
 ```bash { placeholders="DATABASE_NAME|AUTH_TOKEN|TABLE_NAME|CACHE_NAME" }
-curl -X POST "https://localhost:8181/api/v3/query_sql" \
+curl -X POST "{{< influxdb/host-url >}}/api/v3/query_sql" \
   --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "DATABASE_NAME",
@@ -53,7 +53,7 @@ curl -X POST "https://localhost:8181/api/v3/query_sql" \
 ## Example with WHERE clause
 
 ```bash
-curl -X POST "https://localhost:8181/api/v3/query_sql" \
+curl -X POST "{{< influxdb/host-url >}}/api/v3/query_sql" \
   --header "Authorization: Bearer 00xoXX0xXXx0000XxxxXx0Xx0xx0" \
   --json '{
     "db": "example-db",

@@ -8,6 +8,7 @@ Use this command to configure a cache that tracks unique values in specified col
 
 ```bash
 influxdb3 create distinct_cache [OPTIONS] \
+  --host {{< influxdb/host-url >}} \
   --database <DATABASE_NAME> \
   --token <AUTH_TOKEN>
   --table <TABLE> \
@@ -96,6 +97,7 @@ Track unique values from a single column. This setup is useful for testing or si
 
 ```bash { placeholders="(DATABASE|TABLE|COLUMN|CACHE)_NAME" }
 influxdb3 create distinct_cache \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --table TABLE_NAME \
   --column COLUMN_NAME \
@@ -110,6 +112,7 @@ Create a distinct value cache for multiple columns. The following example tracks
 
 ```bash { placeholders="(DATABASE|TABLE|COLUMN|CACHE)_NAME" }
 influxdb3 create distinct_cache \
+  --host {{< influxdb/host-url >}} \
   --database my_test_db \
   --table my_sensor_table \
   --columns room,sensor_id \

@@ -6,6 +6,7 @@ The `influxdb3 create last_cache` command creates a last value cache, which stor
 
 ```bash { placeholders="DATABASE_NAME|TABLE_NAME|AUTH_TOKEN|CACHE_NAME" }
 influxdb3 create last_cache [OPTIONS] \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --table TABLE_NAME \
   --token AUTH_TOKEN \
@@ -72,6 +73,7 @@ The following example shows how to track the most recent value for a single key 
 
 ```bash
 influxdb3 create last_cache \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --table my_sensor_table \
   --token AUTH_TOKEN \
@@ -93,6 +95,7 @@ The following example shows how to:
 
 ```bash
 influxdb3 create last_cache \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --table my_sensor_table \
   --token AUTH_TOKEN \
