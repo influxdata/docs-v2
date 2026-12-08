@@ -14,11 +14,11 @@ related:
 list_code_example: |
   <!--pytest.mark.skip-->
 
-  ```bash
+  ```bash { placeholders="AUTH_TOKEN" }
   influxdb3 create last_cache \
     --host {{< influxdb/host-url >}} \
     --database example-db \
-    --token 00xoXX0xXXx0000XxxxXx0Xx0xx0 \
+    --token AUTH_TOKEN \
     --table home \
     --key-columns room,wall \
     --value-columns temp,hum,co \

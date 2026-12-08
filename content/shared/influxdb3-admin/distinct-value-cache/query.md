@@ -50,11 +50,23 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/query_sql" \
   }'
 ```
 
+Replace the following:
+
+- {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}:
+  the name of the database to query
+- {{% code-placeholder-key %}}`AUTH_TOKEN`{{% /code-placeholder-key %}}:
+  your {{< product-name >}} {{% show-in "enterprise,cloud" %}}admin {{% /show-in %}}
+  authentication token
+- {{% code-placeholder-key %}}`TABLE_NAME`{{% /code-placeholder-key %}}:
+  the name of the table associated with the DVC
+- {{% code-placeholder-key %}}`CACHE_NAME`{{% /code-placeholder-key %}}:
+  the name of the DVC to query
+
 ## Example with WHERE clause
 
-```bash
+```bash { placeholders="AUTH_TOKEN" }
 curl -X POST "{{< influxdb/host-url >}}/api/v3/query_sql" \
-  --header "Authorization: Bearer 00xoXX0xXXx0000XxxxXx0Xx0xx0" \
+  --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "example-db",
     "q": "SELECT room, temp FROM last_cache('\''home'\'', '\''homeCache'\'') WHERE room = '\''Kitchen'\''",
