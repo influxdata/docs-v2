@@ -4,21 +4,13 @@
 [InfluxDB 3 Enterprise](/influxdb3/enterprise/).
 InfluxData provisions and operates the InfluxDB 3 servers for you, so you don't
 install, run, or scale servers yourself.
-To get started, sign up for a trial, find your instance URL in the Admin UI,
-configure the `influxdb3` CLI, log in, and then create a database.
-
-- [Get your instance](#get-your-instance)
-- [Trial expiration](#trial-expiration)
-- [Configure the influxdb3 CLI](#configure-the-influxdb3-cli)
-  - [Install the influxdb3 CLI](#install-the-influxdb3-cli)
-  - [Connect to your instance](#connect-to-your-instance)
-  - [Log in to your instance](#log-in-to-your-instance)
-- [Create a database](#create-a-database)
-- [Create a token for applications](#create-a-token-for-applications)
+To use an existing instance, [configure the influxdb3 CLI](#configure-the-influxdb3-cli).
+After you install the CLI, [connect to your instance](#connect-to-your-instance) using its host URL.
+To evaluate the service, follow the trial signup steps below.
 
 ## Get your instance
 
-[Sign up for a {{% product-name %}} trial](https://www.influxdata.com/influxdb3-cloud-signup/).
+[Sign up for an {{% product-name %}} trial](https://www.influxdata.com/influxdb3-cloud-signup/).
 Check the email address you used to sign up for onboarding instructions and your trial terms.
 
 > [!Note]

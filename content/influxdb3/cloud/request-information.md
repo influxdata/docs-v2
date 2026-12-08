@@ -25,7 +25,10 @@ aliases:
   - /influxdb3/cloud/write-data/best-practices/schema-design/
 ---
 
-[Sign up for a {{% product-name %}} trial](https://www.influxdata.com/influxdb3-cloud-signup/).
+See [Supported regions](/influxdb3/cloud/reference/regions/) for deployment locations on AWS and Microsoft Azure.
+If you already have an instance, [configure the CLI and connect](/influxdb3/cloud/get-started/setup/#configure-the-influxdb3-cli).
+
+To evaluate the service, [sign up for an {{% product-name %}} trial](https://www.influxdata.com/influxdb3-cloud-signup/).
 Check your signup email for instructions to confirm and start your trial.
 
 For questions or problems during your trial, follow the instructions in your signup email
