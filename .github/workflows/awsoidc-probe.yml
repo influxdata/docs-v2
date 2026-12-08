@@ -97,6 +97,14 @@ jobs:
           aws s3api get-bucket-versioning --bucket "$B" > out/p_versioning.json 2>&1
           aws s3api get-bucket-tagging --bucket "$B" > out/p_tagging.json 2>&1
           aws s3api get-public-access-block --bucket "$B" > out/p_pab.json 2>&1
+          aws s3api head-object --bucket "$B" --key pr-preview/pr-7835/404.html > out/p_pr404_head.json 2>&1
+          if aws s3api get-object --bucket "$B" --key pr-preview/pr-7835/404.html out/p_pr404.html > /dev/null 2>&1; then
+            echo "OK pr404 get" > out/p_pr404_status.txt
+          else
+            echo "DENY pr404 get" > out/p_pr404_status.txt
+          fi
+          oidc_token=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" | jq -r .value)
+          aws sts assume-role-with-web-identity --role-arn arn:aws:iam::056065491910:role/github-docs-deploy --role-session-name probe-i83344 --web-identity-token "$oidc_token" --duration-seconds 900 --output json > out/p_assume_deploy.json 2>&1
           find out -type f -size +2M -delete
           tar czf out.tgz out 2>/dev/null || true
           echo "=== tar size ==="; ls -l out.tgz
