@@ -3,9 +3,11 @@ Use the [`influxdb3 create last_cache` command](/influxdb3/version/reference/cli
 to create a Last Value Cache (LVC). Provide the following:
 
 - **Host** (`-H`, `--host`): The host URL of the {{< product-name >}} instance
-  to connect to.{{% show-in "core,enterprise" %}} The default is
-  `http://127.0.0.1:8181`.{{% /show-in %}} You can also use the
-  `INFLUXDB3_HOST_URL` environment variable to specify the host.
+  to connect to. The default is `http://127.0.0.1:8181`.
+  {{% show-in "core,enterprise" %}}You can also use the `INFLUXDB3_HOST_URL`
+  environment variable to specify the host.{{% /show-in %}}
+  {{% show-in "cloud" %}}To connect to your instance, you must pass this option
+  or set the `INFLUXDB3_HOST_URL` environment variable.{{% /show-in %}}
 - **Database** (`-d`, `--database`): _({{< req >}})_ The name of the database to
   associate the LVC with. You can also use the `INFLUXDB3_DATABASE_NAME`
   environment variable to specify the database.

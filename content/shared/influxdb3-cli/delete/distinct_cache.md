@@ -10,12 +10,12 @@ influxdb3 delete distinct_cache [OPTIONS] \
   --host {{< influxdb/host-url >}} \
   --database <DATABASE_NAME> \
   --table <TABLE> \
-  [CACHE_NAME]
+  <CACHE_NAME>
 ```
 
 ## Arguments
 
-- **CACHE_NAME**: _(Optional)_ Name of the cache to delete.
+- **CACHE_NAME**: _({{< req >}})_ Name of the cache to delete.
 
 ## Options
 

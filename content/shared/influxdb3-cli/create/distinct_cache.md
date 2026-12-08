@@ -10,7 +10,7 @@ Use this command to configure a cache that tracks unique values in specified col
 influxdb3 create distinct_cache [OPTIONS] \
   --host {{< influxdb/host-url >}} \
   --database <DATABASE_NAME> \
-  --token <AUTH_TOKEN>
+  --token <AUTH_TOKEN> \
   --table <TABLE> \
   --columns <COLUMNS> \
   [CACHE_NAME]
@@ -100,7 +100,7 @@ influxdb3 create distinct_cache \
   --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --table TABLE_NAME \
-  --column COLUMN_NAME \
+  --columns COLUMN_NAME \
   CACHE_NAME
 ```
 

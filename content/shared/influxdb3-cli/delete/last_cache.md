@@ -6,12 +6,12 @@ The `influxdb3 delete last_cache` command deletes a last value cache.
 <!--pytest.mark.skip-->
 
 ```bash
-influxdb3 delete last_cache [OPTIONS] --database <DATABASE_NAME> --table <TABLE> [CACHE_NAME]
+influxdb3 delete last_cache [OPTIONS] --database <DATABASE_NAME> --table <TABLE> <CACHE_NAME>
 ```
 
 ## Arguments
 
-- **CACHE_NAME**: _(Optional)_ Name of the cache to delete.
+- **CACHE_NAME**: _({{< req >}})_ Name of the cache to delete.
 
 ## Options
 
