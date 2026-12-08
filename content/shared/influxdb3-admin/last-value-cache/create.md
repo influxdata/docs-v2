@@ -114,9 +114,9 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/last_cache" \
 
  ### Example
 
-```bash
+```bash { placeholders="AUTH_TOKEN" }
  curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/last_cache" \
-  --header "Authorization: Bearer 00xoXX0xXXx0000XxxxXx0Xx0xx0" \
+  --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "example-db",
     "table": "home",
