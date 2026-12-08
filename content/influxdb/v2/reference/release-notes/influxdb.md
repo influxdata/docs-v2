@@ -12,9 +12,9 @@ weight: 101
 
 ### Features
 
-- Add the [maximum cache size](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-max-size),
-  [target hit rate](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-target-hit-rate),
-  and [shrink conservatism](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-shrink-conservatism)
+- Add the [`storage-series-id-set-cache-max-size`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-max-size),
+  [`storage-series-id-set-cache-target-hit-rate`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-target-hit-rate),
+  and [`storage-series-id-set-cache-shrink-conservatism`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-shrink-conservatism)
   options to enable adaptive sizing of the TSI series ID set cache.
   Set these options with flags, environment variables, or configuration file keys.
   Adaptive sizing is disabled by default.
@@ -22,7 +22,7 @@ weight: 101
 
 ### Bug fixes
 
-- Apply the [cache size option](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-size) default of `100`.
+- Apply the [`storage-series-id-set-cache-size`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-size) default of `100`.
   Previously, an unset value resolved to `0`, which disabled the cache.
   An explicit `0` still disables it.
 - Exit with status `78` (configuration error) when the storage configuration is invalid,
