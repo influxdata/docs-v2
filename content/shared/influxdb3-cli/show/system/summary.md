@@ -35,7 +35,10 @@ the name of the database to operate on.
 <!--pytest.mark.skip-->
 
 ```bash { placeholders="DATABASE_NAME" }
-influxdb3 show system --database DATABASE_NAME summary
+influxdb3 show system \
+  --host {{< influxdb/host-url >}} \
+  --database DATABASE_NAME \
+  summary
 ```
 
 ### Summarize system table data in JSON-formatted output
@@ -43,5 +46,8 @@ influxdb3 show system --database DATABASE_NAME summary
 <!--pytest.mark.skip-->
 
 ```bash { placeholders="DATABASE_NAME" }
-influxdb3 show system --database DATABASE_NAME summary --format json
+influxdb3 show system \
+  --host {{< influxdb/host-url >}} \
+  --database DATABASE_NAME \
+  summary --format json
 ```

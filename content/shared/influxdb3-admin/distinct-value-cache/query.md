@@ -41,7 +41,7 @@ To use the HTTP API to query cached data, send a `GET` or `POST` request to the 
 {{% api-endpoint method="POST" endpoint="/api/v3/query_sql" api-ref="/influxdb3/version/api/query-data/#operation/PostExecuteQuerySQL" %}}
 
 ```bash { placeholders="DATABASE_NAME|AUTH_TOKEN|TABLE_NAME|CACHE_NAME" }
-curl -X POST "https://localhost:8181/api/v3/query_sql" \
+curl -X POST "{{< influxdb/host-url >}}/api/v3/query_sql" \
   --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "DATABASE_NAME",
@@ -50,11 +50,23 @@ curl -X POST "https://localhost:8181/api/v3/query_sql" \
   }'
 ```
 
+Replace the following:
+
+- {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}:
+  the name of the database to query
+- {{% code-placeholder-key %}}`AUTH_TOKEN`{{% /code-placeholder-key %}}:
+  your {{< product-name >}} {{% show-in "enterprise,cloud" %}}admin {{% /show-in %}}
+  authentication token
+- {{% code-placeholder-key %}}`TABLE_NAME`{{% /code-placeholder-key %}}:
+  the name of the table associated with the DVC
+- {{% code-placeholder-key %}}`CACHE_NAME`{{% /code-placeholder-key %}}:
+  the name of the DVC to query
+
 ## Example with WHERE clause
 
-```bash
-curl -X POST "https://localhost:8181/api/v3/query_sql" \
-  --header "Authorization: Bearer 00xoXX0xXXx0000XxxxXx0Xx0xx0" \
+```bash { placeholders="AUTH_TOKEN" }
+curl -X POST "{{< influxdb/host-url >}}/api/v3/query_sql" \
+  --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "example-db",
     "q": "SELECT room, temp FROM last_cache('\''home'\'', '\''homeCache'\'') WHERE room = '\''Kitchen'\''",

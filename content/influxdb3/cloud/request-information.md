@@ -9,9 +9,6 @@ _build:
 # and any matching hidden anchors in the body. Tracked in influxdata/docs-v2#7391.
 aliases:
   - /influxdb3/cloud/admin/tokens/admin/
-  - /influxdb3/cloud/api/database/
-  - /influxdb3/cloud/api/query-data/
-  - /influxdb3/cloud/api/table/
   - /influxdb3/cloud/api/v3/
   - /influxdb3/cloud/guides/api-compatibility/v1/
   - /influxdb3/cloud/guides/api-compatibility/v2/
@@ -47,17 +44,7 @@ anchors that belonged to it. Tracked in influxdata/docs-v2#7391.
 <div style="display:none" aria-hidden="true">
   <span id="avoid-wide-schemas"></span>
   <span id="design-for-performance"></span>
-  <span id="operation/DeleteConfigureDatabase"></span>
-  <span id="operation/DeleteConfigureTable"></span>
-  <span id="operation/GetConfigureDatabase"></span>
-  <span id="operation/GetExecuteQuerySQL"></span>
-  <span id="operation/GetV1ExecuteQuery"></span>
-  <span id="operation/PostConfigureDatabase"></span>
-  <span id="operation/PostConfigureTable"></span>
-  <span id="operation/update_database"></span>
   <span id="retention-period-precedence"></span>
   <span id="sort-tags-by-query-priority"></span>
-  <span id="tag/Database"></span>
-  <span id="tag/Table"></span>
   <span id="tag/Token"></span>
 </div>

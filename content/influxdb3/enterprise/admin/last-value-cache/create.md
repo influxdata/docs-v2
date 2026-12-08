@@ -15,10 +15,10 @@ list_code_example: |
   {{% show-in "core" %}}
   <!--pytest.mark.skip-->
 
-  ```bash
+  ```bash { placeholders="AUTH_TOKEN" }
   influxdb3 create last_cache \
     --database example-db \
-    --token 00xoXX0xXXx0000XxxxXx0Xx0xx0 \
+    --token AUTH_TOKEN \
     --table home \
     --key-columns room,wall \
     --value-columns temp,hum,co \
@@ -31,10 +31,10 @@ list_code_example: |
   {{% show-in "enterprise" %}}
   <!--pytest.mark.skip-->
 
-  ```bash
+  ```bash { placeholders="AUTH_TOKEN" }
   influxdb3 create last_cache \
     --database example-db \
-    --token 00xoXX0xXXx0000XxxxXx0Xx0xx0 \
+    --token AUTH_TOKEN \
     --table home \
     --node-spec "nodes:node-01,node-02" \
     --key-columns room,wall \

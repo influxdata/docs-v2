@@ -2,11 +2,17 @@
 Use the [`influxdb3 create distinct_cache` command](/influxdb3/version/reference/cli/influxdb3/create/distinct_cache/)
 to create a Distinct Value Cache (DVC). Provide the following:
 
+- **Host** (`-H`, `--host`): The host URL of the {{< product-name >}} instance
+  to connect to.{{% show-in "core,enterprise" %}} The default is
+  `http://127.0.0.1:8181`. You can also use the `INFLUXDB3_HOST_URL`
+  environment variable to specify the host.{{% /show-in %}}
+  {{% show-in "cloud" %}}To connect to your instance, you must pass this option
+  or set the `INFLUXDB3_HOST_URL` environment variable.{{% /show-in %}}
 - **Database** (`-d`, `--database`): _({{< req >}})_ The name of the database to
   associate the DVC with. You can also use the `INFLUXDB3_DATABASE_NAME`
   environment variable to specify the database.
 - **Token** (`--token`): _({{< req >}})_ Your {{< product-name >}}
-  {{% show-in "enterprise" %}}admin {{% /show-in %}}authentication token.
+  {{% show-in "enterprise,cloud" %}}admin {{% /show-in %}}authentication token.
   You can also use the `INFLUXDB3_AUTH_TOKEN` environment variable to specify
   the token.
 - **Table** (`-t`, `--table`): _({{< req >}})_ The name of the table to
@@ -34,13 +40,14 @@ to create a Distinct Value Cache (DVC). Provide the following:
 - **Cache name**: A unique name for the cache. If you don’t provide one,
   InfluxDB automatically generates a cache name for you.
 
-{{% show-in "core" %}}
+{{% show-in "core,cloud" %}}
 <!----------------------------- BEGIN CORE EXAMPLE ---------------------------->
 
 <!--pytest.mark.skip-->
 
 ```bash { placeholders="(DATABASE|TABLE|DVC)_NAME|AUTH_TOKEN|NODE_SPEC|COLUMNS|MAX_(CARDINALITY|AGE)" }
 influxdb3 create distinct_cache \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   --table TABLE_NAME \
@@ -60,6 +67,7 @@ influxdb3 create distinct_cache \
 
 ```bash { placeholders="(DATABASE|TABLE|DVC)_NAME|AUTH_TOKEN|NODE_LIST|COLUMNS|MAX_(CARDINALITY|AGE)" }
 influxdb3 create distinct_cache \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   --table TABLE_NAME \
@@ -80,7 +88,7 @@ To use the HTTP API to create a Distinct Value Cache, send a `POST` request to t
 {{% api-endpoint method="POST" endpoint="/api/v3/configure/distinct_cache" api-ref="/influxdb3/version/api/table/#operation/PostConfigureDistinctCache" %}}
 
 ```bash { placeholders="(DATABASE|TABLE|DVC)_NAME|AUTH_TOKEN|COLUMNS|MAX_(CARDINALITY|AGE)" }
-curl -X POST "https://localhost:8181/api/v3/configure/distinct_cache" \
+curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/distinct_cache" \
   --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "DATABASE_NAME",
@@ -94,9 +102,9 @@ curl -X POST "https://localhost:8181/api/v3/configure/distinct_cache" \
 
 ### Example
 
-```bash
-curl -X POST "https://localhost:8181/api/v3/configure/distinct_cache" \
-  --header "Authorization: Bearer 00xoXX0xXXx0000XxxxXx0Xx0xx0" \
+```bash { placeholders="AUTH_TOKEN" }
+curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/distinct_cache" \
+  --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "example-db",
     "table": "wind_data", 
@@ -127,7 +135,7 @@ Replace the following:
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}:
   the name of the database to associate the DVC with
 - {{% code-placeholder-key %}}`AUTH_TOKEN`{{% /code-placeholder-key %}}:
-  your {{< product-name >}} {{% show-in "enterprise" %}}admin {{% /show-in %}}
+  your {{< product-name >}} {{% show-in "enterprise,cloud" %}}admin {{% /show-in %}}
   authentication token
 - {{% code-placeholder-key %}}`TABLE_NAME`{{% /code-placeholder-key %}}:
   the name of the table to associate the DVC with
