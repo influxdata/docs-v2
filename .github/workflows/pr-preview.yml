@@ -24,7 +24,9 @@ on:
 permissions: {}
 
 concurrency:
-  group: pr-preview-${{ github.event.number }}
+  # A skipped title edit must not cancel a pending or running content build.
+  # Explicit reruns join the normal preview group because they build below.
+  group: pr-preview-${{ github.event.number }}${{ github.event.action == 'edited' && !github.event.changes.body && github.run_attempt == 1 && '-metadata' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -51,8 +53,9 @@ jobs:
               return;
             }
 
-            // For 'edited' events, skip if only the title changed (body unchanged)
-            if (context.payload.action === 'edited' && !context.payload.changes?.body) {
+            // Automatic title-only edits can skip; an explicit rerun must
+            // get past this optimization to refresh an outdated preview.
+            if (runAttempt === 1 && context.payload.action === 'edited' && !context.payload.changes?.body) {
               core.info('PR title edited (body unchanged) - skipping');
               core.setOutput('should-run', 'false');
               return;
