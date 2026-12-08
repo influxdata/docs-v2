@@ -24,7 +24,7 @@ influxdb3 create distinct_cache [OPTIONS] \
 
 | Option |                     | Description                                                                                                                                                             |
 | :----- | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-H`   | `--host`            | Host URL of the running {{< product-name >}} server (default is `http://127.0.0.1:8181`)                                                                                |
+| `-H`   | `--host`            | Host URL of the running {{< product-name >}} server{{% hide-in "cloud" %}} (default is `http://127.0.0.1:8181`){{% /hide-in %}}                                                                                |
 | `-d`   | `--database`        | _({{< req >}})_ Name of the database to operate on                                                                                                                      |
 |        | `--token`           | _({{< req >}})_ Authentication token                                                                                                                                    |
 | `-t`   | `--table`           | _({{< req >}})_ Table to create the cache for                                                                                                                           |
