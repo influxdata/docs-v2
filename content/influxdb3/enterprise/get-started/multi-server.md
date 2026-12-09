@@ -232,7 +232,7 @@ influxdb3 serve \
 > for more information.
 >
 > We recommend running `process` alone on a dedicated node.
-> For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/).
+> For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
 ## Cluster configuration examples
 

@@ -39,7 +39,7 @@ In an {{% product-name %}} cluster, you can dedicate nodes to specific tasks:
 - **Compactor nodes**: Dedicated to data compaction and optimization
 - **Process nodes**: Run Processing Engine plugins.
   We recommend a standalone process node.
-  See [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/).
+  See [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
 > [!Note]
 > #### Single-node deployments don't use specialized nodes
@@ -362,7 +362,7 @@ influxdb3 serve \
   --cluster-id=prod-cluster
 ```
 
-For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/).
+For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
 ### Mixed process node (not recommended)
 

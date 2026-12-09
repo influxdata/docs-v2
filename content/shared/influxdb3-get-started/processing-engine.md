@@ -59,7 +59,7 @@ To activate the processing engine, include the `--plugin-dir <PLUGIN_DIR>` optio
 {{% show-in "enterprise" %}}
 Setting `--plugin-dir` enables `process` mode on any node, even if `--mode` doesn't list `process`.
 In a cluster, we recommend running the processing engine on a standalone process node.
-See [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/).
+See [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 {{% /show-in %}}
 
 > [!Note]

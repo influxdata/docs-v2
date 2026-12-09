@@ -1360,7 +1360,7 @@ For every trigger type, plugins reach data through other nodes over the internod
 `influxdb3_local.query()` runs on a query node, and `influxdb3_local.write()` and plugin log messages go to an ingest node.
 Start every ingest node and every query node with `--internode-bind-addr`.
 
-For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/).
+For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
 ### Pin triggers to the process node
 
