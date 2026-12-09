@@ -278,6 +278,6 @@
   slug: |
     Use fully managed, single-tenant InfluxDB 3 on Microsoft Azure or AWS.
   message: |
-    [Read the announcement](https://www.influxdata.com/blog/influxdata-announces-influxdb-3-cloud-ga/) |
+    [Read the blog post.](https://www.influxdata.com/blog/influxdb-3-cloud-ga-azure-aws/) |
     [Cloud docs](/influxdb3/cloud/) |
     [Supported regions](/influxdb3/cloud/reference/regions/)
