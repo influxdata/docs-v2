@@ -2642,6 +2642,7 @@ When the Processing Engine is disabled:
 Specifies the base URL of the remote repository used when referencing plugins with the `gh:` prefix.
 When you create a trigger with a plugin filename starting with `gh:`, InfluxDB fetches
 the plugin code from this repository URL.
+For more information, see [Configure a plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/).
 
 The URL construction automatically handles trailing slashes—both formats work identically:
 
