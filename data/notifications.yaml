@@ -276,8 +276,10 @@
     - /shared/
   title: 'InfluxDB 3 Cloud is generally available on Microsoft Azure and AWS'
   slug: |
-    Use fully managed, single-tenant InfluxDB 3 on Microsoft Azure or AWS.
+    Get the speed and scale of InfluxDB 3 Enterprise in a fully managed, single-tenant service.
   message: |
-    [Read the blog post.](https://www.influxdata.com/blog/influxdb-3-cloud-ga-azure-aws/) |
+    InfluxData handles provisioning, upgrades, and scaling. You choose your instance size and manage backups, encryption keys, and access. Track usage and spending in the console.
+
+    [Read the blog post](https://www.influxdata.com/blog/influxdb-3-cloud-ga-azure-aws/) |
     [Cloud docs](/influxdb3/cloud/) |
     [Supported regions](/influxdb3/cloud/reference/regions/)
