@@ -1719,8 +1719,9 @@ TLS 1.3 cipher suites.
 #### ciphers
 
 Specifies the enabled cipher suites for TLS 1.2 and earlier.
-If not specified, InfluxDB uses Go's default cipher suites.
 Go does not support configuring TLS 1.3 cipher suites.
+InfluxDB accepts TLS 1.3 suite names in this list but ignores them.
+If the list contains only TLS 1.3 suite names, TLS 1.2 connections fail.
 For Go 1.17 and later, the order of this list does not control cipher preference.
 
 **Default**: Not set. InfluxDB uses the Go default cipher suites.  
@@ -1731,8 +1732,9 @@ For Go 1.17 and later, the order of this list does not control cipher preference
 Minimum version of the TLS protocol that will be negotiated.
 Valid values include `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`.
 If not specified, InfluxDB uses Go's default minimum TLS version.
-For InfluxDB OSS v1.12.4 built with Go 1.24.13, the default is TLS 1.2;
-see [Go 1.24.13 `Config.MinVersion`](https://pkg.go.dev/crypto/tls@go1.24.13#Config.MinVersion).
+In InfluxDB OSS v1.12.0 and later, including v1.13, the default is TLS 1.2.
+InfluxDB OSS v1.13.2 is built with Go 1.26.10;
+see [Go 1.26.10 `Config.MinVersion`](https://pkg.go.dev/crypto/tls@go1.26.10#Config.MinVersion).
 Go compatibility settings and cryptographic build policy can affect the
 enabled versions.
 
@@ -1750,9 +1752,12 @@ accepting these risks.
 The maximum version of the TLS protocol that will be negotiated.
 Valid values include `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`.
 If not specified, InfluxDB uses Go's default maximum TLS version.
-For InfluxDB OSS v1.12.4 built with Go 1.24.13, the default is TLS 1.3;
-see [Go 1.24.13 `Config.MaxVersion`](https://pkg.go.dev/crypto/tls@go1.24.13#Config.MaxVersion).
+In InfluxDB OSS v1.12.0 and later, including v1.13, the default is TLS 1.3.
+InfluxDB OSS v1.13.2 is built with Go 1.26.10;
+see [Go 1.26.10 `Config.MaxVersion`](https://pkg.go.dev/crypto/tls@go1.26.10#Config.MaxVersion).
 The configured maximum must not be lower than the effective minimum version.
+If you set `max-version` below `tls1.2`, also set `min-version`.
+Otherwise, InfluxDB starts but rejects every TLS connection.
 
 **Default**: Not set. InfluxDB uses the Go default.  
 **Environment variable**: `INFLUXDB_TLS_MAX_VERSION`
