@@ -2104,7 +2104,7 @@ The following example restricts the server to TLS 1.3, following the protocol
 choice in Mozilla's
 ["modern compatibility" TLS server configuration](https://wiki.mozilla.org/Security/Server_Side_TLS).
 
-#### Recommended "modern compatibility" cipher settings
+#### Example: TLS 1.3-only configuration
 
 ```toml
 [tls]
@@ -2122,8 +2122,9 @@ Default is not set.
 InfluxDB uses Go's default cipher suites.
 
 Specifies the enabled cipher suites for TLS 1.2 and earlier.
-If not specified, InfluxDB uses Go's default cipher suites.
 Go does not support configuring TLS 1.3 cipher suites.
+InfluxDB accepts TLS 1.3 suite names in this list but ignores them.
+If the list contains only TLS 1.3 suite names, TLS 1.2 connections fail.
 For Go 1.17 and later, the order of this list does not control cipher preference.
 
 Environment variable: `INFLUXDB_TLS_CIPHERS`
@@ -2135,8 +2136,9 @@ InfluxDB uses Go's default minimum TLS version.
 
 Minimum version of the TLS protocol that will be negotiated.
 Valid values include `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`.
-For InfluxDB Enterprise v1.12.4 built with Go 1.24.13, the default is TLS 1.2;
-see [Go 1.24.13 `Config.MinVersion`](https://pkg.go.dev/crypto/tls@go1.24.13#Config.MinVersion).
+In InfluxDB Enterprise v1.12.0 and later, including v1.13, the default is TLS 1.2.
+InfluxDB Enterprise v1.13.1 is built with Go 1.26.5;
+see [Go 1.26.5 `Config.MinVersion`](https://pkg.go.dev/crypto/tls@go1.26.5#Config.MinVersion).
 Go compatibility settings and cryptographic build policy, including FIPS
 restrictions, can affect the enabled versions.
 
@@ -2157,9 +2159,12 @@ InfluxDB uses Go's default maximum TLS version.
 
 The maximum version of the TLS protocol that will be negotiated.
 Valid values include `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`.
-For InfluxDB Enterprise v1.12.4 built with Go 1.24.13, the default is TLS 1.3;
-see [Go 1.24.13 `Config.MaxVersion`](https://pkg.go.dev/crypto/tls@go1.24.13#Config.MaxVersion).
+In InfluxDB Enterprise v1.12.0 and later, including v1.13, the default is TLS 1.3.
+InfluxDB Enterprise v1.13.1 is built with Go 1.26.5;
+see [Go 1.26.5 `Config.MaxVersion`](https://pkg.go.dev/crypto/tls@go1.26.5#Config.MaxVersion).
 The configured maximum must not be lower than the effective minimum version.
+If you set `max-version` below `tls1.2`, also set `min-version`.
+Otherwise, InfluxDB starts but rejects every TLS connection.
 
 In the preceding example, `max-version = "tls1.3"` explicitly caps the version
 at TLS 1.3.
