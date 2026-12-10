@@ -34,7 +34,8 @@ https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/examples/wal
    error fetching plugin from repository: 404 Not Found https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/not_found.py
    ```
 
-{{% product-name %}} fetches the plugin when the trigger is created, when a disabled trigger is re-enabled, on server startup, and when the plugin is reloaded using `influxdb3 update trigger --path <plugin-path>`.
+{{% product-name %}} fetches the plugin when the trigger is created, when a disabled trigger is re-enabled, on server startup, and, in v3.12.3 and later, when you reload the plugin with `influxdb3 update trigger --path <plugin-path>`.
+In earlier versions, `--path` accepts only a local file path. To fetch a new copy, disable and re-enable the trigger.
 
 Only single-file plugins are supported through the `gh:` prefix; multi-file plugin directories must be uploaded locally (see [Upload plugins from local machine](/influxdb3/version/plugins/#upload-plugins-from-local-machine)).
 
