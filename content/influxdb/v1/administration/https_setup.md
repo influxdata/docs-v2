@@ -189,7 +189,7 @@ Enable HTTPS in the `[http]` section of the configuration file (`/etc/influxdb/i
 ```
 
 > If setting up HTTPS for [InfluxDB Enterprise](/enterprise_influxdb), you also need to configure insecure TLS connections between both meta and data nodes in your cluster.
-> Instructions are provided in the [InfluxDB Enterprise HTTPS Setup guide](/enterprise_influxdb/v1/guides/https_setup/#set-up-https-with-a-self-signed-certificate).
+> Instructions are provided in the [InfluxDB Enterprise HTTPS Setup guide](/enterprise_influxdb/v1/administration/configure/security/enable_tls/#set-up-https-in-an-influxdb-enterprise-cluster).
 
 #### Step 4: Restart InfluxDB
 
