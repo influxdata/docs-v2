@@ -587,10 +587,10 @@ Environment variable: `INFLUXDB_META_RAFT_DIALER_AUTH_REQUIRED`
 For available options and defaults, see
 [TLS settings for data nodes](/enterprise_influxdb/v1/administration/configure/config-data-nodes/#tls-settings).
 
-#### Recommended "modern compatibility" cipher settings
+#### Example: TLS 1.3-only configuration
 
 We recommend TLS 1.3 when all clients support it.
-Set both protocol bounds to restrict the meta node to TLS 1.3:
+Set both protocol bounds to restrict the meta node's HTTPS API to TLS 1.3:
 
 ```toml
 [tls]
