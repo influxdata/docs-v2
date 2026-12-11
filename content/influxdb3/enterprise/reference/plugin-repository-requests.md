@@ -6,8 +6,8 @@ description: >
 menu:
   influxdb3_enterprise:
     name: Plugin repository requests
-    parent: Reference
-weight: 102
+    parent: Processing engine
+weight: 100
 influxdb3/enterprise/tags: [processing engine, plugins, configuration]
 related:
   - /influxdb3/enterprise/admin/processing-engine/plugin-repository/

@@ -6,8 +6,8 @@ description: >
 menu:
   influxdb3_core:
     name: Plugin repository requests
-    parent: Reference
-weight: 102
+    parent: Processing engine
+weight: 100
 influxdb3/core/tags: [processing engine, plugins, configuration]
 related:
   - /influxdb3/core/admin/processing-engine/plugin-repository/

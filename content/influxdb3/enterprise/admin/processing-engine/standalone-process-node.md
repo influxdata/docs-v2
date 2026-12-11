@@ -9,7 +9,7 @@ description: >
 menu:
   influxdb3_enterprise:
     name: Configure a standalone process node
-    parent: Manage the Processing Engine
+    parent: Manage the processing engine
 weight: 202
 aliases:
   - /influxdb3/enterprise/admin/processing-engine-cluster/
