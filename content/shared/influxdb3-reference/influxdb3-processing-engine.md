@@ -1,4 +1,4 @@
-The Processing engine is an embedded Python virtual machine that runs inside an {{% product-name %}} database server. It executes Python code in response to triggers and database events without requiring external application servers or middleware.
+The Processing Engine is an embedded Python virtual machine that runs inside an {{% product-name %}} database server. It executes Python code in response to triggers and database events without requiring external application servers or middleware.
 
 ## Enable and disable the Processing Engine
 
@@ -9,7 +9,7 @@ For defaults by deployment type and steps to disable it, see [Enable or disable 
 
 ### Architecture
 
-The Processing engine runs Python code directly within a {{% product-name %}} server process. This design provides high performance and direct access to database resources.
+The Processing Engine runs Python code directly within a {{% product-name %}} server process. This design provides high performance and direct access to database resources.
 
 - **Embedded execution**: Code runs in the same process space as the database server
 - **Direct data access**: Zero-copy access to data
@@ -18,11 +18,11 @@ The Processing engine runs Python code directly within a {{% product-name %}} se
 values 
 
 > [!Note]
-> The Processing engine runs all plugins in the same Python process. Changes made by one plugin can affect other plugins.
+> The Processing Engine runs all plugins in the same Python process. Changes made by one plugin can affect other plugins.
 
 ### Event processing flow
 
-When specific events occur in the database, the Processing engine handles them through a consistent sequence:
+When specific events occur in the database, the Processing Engine handles them through a consistent sequence:
 
 1. A **trigger** specific to the event type activates its plugin. The event types include:
    - Data writes to specific tables or all tables
@@ -48,14 +48,14 @@ Triggers connect database events to Python code execution based on specific cond
 
 ### Plugin registry
 
-The registry manages all Python code available to the Processing engine:
+The registry manages all Python code available to the Processing Engine:
 
 - Indexes plugins by filename and location
 - Tracks which plugins are used by which triggers
 
 ### Memory management
 
-The Processing engine implements specialized memory handling to ensure stability and performance:
+The Processing Engine implements specialized memory handling to ensure stability and performance:
 
 - **Execution isolation**: Each plugin runs in its own context
 - **Cache system**: Maintains state between executions
@@ -63,7 +63,7 @@ The Processing engine implements specialized memory handling to ensure stability
 
 ## Performance characteristics
 
-The Processing engine is designed for high-performance operation with minimal overhead:
+The Processing Engine is designed for high-performance operation with minimal overhead:
 
 - **Low latency**: Activates triggers in sub-millisecond time
 - **Efficient access**: Accesses database directly without network overhead
@@ -72,7 +72,7 @@ The Processing engine is designed for high-performance operation with minimal ov
 
 ## Reliability features
 
-The Processing engine includes multiple features to ensure consistent and dependable execution:
+The Processing Engine includes multiple features to ensure consistent and dependable execution:
 
 - **Error handling**: Configures behaviors for failure scenarios (log, retry, or disable)
 - **Execution tracking**: Tracks plugin performance and resource usage
@@ -80,11 +80,11 @@ The Processing engine includes multiple features to ensure consistent and depend
 
 ## Extension capabilities
 
-Extend and customize the Processing engine through several built-in mechanisms:
+Extend and customize the Processing Engine through several built-in mechanisms:
 
 - **Package management**: Installs custom Python dependencies
 - **Plugin repositories**: Fetches plugins from a remote repository with the `gh:` prefix.
   See [Configure a plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/) and [Plugin repository requests](/influxdb3/version/reference/plugin-repository-requests/)
 - **Shared API**: Provides consistent interface for database operations
 
-For a step-by-step guide to setting up and using the Processing engine, see the [Getting started with plugins](/influxdb3/version/plugins/) documentation.
+For a step-by-step guide to setting up and using the Processing Engine, see the [Getting started with plugins](/influxdb3/version/plugins/) documentation.
