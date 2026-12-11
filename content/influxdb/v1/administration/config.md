@@ -1727,36 +1727,34 @@ max-version = "tls1.3"
 
 #### ciphers
 
-Specifies the set of cipher suite IDs to negotiate. If not specified, `ciphers`
-supports all existing cipher suite IDs listed in the Go `crypto/tls` package.
-This is consistent with the behavior within previous releases. In this example,
-only the two specified cipher suite IDs would be supported.
+Specifies the set of cipher suite IDs to negotiate. If not specified, InfluxDB
+uses the default cipher suites of the Go `crypto/tls` package.
+The setting applies to TLS 1.2 and earlier. Go doesn't support configuring
+TLS 1.3 cipher suites.
 
-**Default**: `["TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"]`  
+**Default**: Not set. InfluxDB uses the Go default cipher suites.  
 **Environment variable**: `INFLUXDB_TLS_CIPHERS`
 
 #### min-version
 
 Minimum version of the TLS protocol that will be negotiated. Valid values
 include: `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`. If not specified,
-`min-version` is the minimum TLS version specified in the
+`min-version` is the default minimum TLS version of the
 [Go `crypto/tls` package](https://golang.org/pkg/crypto/tls/#pkg-constants).
-In this example, `tls1.0` specifies the minimum version as TLS 1.0, which is
-consistent with the behavior of previous InfluxDB releases.
+TLS 1.0 and TLS 1.1 are deprecated and insecure. Don't set `min-version` lower
+than `tls1.2`.
 
-**Default**: `"tls1.0"`  
+**Default**: Not set. InfluxDB uses the Go default (TLS 1.2 in InfluxDB v1.12).  
 **Environment variable**: `INFLUXDB_TLS_MIN_VERSION`
 
 #### max-version
 
 The maximum version of the TLS protocol that will be negotiated. Valid values 
 include: `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`. If not specified, 
-`max-version` is the maximum TLS version specified in the 
-[Go `crypto/tls` package](https://golang.org/pkg/crypto/tls/#pkg-constants). 
-In this example, `tls1.3` specifies the maximum version as TLS 1.3, which is 
-consistent with the behavior of previous InfluxDB releases.
+`max-version` is the maximum TLS version supported by the
+[Go `crypto/tls` package](https://golang.org/pkg/crypto/tls/#pkg-constants).
 
-**Default**: `tls1.3`
+**Default**: Not set. InfluxDB uses the Go default (TLS 1.3 in InfluxDB v1.12).
 **Environment variable**: `INFLUXDB_TLS_MAX_VERSION`
 
 #### advanced-expiration {metadata="v1.12.3+"}
