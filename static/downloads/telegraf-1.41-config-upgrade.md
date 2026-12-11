@@ -1,7 +1,7 @@
 # Telegraf 1.41 configuration upgrade guide
 
 **Applies to:** upgrades from Telegraf 1.40.x to 1.41.0.
-**Last updated:** 2026-12-10.
+**Last updated:** 2026-12-11.
 
 This guide lists the changes in Telegraf 1.41.0 that can affect a running deployment.
 For each change, it says how to tell whether a deployment is affected and what to do.
@@ -135,9 +135,10 @@ To overwrite an existing `.migrated` file, pass `--force`.
   - `[agent]` doesn't set `skip_processors_after_aggregators`.
   - `[agent]` doesn't set `skip_processors_before_aggregators = true`.
 - **Kind:** `config edit`
-- **Default action:** Add `skip_processors_after_aggregators = false` to `[agent]`.
-  Tell the user that 1.41 no longer runs processors on aggregator output by default,
-  and that they can remove the setting to adopt the new default.
+- **Default action:** Tell the user that 1.41 no longer runs processors on aggregator output
+  by default, and ask which behavior they want.
+  Add `skip_processors_after_aggregators = false` only if they want processors to keep running
+  on aggregator output.
 - **To keep 1.40 behavior:**
 
   ```toml
@@ -197,13 +198,16 @@ Telegraf now finds its configuration in one of two ways:
   If a directory can't be read, startup fails.
   If no configuration file is found, startup fails with
   `no configuration files found in "<flags>"`.
-- **When no flags are given:** Telegraf uses the first of these locations that exists:
+- **When no flags are given:** Telegraf checks these locations in order and loads only the first match:
 
-  1. `$TELEGRAF_CONFIG_PATH`, which can be a path or a URL.
-  2. `${HOME}/.telegraf/telegraf.conf`. Telegraf doesn't check this location on Windows.
+  1. `$TELEGRAF_CONFIG_PATH`, if it's a URL or a path that exists.
+  2. `${HOME}/.telegraf/telegraf.conf`, if it exists.
+     `${HOME}` is the home directory of the user that runs Telegraf.
+     Telegraf doesn't check this location on Windows.
   3. `/etc/telegraf/telegraf.conf` plus `/etc/telegraf/telegraf.d/*.conf`.
      On Windows, `%ProgramFiles%\Telegraf\telegraf.conf` plus `%ProgramFiles%\Telegraf\telegraf.d\`.
 
+  Telegraf loads the packaged files in item 3 only when neither of the first two locations matches.
   If the default configuration directory is missing, Telegraf ignores it.
   If the directory can't be read, Telegraf logs a warning.
   If no file is found, startup fails with
@@ -220,16 +224,24 @@ Source: [influxdata/telegraf#20314](https://github.com/influxdata/telegraf/pull/
 
   - `TELEGRAF_OPTS` contains `-config`, `--config`, `-config-directory`, or `--config-directory`.
   - `TELEGRAF_CONFIG_PATH` is set in the service environment.
+  - `.telegraf/telegraf.conf` exists in the home directory of the user that runs the service.
 
   `TELEGRAF_OPTS` and `TELEGRAF_CONFIG_PATH` are usually set in `/etc/default/telegraf`.
-  If both are empty or unset, the same files load as in 1.40, and the entry doesn't apply.
+  If you don't know whether the home directory has a configuration file, ask.
 - **Kind:** `system file`
-- **Default action:**
-  - If `TELEGRAF_OPTS` sets configuration flags, add the packaged paths to `TELEGRAF_OPTS`
-    before the custom paths, as shown in the following example.
-  - If `TELEGRAF_CONFIG_PATH` is set, tell the user that Telegraf now loads that location
-    instead of the packaged files. Ask whether that's what they intend.
-- **To keep 1.40 behavior:** Add the packaged paths to `TELEGRAF_OPTS`:
+- **Default action:** Don't edit service files until the user confirms which files should load.
+  Tell the user which files 1.41 loads, using the order in section 4.1:
+
+  - If `TELEGRAF_OPTS` sets configuration flags, only the paths in the flags load.
+    The packaged files no longer load.
+  - Otherwise, a URL or existing path in `TELEGRAF_CONFIG_PATH` loads instead of the packaged files.
+    If there's none, an existing home-directory configuration loads instead.
+
+  If the user wants the packaged files to load with other files, pass all of them explicitly
+  in `TELEGRAF_OPTS`, as shown in the following example.
+- **To keep 1.40 behavior:** Pass every path explicitly in `TELEGRAF_OPTS`.
+  Explicit flags also stop Telegraf from checking `TELEGRAF_CONFIG_PATH` and the home directory,
+  as in 1.40:
 
   ```sh
   # /etc/default/telegraf
@@ -245,10 +257,14 @@ The packaged systemd unit no longer passes the default paths:
 
 `init.sh` no longer passes the same two flags.
 
-In 1.40, the packaged files always loaded, and the paths in `TELEGRAF_OPTS` loaded with them.
-In 1.41, configuration flags in `TELEGRAF_OPTS` replace the packaged files,
-so the packaged files no longer load.
-Because the unit no longer passes any flags, `TELEGRAF_CONFIG_PATH` now takes effect (see section 4.1).
+In 1.40, the unit always passed the packaged paths, so the packaged files always loaded,
+and the paths in `TELEGRAF_OPTS` loaded with them.
+Telegraf never checked `TELEGRAF_CONFIG_PATH` or the home directory.
+
+In 1.41, configuration flags in `TELEGRAF_OPTS` replace the packaged files.
+Without flags, Telegraf uses the lookup order in section 4.1,
+so `TELEGRAF_CONFIG_PATH` or a home-directory configuration can take the place of the packaged files.
+An empty `TELEGRAF_OPTS` doesn't guarantee that the same files load as in 1.40.
 
 On Windows, `telegraf service install` no longer adds `--config "%ProgramFiles%\Telegraf\telegraf.conf"`.
 A service installed without arguments uses the default locations in section 4.1.
@@ -343,27 +359,32 @@ Source: [influxdata/telegraf#19918](https://github.com/influxdata/telegraf/pull/
 
 - **Applies when:** an `[[inputs.nftables]]` plugin sets `use_sudo = true`.
 - **Kind:** `system file`
-- **Default action:** Check the sudoers rule for the Telegraf user.
-  If the rule lists exact `nft` arguments, replace it with a rule that allows `nft`
-  with any arguments, as the plugin README does.
-  Use the path of `nft` on the host:
+- **Default action:** Tell the user that the plugin runs different `nft` commands in 1.41,
+  and list the commands for their configuration, as described after this list.
+  Suggest sudoers rules that allow exactly those commands.
+  Don't suggest a broader rule. Leave any change to privileges to the operator.
+  For the default `include` and `tables = ["filter"]`, the rule is:
 
   ```text
-  telegraf ALL=(root) NOPASSWD: /usr/bin/nft *
+  telegraf ALL=(root) NOPASSWD: /usr/sbin/nft --terse --json list table filter
   ```
 
-  If you can't see the sudoers rule, give the user this rule and explain why.
+  Use the path of `nft` on the host.
 
-To avoid dumping the contents of sets, the plugin now runs `nft [--terse] --json list table <table>`.
-The plugin passes `--terse` in either of these cases:
+In 1.40, the plugin ran `nft --json list table <table>` for each table.
+In 1.41, it runs these commands, with `sudo` in front when `use_sudo = true`:
 
-- `include` doesn't contain `sets`.
-- The installed `nft` is version 1.1.7 or later.
+- `nft --terse --json list table <table>` for each table, when `include` doesn't contain `sets`.
+  This is the default.
+- When `include` contains `sets`:
+  - `nft --version` at startup.
+  - `nft --terse --json list table <table>` for each table if `nft` is version 1.1.7 or later.
+    For older versions, `nft --json list table <table>`.
+  - `nft --json list set <family> <table> <set>` for a set whose element count `--terse` doesn't report.
 
-When `include` contains `sets`, the plugin also runs `nft --version` at startup.
-With `use_sudo = true`, the command looks like `sudo nft --terse --json list table filter`.
-A sudoers rule that matches the old argument list exactly no longer matches,
-so the command fails.
+A sudoers rule that matches only the 1.40 command no longer matches, so the command fails.
+The plugin README shows a broader rule that allows `nft` with any arguments.
+Choosing that rule is up to the operator.
 
 Source: [influxdata/telegraf#19503](https://github.com/influxdata/telegraf/pull/19503)
 
@@ -551,14 +572,23 @@ Source: [influxdata/telegraf#19952](https://github.com/influxdata/telegraf/pull/
 - **Applies when:** the configuration has an `[[outputs.parquet]]` plugin.
 - **Kind:** `metric shape`
 - **Default action:** Don't change the configuration.
-  Tell the user to update file globs and jobs that match the old file names.
+  Tell the user to make ingest jobs read only finalized `*.parquet` files,
+  and to update any glob that depends on the old date format.
 
 File names now have the form `<measurement>-<YYYYMMDDhhmmss>-<uuid-v6>.parquet`.
 In 1.40, file names had the form `<measurement>-<YYYY-MM-DD>-<unix-seconds>.parquet`.
-The plugin creates each file with `O_EXCL` and never renames or reuses a file.
+The UUID keeps names from colliding, which caused overwrites with the old timestamp format.
 Each rotation opens a new file.
 
-Source: [influxdata/telegraf#19558](https://github.com/influxdata/telegraf/pull/19558)
+Telegraf writes each file under a hidden name, `.<name>.parquet.inprogress`.
+After it writes the Parquet footer and closes the file, it renames the file to `<name>.parquet`.
+A job that matches `*.parquet` sees only complete files.
+If Telegraf crashes or can't write the footer, the `.inprogress` file stays behind,
+and Parquet readers can't open it.
+If another file already has the final name, Telegraf keeps that file and uses a new name.
+
+Sources: [influxdata/telegraf#19558](https://github.com/influxdata/telegraf/pull/19558),
+[influxdata/telegraf#20152](https://github.com/influxdata/telegraf/pull/20152)
 
 ### 6.6 `inputs.amd_rocm_smi`: full `card_series`, `card_model`, and `card_vendor` strings
 
@@ -596,17 +626,26 @@ Source: [influxdata/telegraf#19291](https://github.com/influxdata/telegraf/pull/
   `inputs.influxdb_listener`, `inputs.http_listener_v2`, `inputs.socket_listener`,
   and `outputs.prometheus_client`.
 - **Kind:** `deprecation`
-- **Default action:** Replace `tls_allowed_dns_names` with `tls_allowed_clients`,
-  and add the `dns:` prefix to each entry:
+- **Default action:** Keep `tls_allowed_dns_names`. It keeps working until 1.50.
+  Tell the user about the deprecation, and replace the option only after the user confirms
+  all of the following:
+
+  - They no longer need to roll back to 1.40.
+    Telegraf 1.40 doesn't have `tls_allowed_clients` and fails to load a configuration that sets it.
+  - The plugin sets `tls_allowed_cacerts`.
+    Without it, `tls_allowed_clients` fails with
+    `specified 'tls_allowed_clients' without allowed CA for clients`.
+    The old option didn't require it.
+  - The new entries accept the same clients.
+    The old option matched names literally, but `tls_allowed_clients` treats them as glob patterns.
+    A name that contains a glob character, such as `*`, `?`, or `[`, matches differently.
+
+  To replace the option, add the `dns:` prefix to each entry:
 
   ```toml
   tls_allowed_dns_names = ["telegraf-client.example.internal"]     # before
   tls_allowed_clients   = ["dns:telegraf-client.example.internal"] # after
   ```
-
-  Telegraf 1.40 doesn't have `tls_allowed_clients` and fails to load a configuration that sets it.
-  If the user might need to roll back to 1.40, keep the old option until the upgrade is complete.
-  The old option keeps working until 1.50.
 
 1.41 logs this warning once for each plugin that uses the old option:
 `DeprecationWarning: Option "tls_allowed_dns_names" ... will be removed in 1.50.0`.
