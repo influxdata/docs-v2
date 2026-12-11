@@ -5,7 +5,7 @@ description: >
   Configure the InfluxDB 3 Core Processing Engine, including using a custom plugin repository.
 menu:
   influxdb3_core:
-    name: Manage the processing engine
+    name: Manage the Processing Engine
     parent: Administer InfluxDB
 weight: 106
 influxdb3/core/tags: [processing engine, plugins]

@@ -6,7 +6,7 @@ description: >
 menu:
   influxdb3_core:
     name: Configure a plugin repository
-    parent: Manage the processing engine
+    parent: Manage the Processing Engine
 weight: 201
 influxdb3/core/tags: [processing engine, plugins, configuration]
 related:

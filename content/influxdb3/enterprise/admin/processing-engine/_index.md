@@ -5,7 +5,7 @@ description: >
   Configure the InfluxDB 3 Enterprise Processing Engine: use a custom plugin repository, and run a standalone process node.
 menu:
   influxdb3_enterprise:
-    name: Manage the processing engine
+    name: Manage the Processing Engine
     parent: Administer InfluxDB
 weight: 102
 influxdb3/enterprise/tags: [processing engine, plugins]
