@@ -27,6 +27,35 @@ For the complete setup, see [Configure a standalone process node](/influxdb3/ent
 | DEB/RPM packages | **Enabled** | `plugin-dir="/var/lib/influxdb3/plugins"` |
 | Binary/source | Disabled | No `plugin-dir` configured |
 
+## Enable in binary or source deployments
+
+To activate the Processing Engine when running from a binary or source build, start your {{% product-name %}} server with the `--plugin-dir` option.
+The option tells {{% product-name %}} where to load your plugin files.
+
+```bash {placeholders="NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
+influxdb3 serve \
+  --node-id NODE_ID \
+  --object-store OBJECT_STORE_TYPE \
+  --plugin-dir PLUGIN_DIR
+```
+
+Replace the following:
+
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: a unique identifier for your instance
+- {{% code-placeholder-key %}}`OBJECT_STORE_TYPE`{{% /code-placeholder-key %}}: the type of object store--for example, `file` or `s3`
+- {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}: the absolute path to the directory where plugin files are stored.
+  Store all plugin files in this directory or its subdirectories.
+
+> [!Important]
+> #### Keep the influxdb3 binary with its python directory
+>
+> The `influxdb3` binary requires the adjacent `python/` directory.
+> If you extract a tar.gz archive manually, keep both in the same parent directory,
+> and add that directory to your `PATH`.
+> Don't move the binary out of it.
+
+To start adding plugins, see [Add a Processing Engine plugin](/influxdb3/version/plugins/#add-a-processing-engine-plugin).
+
 ## Disable in Docker deployments
 
 Docker images set `INFLUXDB3_PLUGIN_DIR=/plugins` by default.
