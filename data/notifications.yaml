@@ -70,6 +70,22 @@
     [Release notes](/influxdb/v2/reference/release-notes/influxdb/#v2103) |
     [Token hashing](/influxdb/v2/admin/tokens/#token-hashing)
 
+- id: cloud-serverless-signups-paused
+  level: warn
+  scope:
+    - /influxdb/cloud/
+    - /influxdb3/cloud-serverless/
+    - /influxdb/v2/monitor-alert/templates/monitor/
+    - /influxdb/v2/write-data/replication/
+    - /influxdb/v2/api-guide/
+  title: InfluxDB Cloud sign-ups temporarily unavailable
+  slug: |
+    New account sign-ups for InfluxDB Cloud Serverless at cloud2.influxdata.com
+    are temporarily paused. Existing accounts are not affected, and you can
+    continue to log in and use the service.
+  message: |
+    We'll update this notice when sign-ups resume.
+
 - id: explorer-1-12-key-enhancements
   level: note
   scope:
