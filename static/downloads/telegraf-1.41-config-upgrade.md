@@ -355,14 +355,14 @@ If the size is too large, the plugin does the following:
 
 Source: [influxdata/telegraf#19918](https://github.com/influxdata/telegraf/pull/19918)
 
-### 5.4 `inputs.nftables`: new `nft` arguments require a sudoers update
+### 5.4 `inputs.nftables`: check sudoers for new `nft` arguments
 
 - **Applies when:** an `[[inputs.nftables]]` plugin sets `use_sudo = true`.
 - **Kind:** `system file`
-- **Default action:** Tell the user that the plugin runs different `nft` commands in 1.41,
-  and list the commands for their configuration, as described after this list.
-  Suggest sudoers rules that allow exactly those commands.
-  Don't suggest a broader rule. Leave any change to privileges to the operator.
+- **Default action:** Compare the existing sudoers rule with the commands that the
+  plugin runs for this configuration. If `include` contains `sets`, check the
+  installed `nft` version before suggesting a rule. If a required command isn't
+  permitted, propose a rule for that command only. Leave changes to the operator.
   For the default `include` and `tables = ["filter"]`, the rule is:
 
   ```text
@@ -372,19 +372,21 @@ Source: [influxdata/telegraf#19918](https://github.com/influxdata/telegraf/pull/
   Use the path of `nft` on the host.
 
 In 1.40, the plugin ran `nft --json list table <table>` for each table.
-In 1.41, it runs these commands, with `sudo` in front when `use_sudo = true`:
+In 1.41, it uses the commands below.
+`use_sudo` defaults to `false`. When `use_sudo = true`, every command runs through `sudo`.
 
 - `nft --terse --json list table <table>` for each table, when `include` doesn't contain `sets`.
   This is the default.
 - When `include` contains `sets`:
   - `nft --version` at startup.
   - `nft --terse --json list table <table>` for each table if `nft` is version 1.1.7 or later.
-    For older versions, `nft --json list table <table>`.
-  - `nft --json list set <family> <table> <set>` for a set whose element count `--terse` doesn't report.
+    For older versions or when the version check fails, it runs `nft --json list table <table>`.
+  - `nft --json list set <family> <table> <set>` only if the terse listing doesn't
+    report the set's element count.
 
-A sudoers rule that matches only the 1.40 command no longer matches, so the command fails.
-The plugin README shows a broader rule that allows `nft` with any arguments.
-Choosing that rule is up to the operator.
+A sudoers rule that permits only the 1.40 table command doesn't permit `--terse`,
+`--version`, or `list set`. Keep the existing table rule if the plugin still uses
+that command, and grant only the additional commands it needs.
 
 Source: [influxdata/telegraf#19503](https://github.com/influxdata/telegraf/pull/19503)
 
@@ -603,15 +605,17 @@ In 1.40, it was `Advanced`.
 
 Source: [influxdata/telegraf#20310](https://github.com/influxdata/telegraf/pull/20310)
 
-### 6.7 `inputs.vsphere`: VMs that aren't powered on are discovered
+### 6.7 `inputs.vsphere`: powered-off VMs and templates appear in `vsphere_vm`
 
 - **Applies when:** the configuration has an `[[inputs.vsphere]]` plugin.
 - **Kind:** `metric shape`
 - **Default action:** Don't change the configuration.
-  Tell the user that `vsphere_vm` now includes VMs that aren't powered on, and templates.
+  Ask the operator to check queries, dashboards, and alerts that count VMs or
+  assume every `vsphere_vm` record has performance data.
 
-Powered-off VMs and templates now appear in `vsphere_vm` with their `vm_property_include` properties.
-They appear once per object and collection, even without performance data.
+Powered-off VMs and templates now appear in `vsphere_vm` with the properties you
+select in `vm_property_include`. Telegraf reports these properties once per object
+per collection, even without performance data.
 
 Source: [influxdata/telegraf#19291](https://github.com/influxdata/telegraf/pull/19291)
 
@@ -794,6 +798,7 @@ The implementation and before-and-after test cases are in `migrations/<name>/` i
 6. Check outputs: `outputs.sql` (section 5.6), `outputs.groundwork` (section 5.7), and `outputs.stackdriver` (section 5.8).
 7. If `[agent] statefile` is set, back up the Starlark state file (section 5.9).
 8. Update queries, dashboards, alerts, and ingest jobs for the changes in section 6.
+   For `inputs.vsphere`, check VM counts and assumptions about performance data (section 6.7).
 
 ***
 
