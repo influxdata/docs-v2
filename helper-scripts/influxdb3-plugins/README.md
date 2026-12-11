@@ -88,6 +88,24 @@ whose boundary the generator cannot determine.
 `content/shared/influxdb3-plugins/plugins-library/official/basic-transformation.md`
 is the worked example.
 
+## Review sync pull requests
+
+For automated docs-v2 sync PRs from `influxdata/influxdb3_plugins`, review the
+changed documentation for style, structure, and formatting. Treat the plugin
+development team's technical verification as complete. Use the PR diff and
+surrounding documentation as context.
+
+| Responsible | What to check |
+| --- | --- |
+| Plugin development team | Verify plugin behavior, supported versions, dependencies, installation and upgrade instructions, configuration, and whether upstream CLI and API examples run. |
+| Docs reviewer or review agent | Check clarity, terminology, and sentence-case headings. Check section order, placement of prerequisites before dependent steps, and placement of examples next to the relevant instructions. Check Markdown, code fences and language identifiers, inline code, placeholders, lists, and Hugo shortcodes. Verify that CLI and API examples still run after sync changes to code or formatting. Check for altered quoting, indentation, or line continuations. Apply Google developer documentation style and [docs-v2 contribution guidelines](../../DOCS-CONTRIBUTING.md). |
+
+For each editorial finding, include the file and line, the impact on the
+reader, and a concrete edit. Route generated prose to its upstream README,
+formatting introduced by the sync to the transformer, and hand-owned content
+to docs-v2. If the diff needs no editorial changes, say so. Return the review
+to the requester for approval before posting comments or changing branches.
+
 ## How a sync run works
 
 1. Fetch `index.json` from the `registry` release of `influxdb3_plugins` and
