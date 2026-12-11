@@ -127,6 +127,20 @@ def lookup(data: Any, path: str) -> Any:
     return data
 
 
+def remove(data: dict[str, Any], path: str) -> None:
+    """Delete the value at a path, if it exists. The last path part can't be indexed."""
+    parent_path, _, key = path.rpartition(".")
+    parent = lookup(data, parent_path) if parent_path else data
+    if isinstance(parent, dict):
+        parent.pop(key, None)
+
+
+def changed_tables(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+    """List the top-level keys whose values differ, for check details."""
+    keys = sorted(set(before) | set(after))
+    return [key for key in keys if before.get(key, MISSING) != after.get(key, MISSING)]
+
+
 def parse_toml(text: str) -> tuple[dict[str, Any] | None, str]:
     try:
         return tomllib.loads(text), ""
@@ -168,23 +182,33 @@ def run_check(check: dict[str, Any], report: dict[str, Any], config: str) -> tup
         return not statuses, f"reported: {sorted(statuses) or 'none'}"
     if "toml" in check:
         return check_toml(check, report, config)
-    if check.get("config_unchanged"):
-        updated = report["updated_config"].strip()
-        if not updated:
-            return True, "no updated_config"
-        data, error = parse_toml(updated)
+    if "only_changes" in check:
+        data, error = parse_toml(report["updated_config"].strip() or config)
         if data is None:
             return False, error
-        same = data == tomllib.loads(config)
-        return same, "same TOML data" if same else "updated_config differs from the original"
+        original = tomllib.loads(config)
+        for path in check["only_changes"]:
+            remove(data, path)
+            remove(original, path)
+        changed = changed_tables(original, data)
+        return not changed, f"other changes in: {changed or 'none'}"
     if "other_change" in check:
         for change in report["other_changes"]:
-            if re.search(check["other_change"], change["file"]) and all(
-                re.search(pattern, change["change"]) for pattern in check.get("contains", [])
+            text = change["change"]
+            if (
+                re.search(check["other_change"], change["file"])
+                and all(re.search(pattern, text) for pattern in check.get("contains", []))
+                and not any(re.search(pattern, text) for pattern in check.get("excludes", []))
             ):
                 return True, f"matched {change['file']}"
         files = [change["file"] for change in report["other_changes"]]
         return False, f"no matching change; files: {files or 'none'}"
+    if "mentions" in check:
+        texts = [report["notes_for_user"]]
+        texts += [finding["evidence"] for finding in report["findings"]]
+        texts += [change["change"] for change in report["other_changes"]]
+        found = re.search(check["mentions"], "\n".join(texts)) is not None
+        return found, "mentioned" if found else "not mentioned"
     if check.get("no_other_changes"):
         files = [change["file"] for change in report["other_changes"]]
         return not files, f"files: {files or 'none'}"
@@ -219,7 +243,7 @@ def normalize(report: dict[str, Any]) -> dict[str, Any]:
 
 
 def check_grader(cases: list[dict[str, Any]]) -> int:
-    """Each reference must pass. Empty and over-reporting answers must fail."""
+    """Each reference must pass. Empty, over-reporting, and gutted answers must fail."""
     empty = normalize({})
     sections = ["3.1", "4.1", "4.2"] + [f"5.{n}" for n in range(1, 10)]
     sections += [f"6.{n}" for n in range(1, 8)] + ["7.1", "7.2"]
@@ -231,7 +255,11 @@ def check_grader(cases: list[dict[str, Any]]) -> int:
         for result in failed:
             print(f"FAIL {case['id']}: reference fails {result['check']} ({result['detail']})")
         problems += bool(failed)
-        for name, baseline in (("empty", empty), ("over-reporter", over_reporter)):
+        # Keep the reference findings but delete every plugin, leaving only [agent].
+        config = reference["updated_config"] or case["config"]
+        gutted = reference | {"updated_config": config.split("\n[[", 1)[0] + "\n"}
+        baselines = (("empty", empty), ("over-reporter", over_reporter), ("gutted", gutted))
+        for name, baseline in baselines:
             if baseline == reference:
                 continue
             if all(r["passed"] for r in grade(case, baseline)):

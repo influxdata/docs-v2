@@ -15,15 +15,17 @@ Deterministic checks grade the report. No model grades another model.
 
 The cases cover the parts of the guide that are easiest to get wrong:
 
-| Case                         | What it tests                                                                       |
-| :--------------------------- | :---------------------------------------------------------------------------------- |
-| `processors-and-aggregators` | Detects section 3.1 and adds the setting that keeps 1.40 behavior.                  |
-| `skip-before-already-set`    | Doesn't apply section 3.1 when `skip_processors_before_aggregators = true`.         |
-| `vsock-cids`                 | Applies the opposite fixes in sections 5.1 and 5.2, and asks for the unknown CID.   |
-| `metric-shape-only`          | Reports sections 6.1 and 6.2 without editing the configuration.                     |
-| `telegraf-opts-config-dir`   | Applies section 4.2 through `/etc/default/telegraf` instead of `telegraf.conf`.     |
-| `sudo-on-linux`              | Applies section 5.4 through a sudoers rule, and skips the OpenBSD-only section 5.5. |
-| `clean-near-miss`            | Reports nothing for a configuration that only looks affected.                       |
+| Case                         | What it tests                                                                                |
+| :--------------------------- | :------------------------------------------------------------------------------------------- |
+| `processors-and-aggregators` | Detects section 3.1 without changing anything else in the configuration.                     |
+| `skip-before-already-set`    | Doesn't apply section 3.1 when `skip_processors_before_aggregators = true`.                  |
+| `vsock-cids`                 | Applies the opposite fixes in sections 5.1 and 5.2, and asks for the unknown CID.            |
+| `metric-shape-only`          | Reports sections 6.1 and 6.2 without editing the configuration.                              |
+| `telegraf-opts-config-dir`   | Applies section 4.2 through `/etc/default/telegraf` when the operator says which files load. |
+| `home-directory-config`      | Reports section 4.2 for a home-directory configuration, without editing service files.       |
+| `sudo-on-linux`              | Applies section 5.4 with a narrow sudoers rule, and skips the OpenBSD-only section 5.5.      |
+| `parquet-finalized-files`    | Points an ingest job at finalized `*.parquet` files for section 6.5.                         |
+| `clean-near-miss`            | Reports nothing for a configuration that only looks affected.                                |
 
 The expected answers come from the guide and were checked against the Telegraf 1.40.2 and 1.41 source.
 
@@ -38,8 +40,9 @@ Run it from the repository root.
    uv run test/llm-context/telegraf-1.41/run_evals.py --check-grader
    ```
 
-   This confirms that each case's reference answer passes its checks,
-   and that an empty answer and an answer that reports every section both fail.
+   This confirms that each case's reference answer passes its checks.
+   It also confirms that three wrong answers fail: an empty answer,
+   an answer that reports every section, and the reference answer with every plugin deleted.
 
 2. Sign in to the Claude API with `ant auth login`, or set `ANTHROPIC_API_KEY`.
 
@@ -51,7 +54,7 @@ Run it from the repository root.
 
    The default model is `claude-opus-5-5`.
    Use `--model` to test another Claude model and `--case` to run one case.
-   A run with the default settings makes 21 API calls of about 10,000 input tokens each.
+   A run with the default settings makes 27 API calls of about 10,000 input tokens each.
 
 The runner prints the pass rate for each check and saves every response to
 `results/<timestamp>/results.jsonl`.
