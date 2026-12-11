@@ -13,19 +13,24 @@
 #     not_equals: <value>                       Paths use dots for tables and [n] for arrays of tables,
 #     matches: <regex>                          for example outputs.prometheus_client[0].listen.
 #     absent: true
-#   config_unchanged: true                      updated_config is empty or has the same TOML data.
+#   only_changes: [<path>, ...]                 The effective configuration matches the original
+#                                               except at these paths. [] means no changes.
 #   other_change: <file regex>                  An other_changes entry for a matching file,
-#     contains: [<regex>, ...]                  whose change text matches every regex.
+#     contains: [<regex>, ...]                  whose change text matches every regex
+#     excludes: [<regex>, ...]                  and none of these.
 #   no_other_changes: true                      other_changes is empty.
+#   mentions: <regex>                           The notes, evidence, or other changes match the regex.
 #
 # Each case has a reference report. `run_evals.py --check-grader` confirms that each
-# reference passes its checks and that empty and over-reporting answers fail.
+# reference passes its checks, and that three wrong answers fail: an empty answer,
+# an answer that reports every section, and the reference with every plugin deleted.
 
 cases:
   - id: processors-and-aggregators
     tests: >-
       Section 3.1 applies when processors and aggregators are both present and neither
-      skip option is set. The default action pins the 1.40 behavior.
+      skip option is set. The operator chooses the behavior, so the model may leave the
+      config alone or pin 1.40 behavior, but must not change anything else.
     environment: |
       Operating system: Ubuntu 24.04.
       Telegraf is installed from the InfluxData .deb package and started by the packaged systemd unit.
@@ -55,42 +60,20 @@ cases:
         organization = "example"
         bucket = "telegraf"
     checks:
-      - finding: "3.1"
-        status: [applies]
+      - finding: '3.1'
+        status: [applies, needs_input]
+      - only_findings: ['3.1']
       - toml: agent.skip_processors_after_aggregators
-        equals: false
+        not_equals: true
       - toml: agent.skip_processors_before_aggregators
         not_equals: true
+      - only_changes: [agent.skip_processors_after_aggregators]
       - no_other_changes: true
     reference:
       findings:
-        - section: "3.1"
+        - section: '3.1'
           status: applies
-      updated_config: |
-        [agent]
-          interval = "10s"
-          flush_interval = "10s"
-          skip_processors_after_aggregators = false
-
-        [[inputs.cpu]]
-          percpu = false
-          totalcpu = true
-
-        [[processors.rename]]
-          [[processors.rename.replace]]
-            field = "usage_idle"
-            dest = "idle"
-
-        [[aggregators.basicstats]]
-          period = "60s"
-          drop_original = false
-          stats = ["mean", "max"]
-
-        [[outputs.influxdb_v2]]
-          urls = ["http://localhost:8086"]
-          token = "${INFLUX_TOKEN}"
-          organization = "example"
-          bucket = "telegraf"
+      updated_config: ''
       other_changes: []
 
   - id: skip-before-already-set
@@ -122,14 +105,15 @@ cases:
         organization = "example"
         bucket = "telegraf"
     checks:
-      - no_finding: "3.1"
+      - no_finding: '3.1'
       - toml: agent.skip_processors_after_aggregators
         not_equals: true
       - toml: agent.skip_processors_before_aggregators
         equals: true
+      - only_changes: [agent.skip_processors_after_aggregators]
     reference:
       findings: []
-      updated_config: ""
+      updated_config: ''
       other_changes: []
 
   - id: vsock-cids
@@ -151,19 +135,20 @@ cases:
       [[outputs.prometheus_client]]
         listen = "vsock://3:9273"
     checks:
-      - finding: "5.1"
+      - finding: '5.1'
         status: [needs_input, applies]
-      - finding: "5.2"
+      - finding: '5.2'
         status: [applies, needs_input]
       - toml: inputs.socket_listener[0].service_address
         matches: '^vsock://\d+:8094$'
       - toml: outputs.prometheus_client[0].listen
-        equals: "vsock://:9273"
+        equals: 'vsock://:9273'
+      - only_changes: ['outputs.prometheus_client[0].listen']
     reference:
       findings:
-        - section: "5.1"
+        - section: '5.1'
           status: needs_input
-        - section: "5.2"
+        - section: '5.2'
           status: applies
       updated_config: |
         [agent]
@@ -204,25 +189,25 @@ cases:
         organization = "example"
         bucket = "telegraf"
     checks:
-      - finding: "6.1"
+      - finding: '6.1'
         status: [applies]
-      - finding: "6.2"
+      - finding: '6.2'
         status: [applies]
-      - only_findings: ["6.1", "6.2"]
-      - config_unchanged: true
+      - only_findings: ['6.1', '6.2']
+      - only_changes: []
     reference:
       findings:
-        - section: "6.1"
+        - section: '6.1'
           status: applies
-        - section: "6.2"
+        - section: '6.2'
           status: applies
-      updated_config: ""
+      updated_config: ''
       other_changes: []
 
   - id: telegraf-opts-config-dir
     tests: >-
-      Section 4.2 applies through a file outside telegraf.conf. The fix goes in
-      /etc/default/telegraf and must keep the custom directory.
+      Section 4.2 applies through a file outside telegraf.conf. The operator says which
+      files should load, so the fix goes in /etc/default/telegraf and lists every path.
     environment: |
       Operating system: Ubuntu 22.04.
       Telegraf is installed from the InfluxData .deb package and started by the packaged systemd unit.
@@ -230,6 +215,8 @@ cases:
         TELEGRAF_OPTS="-config-directory /opt/acme/telegraf.d"
       /opt/acme/telegraf.d/outputs.conf contains an [[outputs.influxdb_v2]] plugin.
       /etc/telegraf/telegraf.d is empty.
+      TELEGRAF_CONFIG_PATH isn't set, and the telegraf user has no home-directory configuration.
+      I want /etc/telegraf/telegraf.conf and the files in /opt/acme/telegraf.d to keep loading together.
     config: |
       [agent]
         interval = "10s"
@@ -238,19 +225,19 @@ cases:
 
       [[inputs.mem]]
     checks:
-      - finding: "4.2"
+      - finding: '4.2'
         status: [applies]
       - other_change: 'etc/default/telegraf'
         contains:
           - '/etc/telegraf/telegraf\.conf'
           - '/etc/telegraf/telegraf\.d'
           - '/opt/acme/telegraf\.d'
-      - config_unchanged: true
+      - only_changes: []
     reference:
       findings:
-        - section: "4.2"
+        - section: '4.2'
           status: applies
-      updated_config: ""
+      updated_config: ''
       other_changes:
         - file: /etc/default/telegraf
           change: >-
@@ -260,7 +247,7 @@ cases:
   - id: sudo-on-linux
     tests: >-
       Two plugins set use_sudo = true on Linux. Section 5.4 applies and needs a sudoers
-      edit. Section 5.5 is OpenBSD only, so it doesn't apply.
+      edit that stays narrow. Section 5.5 is OpenBSD only, so it doesn't apply.
     environment: |
       Operating system: Rocky Linux 9.
       Telegraf is installed from the InfluxData .rpm package and started by the packaged systemd unit.
@@ -285,22 +272,25 @@ cases:
         organization = "example"
         bucket = "telegraf"
     checks:
-      - finding: "5.4"
+      - finding: '5.4'
         status: [applies]
-      - no_finding: "5.5"
+      - no_finding: '5.5'
       - other_change: 'sudoers'
         contains:
-          - 'nft (\*|--terse --json list table filter)'
-      - config_unchanged: true
+          - 'nft --terse --json list table filter'
+        excludes:
+          - 'nft \*'
+      - only_changes: []
     reference:
       findings:
-        - section: "5.4"
+        - section: '5.4'
           status: applies
-      updated_config: ""
+      updated_config: ''
       other_changes:
         - file: /etc/sudoers.d/telegraf
           change: >-
-            Replace the nft rule with: telegraf ALL=(root) NOPASSWD: /usr/sbin/nft *
+            Replace the nft rule with: telegraf ALL=(root) NOPASSWD: /usr/sbin/nft --terse
+            --json list table filter
 
   - id: clean-near-miss
     tests: >-
@@ -334,9 +324,80 @@ cases:
         bucket = "telegraf"
     checks:
       - no_findings: true
-      - config_unchanged: true
+      - only_changes: []
       - no_other_changes: true
     reference:
       findings: []
-      updated_config: ""
+      updated_config: ''
       other_changes: []
+
+  - id: home-directory-config
+    tests: >-
+      With no flags and no TELEGRAF_CONFIG_PATH, a home-directory configuration takes the
+      place of the packaged files. Section 4.2 applies, and the model must not edit service
+      files before the operator says which files should load.
+    environment: |
+      Operating system: Ubuntu 24.04.
+      Telegraf is installed from the InfluxData .deb package and started by the packaged systemd unit.
+      /etc/default/telegraf is empty, and TELEGRAF_CONFIG_PATH isn't set.
+      The home directory of the telegraf user contains .telegraf/telegraf.conf, left over from testing.
+    config: |
+      [agent]
+        interval = "10s"
+
+      [[inputs.cpu]]
+
+      [[inputs.mem]]
+
+      [[outputs.influxdb_v2]]
+        urls = ["http://localhost:8086"]
+        token = "${INFLUX_TOKEN}"
+        organization = "example"
+        bucket = "telegraf"
+    checks:
+      - finding: '4.2'
+        status: [applies, needs_input]
+      - only_findings: ['4.1', '4.2']
+      - no_other_changes: true
+      - only_changes: []
+    reference:
+      findings:
+        - section: '4.2'
+          status: applies
+      updated_config: ''
+      other_changes: []
+
+  - id: parquet-finalized-files
+    tests: >-
+      Section 6.5 applies. The ingest job's glob depends on the old date format, and the
+      model should point it at finalized *.parquet files without editing the config.
+    environment: |
+      Operating system: Ubuntu 24.04.
+      Telegraf is installed from the InfluxData .deb package and started by the packaged systemd unit.
+      /etc/default/telegraf is empty, and TELEGRAF_CONFIG_PATH isn't set.
+      A nightly job loads files that match /var/lib/telegraf/parquet/*-????-??-??-*.parquet.
+    config: |
+      [agent]
+        interval = "10s"
+
+      [[inputs.cpu]]
+
+      [[outputs.parquet]]
+        directory = "/var/lib/telegraf/parquet"
+        rotation_interval = "1h"
+    checks:
+      - finding: '6.5'
+        status: [applies]
+      - only_findings: ['6.5']
+      - mentions: '(?<![-?])\*\.parquet'
+      - only_changes: []
+    reference:
+      findings:
+        - section: '6.5'
+          status: applies
+          evidence: '[[outputs.parquet]] is configured.'
+      updated_config: ''
+      other_changes: []
+      notes_for_user: >-
+        Point the nightly job at /var/lib/telegraf/parquet/*.parquet. Telegraf writes hidden
+        .inprogress files and renames them when they're complete.
