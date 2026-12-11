@@ -42,7 +42,7 @@ influxdb3 serve \
 Replace the following:
 
 - {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: a unique identifier for your instance
-- {{% code-placeholder-key %}}`OBJECT_STORE_TYPE`{{% /code-placeholder-key %}}: the type of object store--for example, `file` or `s3`
+- {{% code-placeholder-key %}}`OBJECT_STORE_TYPE`{{% /code-placeholder-key %}}: the type of object store, such as `file` or `s3`
 - {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}: the absolute path to the directory where plugin files are stored.
   Store all plugin files in this directory or its subdirectories.
 
@@ -50,7 +50,7 @@ Replace the following:
 > #### Keep the influxdb3 binary with its python directory
 >
 > The `influxdb3` binary requires the adjacent `python/` directory.
-> If you extract a tar.gz archive manually, keep both in the same parent directory,
+> If you extract a `tar.gz` archive manually, keep both in the same parent directory,
 > and add that directory to your `PATH`.
 > Don't move the binary out of it.
 

@@ -27,9 +27,9 @@ In the HTTP API, it is the `plugin_filename` field of a `POST /api/v3/configure/
 - Use a path that is relative to the base URL.
   Don't start the path with `/`.
 - Use the path of one Python file.
-  The prefix doesn't support directories or multi-file plugins.
-- You can include subdirectories--for example, `gh:team/alerts/check.py`.
-- You can include a query string--for example, `gh:alerts/check.py?version=2`.
+  The path can include subdirectories, such as `gh:team/alerts/check.py`.
+  The `gh:` prefix doesn't support multi-file plugin directories.
+- You can include a query string, such as `gh:alerts/check.py?version=2`.
   {{% product-name %}} sends the query string to the file server unchanged.
 
 {{% product-name %}} doesn't validate the path.
@@ -47,7 +47,7 @@ The file server must do the following:
 
 - Return a `2xx` status code with the raw contents of the Python file as the response body.
   Encode the body as UTF-8 and don't compress it.
-- Return a non-`2xx` status code when it can't return the file--for example,
+- Return a non-`2xx` status code when it can't return the file, such as
   when the file doesn't exist or the request isn't authorized.
   {{% product-name %}} treats the body of every `2xx` response as plugin code.
 - Always send a response.
@@ -71,14 +71,14 @@ You can provide credentials only in the URL.
 If the file server requires authentication, it must accept one of the following methods:
 
 - **HTTP Basic authentication**:
-  Add the username and password to the base URL--for example,
+  Add the username and password to the base URL, such as
   `https://USERNAME:PASSWORD@plugins.example.com/influxdb/`.
   {{% product-name %}} sends them in an `Authorization: Basic` header with every request.
   To send only a token, use it as the username (`https://TOKEN@plugins.example.com/influxdb/`)
   or as the password (`https://:TOKEN@plugins.example.com/influxdb/`),
   depending on what the file server accepts.
 - **Token in a query string**:
-  Add the query string to `plugin_filename`--for example, `gh:alerts/check.py?token=TOKEN`.
+  Add the query string to `plugin_filename`, such as `gh:alerts/check.py?token=TOKEN`.
   Don't add a query string to the base URL, because {{% product-name %}} appends the path after it.
 
 Percent-encode the following characters in a username or password:
