@@ -14,6 +14,15 @@ aliases:
 
 InfluxDB Cloud (TSM) is a fully managed and hosted version of InfluxDB 2.x, designed to collect, store, process, and visualize metrics and events.
 
+> [!Note]
+> #### InfluxDB Cloud sign-ups are temporarily unavailable
+>
+> InfluxDB Cloud (TSM) no longer accepts new sign-ups.
+> New accounts are created in InfluxDB Cloud Serverless,
+> and new Cloud Serverless sign-ups are temporarily paused.
+> Existing accounts are not affected.
+> You can continue to [log in](https://cloud2.influxdata.com) and use the service.
+
   > [!Note]
   > #### New InfluxDB Cloud signups use InfluxDB 3
   >
