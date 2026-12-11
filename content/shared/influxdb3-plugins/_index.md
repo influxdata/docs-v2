@@ -73,7 +73,7 @@ To activate the Processing Engine when running from a binary or source build, st
 
 ```bash {placeholders="NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
 influxdb3 serve \
-  --NODE_ID \
+  --node-id NODE_ID \
   --object-store OBJECT_STORE_TYPE \
   --plugin-dir PLUGIN_DIR
 ```
