@@ -73,9 +73,7 @@ Replace the following:
 - {{% code-placeholder-key %}}`USERNAME`{{% /code-placeholder-key %}}: the username for the file server
 - {{% code-placeholder-key %}}`PASSWORD`{{% /code-placeholder-key %}}: the password for the file server
 
-{{% product-name %}} sends the username and password in an `Authorization: Basic` header with every request.
-For other authentication methods, see [Authentication](/influxdb3/version/reference/plugin-repository-requests/#authentication).
-{{% product-name %}} doesn't hide credentials in the base URL--see [Where credentials appear](/influxdb3/version/reference/plugin-repository-requests/#where-credentials-appear).
+For how {{% product-name %}} sends credentials and where they appear, see [Authentication](/influxdb3/version/reference/plugin-repository-requests/#authentication) and [Where credentials appear](/influxdb3/version/reference/plugin-repository-requests/#where-credentials-appear).
 
 Next, [set the base URL](#set-the-base-url) and [set the plugin path](#set-the-plugin-path) for your triggers.
 
@@ -98,8 +96,7 @@ and make sure that every process node can reach the file server.
 ### Set the plugin path
 
 When you create a trigger, set the plugin path to `gh:` followed by the path of the plugin file, relative to the base URL.
-In the CLI, use the `--path` option of `influxdb3 create trigger`.
-In the HTTP API, set `plugin_filename` in the `POST /api/v3/configure/processing_engine_trigger` request.
+Use the `--path` option of `influxdb3 create trigger`, or the `plugin_filename` field in the HTTP API.
 
 ```bash
 influxdb3 create trigger \
