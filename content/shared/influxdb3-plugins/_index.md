@@ -90,7 +90,7 @@ In the example above, replace the following:
 > By default, plugins referenced with the `gh:` prefix are fetched from the official
 > [influxdata/influxdb3_plugins](https://github.com/influxdata/influxdb3_plugins) repository.
 > To use a custom repository, add the `--plugin-repo` flag when starting the server.
-> See [Use a custom plugin repository](#option-3-use-a-custom-plugin-repository) for details.
+> See [Use a custom plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/#use-a-custom-plugin-repository) for details.
 
 {{% show-in "enterprise" %}}
 ### Configure a cluster
@@ -127,7 +127,7 @@ For community contributions, see the [influxdb3_plugins repository](https://gith
 
 #### Add example plugins
 
-You have two options for using plugins from the repository:
+You have three options for using plugins from the repository:
 
 ##### Option 1: Copy plugins locally
 
@@ -168,31 +168,8 @@ gh:<path-to-plugin-file>
 
 The path after `gh:` is appended to the configured `--plugin-repo`.
 
-> [!Note]
-> #### The gh: prefix isn't GitHub-specific
->
-> Despite the name, `gh:` doesn't require GitHub or a Git repository. `--plugin-repo` accepts any HTTP/HTTPS URL that serves raw plugin files--for example, an internal static file host or object storage endpoint. `gh:` just tells {{% product-name %}} to fetch the plugin remotely from that URL instead of reading it from the local `--plugin-dir`.
+For the default plugin repository and how {{% product-name %}} resolves and fetches `gh:` plugins, see [Configure a plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/).
 
-By default, `gh:`-prefixed plugins resolve against the official [`influxdata/influxdb3_plugins`](https://github.com/influxdata/influxdb3_plugins) repository at `https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/`.
-For example, `gh:examples/wal_plugin/wal_plugin.py` resolves to:
-
-```
-https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/examples/wal_plugin/wal_plugin.py
-```
-
-**How `gh:` plugin resolution works:**
-
-1. {{% product-name %}} detects the `gh:` prefix in the plugin path.
-2. It strips the prefix and appends the remaining path to the configured plugin repository URL.
-3. An HTTP `GET` request fetches the plugin source code.
-4. If the fetch succeeds (HTTP 2xx), {{% product-name %}} validates the plugin and creates the trigger.
-5. If the fetch fails, the command returns an error with the HTTP status code and URL--for example:
-
-   ```
-   error fetching plugin from repository: 404 Not Found https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/not_found.py
-   ```
-
-{{% product-name %}} fetches the plugin at trigger creation time (to validate it), and again each time the trigger starts--for example, on server startup or when you re-enable a disabled trigger.
 Unlike local plugins, GitHub plugins aren't automatically reloaded when the source changes.
 To fetch updates in v3.12.3 and later, pass the trigger's `gh:` path to [`influxdb3 update trigger --path`](/influxdb3/version/reference/cli/influxdb3/update/trigger/#update-a-gh-trigger).
 In earlier versions, disable and re-enable the trigger.
@@ -200,20 +177,11 @@ Only single-file plugins are supported through the `gh:` prefix; multi-file plug
 
 ##### Option 3: Use a custom plugin repository
 
-For organizations that maintain their own plugin repositories or need to use private/internal plugins,
-configure a custom plugin repository URL:
+To fetch `gh:` plugins from your own plugin repository instead of the official one--for example, to host private plugins or to use an internal mirror in an air-gapped environment--start the server with the `--plugin-repo` option.
+To configure one, see [Use a custom plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/#use-a-custom-plugin-repository).
 
-```bash
-# Start the server with a custom plugin repository
-influxdb3 serve \
-  --node-id node0 \
-  --object-store file \
-  --data-dir ~/.influxdb3 \
-  --plugin-dir ~/.plugins \
-  --plugin-repo "https://internal.company.com/influxdb-plugins/"
-```
-
-Then reference plugins from your custom repository using the `gh:` prefix:
+Then reference plugins from your custom repository using the `gh:` prefix.
+The following example assumes the server's plugin repository URL is `https://internal.company.com/influxdb-plugins/`:
 
 ```bash
 # Fetches from: https://internal.company.com/influxdb-plugins/myorg/custom_plugin.py
@@ -223,16 +191,6 @@ influxdb3 create trigger \
   --database my_database \
   custom_trigger
 ```
-
-**Use cases for custom repositories:**
-
-- **Private plugins**: Host proprietary plugins not suitable for public repositories
-- **Air-gapped environments**: Use internal mirrors when external internet access is restricted
-- **Development and staging**: Test plugins from development branches before production deployment
-- **Compliance requirements**: Meet data governance policies requiring internal hosting
-
-The `--plugin-repo` option accepts any HTTP/HTTPS URL that serves raw plugin files. You can also set it with the `INFLUXDB3_PLUGIN_REPO` environment variable.
-See the [plugin-repo configuration option](/influxdb3/version/reference/config-options/#plugin-repo) for more details.
 
 Plugins have various functions such as: 
 
@@ -1360,7 +1318,7 @@ For every trigger type, plugins reach data through other nodes over the internod
 `influxdb3_local.query()` runs on a query node, and `influxdb3_local.write()` and plugin log messages go to an ingest node.
 Start every ingest node and every query node with `--internode-bind-addr`.
 
-For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/).
+For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
 ### Pin triggers to the process node
 
