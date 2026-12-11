@@ -64,7 +64,7 @@ See [Configure a standalone process node](/influxdb3/enterprise/admin/processing
 
 > [!Note]
 > **Docker and DEB/RPM installations**: The Processing Engine is already enabled—no additional configuration needed.
-> To disable it, see [Enable and disable the Processing Engine](/influxdb3/version/reference/processing-engine/#enable-and-disable-the-processing-engine).
+> To disable it, see [Enable or disable the Processing Engine](/influxdb3/version/admin/processing-engine/enable-disable/).
 
 > [!Note]
 > If you manually installed {{% product-name %}} from a tar archive, ensure the `influxdb3` binary and `python/` directory remain in the same parent directory. The install script handles this automatically.

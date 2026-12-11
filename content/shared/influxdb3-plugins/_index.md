@@ -52,7 +52,7 @@ See [Run plugins in a cluster](#run-plugins-in-a-cluster).
 | Binary/source | Disabled | No `plugin-dir` configured |
 
 If you installed {{% product-name %}} using Docker or a DEB/RPM package, the Processing Engine is already enabled—skip to [Add a Processing Engine plugin](#add-a-processing-engine-plugin).
-To disable the Processing Engine, see [Enable and disable the Processing Engine](/influxdb3/version/reference/processing-engine/#enable-and-disable-the-processing-engine).
+To disable the Processing Engine, see [Enable or disable the Processing Engine](/influxdb3/version/admin/processing-engine/enable-disable/).
 
 ### Enable the Processing Engine manually
 
@@ -73,7 +73,7 @@ To activate the Processing Engine when running from a binary or source build, st
 
 ```bash {placeholders="NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
 influxdb3 serve \
-  --NODE_ID \
+  --node-id NODE_ID \
   --object-store OBJECT_STORE_TYPE \
   --plugin-dir PLUGIN_DIR
 ```
@@ -160,37 +160,15 @@ This approach:
 - Simplifies updates and maintenance
 - Reduces local storage requirements
 
-**Syntax:**
-
-```
-gh:<path-to-plugin-file>
-```
-
-The path after `gh:` is appended to the configured `--plugin-repo`.
-
-For the default plugin repository and how {{% product-name %}} resolves and fetches `gh:` plugins, see [Configure a plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/).
-
-Unlike local plugins, GitHub plugins aren't automatically reloaded when the source changes.
-To fetch updates in v3.12.3 and later, pass the trigger's `gh:` path to [`influxdb3 update trigger --path`](/influxdb3/version/reference/cli/influxdb3/update/trigger/#update-a-gh-trigger).
-In earlier versions, disable and re-enable the trigger.
-Only single-file plugins are supported through the `gh:` prefix; multi-file plugin directories must be uploaded locally (see [Upload plugins from local machine](#upload-plugins-from-local-machine)).
+For how `gh:` paths resolve, how to reload a changed plugin, and the single-file limit, see [Configure a plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/).
 
 ##### Option 3: Use a custom plugin repository
 
 To fetch `gh:` plugins from your own plugin repository instead of the official one--for example, to host private plugins or to use an internal mirror in an air-gapped environment--start the server with the `--plugin-repo` option.
 To configure one, see [Use a custom plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/#use-a-custom-plugin-repository).
 
-Then reference plugins from your custom repository using the `gh:` prefix.
-The following example assumes the server's plugin repository URL is `https://internal.company.com/influxdb-plugins/`:
-
-```bash
-# Fetches from: https://internal.company.com/influxdb-plugins/myorg/custom_plugin.py
-influxdb3 create trigger \
-  --trigger-spec "every:5m" \
-  --path "gh:myorg/custom_plugin.py" \
-  --database my_database \
-  custom_trigger
-```
+Then create triggers with `gh:` paths as in Option 2.
+The server appends each path to your repository URL.
 
 Plugins have various functions such as: 
 
