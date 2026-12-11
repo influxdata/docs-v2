@@ -158,7 +158,7 @@ On first start, the process node creates a Python virtual environment at `PLUGIN
 > The official Docker image sets `INFLUXDB3_PLUGIN_DIR=/plugins`.
 > A node with a plugin directory runs the Processing Engine regardless of `--mode`, so every container started from the image becomes a process node.
 > On ingest, query, and compact containers, unset the variable with `-e INFLUXDB3_UNSET_VARS=INFLUXDB3_PLUGIN_DIR`.
-> For more information, see [Disable in Docker deployments](/influxdb3/enterprise/reference/processing-engine/#disable-in-docker-deployments).
+> For more information, see [Disable in Docker deployments](/influxdb3/enterprise/admin/processing-engine/enable-disable/#disable-in-docker-deployments).
 
 ## Verify the cluster
 
