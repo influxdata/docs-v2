@@ -29,7 +29,7 @@
   tags:
     - scheduled
     - HTTP request
-  introduced: v1.1.0
+  introduced: v1.2.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/chronos_forecasting
 - name: downsampler
@@ -216,6 +216,15 @@
   introduced: v0.3.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/sagemaker
+- name: scheduled_sql
+  id: scheduled-sql
+  description: Runs a SQL query over consecutive time windows on a schedule or on request and writes the result rows to a table
+  tags:
+    - scheduled
+    - HTTP request
+  introduced: v0.1.0
+  database_version: '>=3.8.2'
+  repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/scheduled_sql
 - name: schema_validator
   id: schema-validator
   description: Validates incoming line protocol data against a JSON schema.
@@ -237,7 +246,7 @@
   description: Generates scheduled, configurable waveform time-series data for demos, testing, dashboards, alerts, and plugin validation without external sources. Simulates outage gaps by default.
   tags:
     - scheduled
-  introduced: v0.3.0
+  introduced: v0.4.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/signal_generator
 - name: simple_data_replicator
