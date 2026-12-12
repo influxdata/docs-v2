@@ -2089,54 +2089,85 @@ Environment variable: `INFLUXDB_CONTINUOUS_QUERIES_RUN_INTERVAL`
 
 Global configuration settings for Transport Layer Security (TLS) in InfluxDB.  
 
-If the TLS configuration settings is not specified, InfluxDB supports all of the cipher suite IDs listed and all TLS versions implemented in the [Constants section of the Go `crypto/tls` package documentation](https://golang.org/pkg/crypto/tls/#pkg-constants), depending on the version of Go used to build InfluxDB.
+When these options are not set, InfluxDB uses the TLS defaults of the Go
+toolchain used to build the binary.
+Defaults can vary with the Go version, Go compatibility settings, and
+cryptographic build policy.
 Use the `SHOW DIAGNOSTICS` command to see the version of Go used to build InfluxDB.
 
 ### Recommended server configuration for "modern compatibility"
 
-InfluxData recommends configuring your InfluxDB server's TLS settings for "modern compatibility" that provides a higher level of security and assumes that backward compatibility is not required.
-Our recommended TLS configuration settings for `ciphers`, `min-version`, and `max-version` are based on Mozilla's "modern compatibility" TLS server configuration described in [Security/Server Side TLS](https://wiki.mozilla.org/Security/Server_Side_TLS).
+We recommend TLS 1.3 when all clients support it.
+This provides a higher level of security and assumes that backward
+compatibility is not required.
+The following example restricts the server to TLS 1.3, following the protocol
+choice in Mozilla's
+["modern compatibility" TLS server configuration](https://wiki.mozilla.org/Security/Server_Side_TLS).
 
-InfluxData's recommended TLS settings for "modern compatibility" are specified in the following configuration settings example.
-
-#### Recommended "modern compatibility" cipher settings
+#### Example: TLS 1.3-only configuration
 
 ```toml
-ciphers = [ "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305",
-            "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305",
-            "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
-            "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
-            "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
-            "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
-]
-
+[tls]
 min-version = "tls1.3"
-
 max-version = "tls1.3"
-
 ```
+
+This example permits only TLS 1.3.
+Go manages TLS 1.3 cipher selection; the `ciphers` option does not configure
+TLS 1.3 cipher suites.
+
+#### ciphers
+
+Default is not set.
+InfluxDB uses Go's default cipher suites.
+
+Specifies the enabled cipher suites for TLS 1.2 and earlier.
+Go does not support configuring TLS 1.3 cipher suites.
+InfluxDB accepts TLS 1.3 suite names in this list but ignores them.
+If the list contains only TLS 1.3 suite names, TLS 1.2 connections fail.
+For Go 1.17 and later, the order of this list does not control cipher preference.
+
+Environment variable: `INFLUXDB_TLS_CIPHERS`
 
 #### min-version
 
-Default is `"tls1.3"`.
+Default is not set.
+InfluxDB uses Go's default minimum TLS version.
 
 Minimum version of the TLS protocol that will be negotiated.
-Valid values include: `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`.
-If not specified, `min-version` is the minimum TLS version specified in the [Go `crypto/tls` package](https://golang.org/pkg/crypto/tls/#pkg-constants).
+Valid values include `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`.
+In InfluxDB Enterprise v1.12.0 and later, including v1.13, the default is TLS 1.2.
+InfluxDB Enterprise v1.13.1 is built with Go 1.26.5;
+see [Go 1.26.5 `Config.MinVersion`](https://pkg.go.dev/crypto/tls@go1.26.5#Config.MinVersion).
+Go compatibility settings and cryptographic build policy, including FIPS
+restrictions, can affect the enabled versions.
 
-In the preceding example, `min-version = "tls1.3"` specifies the minimum version as TLS 1.3.
+TLS 1.0 and TLS 1.1 remain accepted configuration values for legacy compatibility,
+but are deprecated and have serious security weaknesses.
+We recommend TLS 1.2 or later.
+Only enable an older version when unavoidable legacy interoperability requires
+accepting these risks.
+
+In the preceding example, `min-version = "tls1.3"` explicitly requires TLS 1.3.
 
 Environment variable: `INFLUXDB_TLS_MIN_VERSION`
 
 #### max-version
 
-Default is `"tls1.3"`.
+Default is not set.
+InfluxDB uses Go's default maximum TLS version.
 
 The maximum version of the TLS protocol that will be negotiated.
-Valid values include: `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`.
-If not specified, `max-version` is the maximum TLS version specified in the [Go `crypto/tls` package](https://golang.org/pkg/crypto/tls/#pkg-constants).
+Valid values include `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`.
+In InfluxDB Enterprise v1.12.0 and later, including v1.13, the default is TLS 1.3.
+InfluxDB Enterprise v1.13.1 is built with Go 1.26.5;
+see [Go 1.26.5 `Config.MaxVersion`](https://pkg.go.dev/crypto/tls@go1.26.5#Config.MaxVersion).
+The configured maximum must not be lower than the effective minimum version.
+If you set `max-version` below `tls1.2`, also set `min-version`.
+Otherwise, InfluxDB starts but rejects every TLS connection.
 
-In the preceding example, `max-version = "tls1.3"` specifies the maximum version as TLS 1.3.
+In the preceding example, `max-version = "tls1.3"` explicitly caps the version
+at TLS 1.3.
 
 Environment variable: `INFLUXDB_TLS_MAX_VERSION`
 
