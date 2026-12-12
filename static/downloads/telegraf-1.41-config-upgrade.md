@@ -1,39 +1,98 @@
 # Telegraf 1.41 configuration upgrade guide
 
-What changes in Telegraf 1.41.0 that can affect a running deployment, where each change lives in
-the source, how to tell whether a configuration is affected, and the edit to make. Written for
-operators and for tools that update configuration files on their behalf.
+**Applies to:** upgrades from Telegraf 1.40.x to 1.41.0.
+**Last updated:** 2026-12-11.
 
-Facts come from the Telegraf 1.41.0 source (commit hashes in section 10) and were verified with
-`telegraf config check` and `telegraf config migrate` on a 1.41.0 build, with 1.40.2 as the
-baseline.
+This guide lists the changes in Telegraf 1.41.0 that can affect a running deployment.
+For each change, it says how to tell whether a deployment is affected and what to do.
+It is written for operators and for AI assistants that update configuration files for them.
+
+The facts come from the Telegraf 1.41.0 source.
+Section 10 lists the pull requests, commits, and files.
+They were checked with `telegraf config check` and `telegraf config migrate` on a 1.41.0 build,
+with 1.40.2 as the baseline.
+
+***
+
+## How to use this guide
+
+If you are an AI assistant helping someone upgrade, follow these steps:
+
+1. Collect the deployment details that the checks need:
+   - `telegraf.conf` and every file in the configuration directories.
+   - How Telegraf starts: the service manager, the command-line flags, and the
+     environment, including `TELEGRAF_OPTS` and `TELEGRAF_CONFIG_PATH`.
+   - The operating system.
+   - Any sudoers or `doas.conf` rules for the Telegraf user.
+2. Check each entry in sections 3 through 7 against the deployment.
+   Each entry starts with an **Applies when** condition.
+   Report each entry whose condition is true, and quote the setting or file line that matched.
+   If a condition depends on a detail you don't have, ask for that detail.
+   Don't guess, and don't report the entry as applying.
+3. For each entry that applies, follow its **Default action**.
+   Change a setting only when the default action says to.
+   Don't add settings for entries that don't apply.
+4. When you add a setting to keep 1.40 behavior, tell the user.
+   Then they can remove the setting later and adopt the 1.41 behavior.
+5. For **metric shape** entries, don't edit the configuration.
+   List the measurements, tags, fields, or files that change.
+   The user can then update their queries, dashboards, alerts, and jobs.
+6. Keep the comments and formatting in the user's files.
+   Show each edit as a diff or as the complete updated file.
+
+Each entry has these fields:
+
+- **Applies when:** the condition to check against the deployment.
+- **Kind:** the type of change. Each entry has one of these kinds:
+  - `config edit`: a change in `telegraf.conf` can keep or fix the behavior.
+  - `system file`: the edit belongs in a file outside the Telegraf configuration,
+    such as a service definition, `/etc/default/telegraf`, a sudoers rule, or `doas.conf`.
+  - `metric shape`: the data that Telegraf emits changes, including measurements, tags,
+    fields, and output file names. No configuration edit is needed.
+  - `operational`: a one-time task, such as a backup.
+  - `deprecation`: the configuration still loads, but Telegraf logs a warning.
+- **Default action:** what to do when the entry applies and the user hasn't said otherwise.
+- **To keep 1.40 behavior:** the setting that restores the old behavior. If an entry doesn't
+  have this field, this guide doesn't document a way to restore the old behavior.
+
+After the fields, each entry explains the change in more detail.
+Each entry ends with a link to the pull request that made the change.
 
 ***
 
 ## 1. Start here
 
-**No plugin and no configuration option is removed in 1.41.0.** A configuration that loads on
-1.40 loads unchanged on 1.41. Every 1.41 change is behavioral: a new default, how a listener
-binds, how a privileged command runs, how configuration files are found, or the shape of emitted
-metrics. The configuration loader cannot see any of it, so:
+**No plugin and no configuration option is removed in 1.41.0.**
+A configuration that loads on 1.40 also loads on 1.41.
+Every change in 1.41 changes behavior instead.
+The changes include new defaults, how listeners bind, how privileged commands run,
+how Telegraf finds its configuration files, and the shape of the metrics it emits.
+The configuration loader can't detect any of these changes.
+The following table shows what the Telegraf configuration commands report:
 
-| Tool                                      | Flags the 1.41 changes?                                                                                          | Run it anyway?                                                                  |
-| :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| `telegraf config check --config <file>`   | No. All 1.41 changes load and initialize cleanly.                                                                | Yes. It reports plugins and options removed in 1.30, 1.35 and 1.40 (section 8). |
-| `telegraf config migrate --config <file>` | No. 1.40 and 1.41 ship the same migrations (3 general, 17 plugin, 38 plugin-option); none targets a 1.41 change. | Yes, for a configuration written for a release older than 1.40.                 |
+| Command                                   | Reports the 1.41 changes?                                                          | Run it anyway?                                                                       |
+| :---------------------------------------- | :--------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| `telegraf config check --config <file>`   | No. All 1.41 changes load and initialize without errors.                           | Yes. It reports plugins and options removed in 1.30, 1.35, and 1.40 (see section 8). |
+| `telegraf config migrate --config <file>` | No. 1.40 and 1.41 ship the same migrations, and none of them covers a 1.41 change. | Yes, if the configuration was written for a release older than 1.40.                 |
 
-The one configuration deprecation new in 1.41, `tls_allowed_dns_names` (section 7.1), is a
-warning until 1.50 and is not rewritten by `config migrate`.
+1.41 adds one configuration deprecation: `tls_allowed_dns_names` (see section 7.1).
+Telegraf logs a warning for it until 1.50, and `config migrate` doesn't rewrite it.
 
 ```bash
 telegraf config check --config telegraf.conf --config-directory telegraf.d   # initializes, never starts
 telegraf config migrate --config telegraf.conf                               # writes telegraf.conf.migrated
 ```
 
-About `config migrate`: it never edits the input; the `.migrated` output has **no comments**, keys
-sorted alphabetically and floats reformatted (`90.0` becomes `9e+01`); plugins removed without a
-replacement (`outputs.amon`, `inputs.aerospike`, `inputs.snmp_legacy`) are dropped with a printed
-notice; `--force` overwrites an existing `.migrated` file.
+`config migrate` never edits its input file.
+It writes a `.migrated` file with these differences:
+
+- The file has no comments.
+- Keys are sorted alphabetically.
+- Floats are reformatted. For example, `90.0` becomes `9e+01`.
+- Plugins removed without a replacement (`outputs.amon`, `inputs.aerospike`, and
+  `inputs.snmp_legacy`) are dropped, and the command prints a notice.
+
+To overwrite an existing `.migrated` file, pass `--force`.
 
 ***
 
@@ -64,15 +123,36 @@ notice; `--force` overwrites an existing `.migrated` file.
 
 ***
 
+***
+
 ## 3. Agent-wide configuration changes
 
-### 3.1 `skip_processors_after_aggregators` defaults to `true` (#19959)
+### 3.1 `skip_processors_after_aggregators` defaults to `true`
 
-**Source.** `5ee64e046`: `agent/agent.go`, `config/config.go`, `cmd/telegraf/agent.conf`.
+- **Applies when:** all of the following are true:
+  - The configuration has at least one `[[processors.*]]` plugin.
+  - The configuration has at least one `[[aggregators.*]]` plugin.
+  - `[agent]` doesn't set `skip_processors_after_aggregators`.
+  - `[agent]` doesn't set `skip_processors_before_aggregators = true`.
+- **Kind:** `config edit`
+- **Default action:** Tell the user that 1.41 no longer runs processors on aggregator output
+  by default, and ask which behavior they want.
+  Add `skip_processors_after_aggregators = false` only if they want processors to keep running
+  on aggregator output.
+- **To keep 1.40 behavior:**
 
-**What changed.** Through 1.40, processors ran twice: before aggregation and again on the metrics
-aggregators emit, and 1.40 warned at startup that the default would flip. 1.41 flips it and drops
-the warning:
+  ```toml
+  [agent]
+    skip_processors_after_aggregators = false
+  ```
+
+Through 1.40, processors ran twice by default.
+They ran once on metrics from inputs, before aggregation.
+They ran again on the metrics that aggregators emit.
+1.40 logged a startup warning that this default would change.
+1.41 changes the default and no longer logs the warning, so nothing warns after the upgrade.
+
+1.41 sets the default this way:
 
 ```go
 if cfg.Agent.SkipProcessorsAfterAggregators == nil {
@@ -80,286 +160,526 @@ if cfg.Agent.SkipProcessorsAfterAggregators == nil {
 }
 ```
 
-The default is `true` unless `skip_processors_before_aggregators = true`, in which case processors
-run only after aggregation. Both set to `true` fails at load:
+The default is `true` unless `skip_processors_before_aggregators = true`.
+With `skip_processors_before_aggregators = true`, the default is `false`.
+Processors then run only after aggregation, as they did in 1.40,
+so the entry doesn't apply.
+The second processor run happens only when the configuration has an aggregator,
+so a configuration with processors and no aggregators isn't affected.
+
+Don't set both options to `true`.
+Telegraf then fails to load with this error:
 `cannot set both skip_processors_before_aggregators and skip_processors_after_aggregators as true`.
 
-**Affected.** Configurations with at least one processor and one aggregator that leave the option
-unset. Nothing warns after the upgrade.
-
-**Action.** To keep the old behavior:
-
-```toml
-[agent]
-  skip_processors_after_aggregators = false
-```
+Source: [influxdata/telegraf#19959](https://github.com/influxdata/telegraf/pull/19959)
 
 ***
 
 ## 4. Startup and service changes
 
-Not TOML edits. These change how Telegraf finds the TOML.
+These changes don't need TOML edits.
+They change how Telegraf finds its configuration files.
 
-### 4.1 Default locations only when no `--config` or `--config-directory` is given (#20314)
+### 4.1 Default locations load only when no `--config` or `--config-directory` flag is given
 
-**Source.** `68b135a75`: `cmd/telegraf/telegraf.go` (`getConfigFiles`), `telegraf_posix.go`,
-`telegraf_windows.go`, `config/config.go` (`GetDefaultConfigPath` removed).
+- **Applies when:** Telegraf starts with a `--config-directory` flag that names a directory
+  without any `.conf` files.
+  The flag can come from the command line, from `TELEGRAF_OPTS`, or from a service definition.
+- **Kind:** `system file`
+- **Default action:** Make every `--config` flag point to a file.
+  Make every `--config-directory` flag point to a directory that holds at least one `.conf` file.
+  Or remove both flags so that Telegraf uses the default locations.
 
-**What changed.** A `--config-directory` without `*.conf` files used to fall back to the default
-locations. Resolution is now one of two modes:
+In 1.40, a `--config-directory` without `*.conf` files fell back to the default locations.
+1.41 removes this fallback.
+Telegraf now finds its configuration in one of two ways:
 
-- **Flags given:** exactly those paths load. An unreadable directory fails startup. No file found
-  fails with `no configuration files found in "<flags>"`.
-- **No flags:** the first existing entry wins: `$TELEGRAF_CONFIG_PATH` (path or URL), then
-  `${HOME}/.telegraf/telegraf.conf` (not on Windows), then `/etc/telegraf/telegraf.conf` plus
-  `/etc/telegraf/telegraf.d/*.conf` (Windows: `%ProgramFiles%\Telegraf\telegraf.conf` plus
-  `%ProgramFiles%\Telegraf\telegraf.d\`). A missing default directory is ignored, an unreadable one
-  logs a warning. Nothing found fails with `no configuration files found in default locations "..."`.
+- **When flags are given:** Telegraf loads exactly the paths in the flags.
+  If a directory can't be read, startup fails.
+  If no configuration file is found, startup fails with
+  `no configuration files found in "<flags>"`.
+- **When no flags are given:** Telegraf checks these locations in order and loads only the first match:
 
-`--watch-config` follows the same resolution.
+  1. `$TELEGRAF_CONFIG_PATH`, if it's a URL or a path that exists.
+  2. `${HOME}/.telegraf/telegraf.conf`, if it exists.
+     `${HOME}` is the home directory of the user that runs Telegraf.
+     Telegraf doesn't check this location on Windows.
+  3. `/etc/telegraf/telegraf.conf` plus `/etc/telegraf/telegraf.d/*.conf`.
+     On Windows, `%ProgramFiles%\Telegraf\telegraf.conf` plus `%ProgramFiles%\Telegraf\telegraf.d\`.
 
-**Action.** Point every `--config` at a file and every `--config-directory` at a directory holding
-at least one `.conf`, or drop both flags.
+  Telegraf loads the packaged files in item 3 only when neither of the first two locations matches.
+  If the default configuration directory is missing, Telegraf ignores it.
+  If the directory can't be read, Telegraf logs a warning.
+  If no file is found, startup fails with
+  `no configuration files found in default locations "..."`.
 
-### 4.2 Service definitions no longer pass the default paths (#20271)
+`--watch-config` finds files the same way.
 
-**Source.** `05d7d7049`: `scripts/telegraf.service`, `scripts/init.sh`,
-`cmd/telegraf/commands/service_windows.go`, `commands/global.go`.
+Source: [influxdata/telegraf#20314](https://github.com/influxdata/telegraf/pull/20314)
+
+### 4.2 Service definitions no longer pass the default paths
+
+- **Applies when:** Telegraf runs from the packaged systemd unit or SysV init script,
+  and one of the following is true:
+
+  - `TELEGRAF_OPTS` contains `-config`, `--config`, `-config-directory`, or `--config-directory`.
+  - `TELEGRAF_CONFIG_PATH` is set in the service environment.
+  - `.telegraf/telegraf.conf` exists in the home directory of the user that runs the service.
+
+  `TELEGRAF_OPTS` and `TELEGRAF_CONFIG_PATH` are usually set in `/etc/default/telegraf`.
+  If you don't know whether the home directory has a configuration file, ask.
+- **Kind:** `system file`
+- **Default action:** Don't edit service files until the user confirms which files should load.
+  Tell the user which files 1.41 loads, using the order in section 4.1:
+
+  - If `TELEGRAF_OPTS` sets configuration flags, only the paths in the flags load.
+    The packaged files no longer load.
+  - Otherwise, a URL or existing path in `TELEGRAF_CONFIG_PATH` loads instead of the packaged files.
+    If there's none, an existing home-directory configuration loads instead.
+
+  If the user wants the packaged files to load with other files, pass all of them explicitly
+  in `TELEGRAF_OPTS`, as shown in the following example.
+- **To keep 1.40 behavior:** Pass every path explicitly in `TELEGRAF_OPTS`.
+  Explicit flags also stop Telegraf from checking `TELEGRAF_CONFIG_PATH` and the home directory,
+  as in 1.40:
+
+  ```sh
+  # /etc/default/telegraf
+  TELEGRAF_OPTS="-config /etc/telegraf/telegraf.conf -config-directory /etc/telegraf/telegraf.d -config-directory /opt/my-telegraf-configs"
+  ```
+
+The packaged systemd unit no longer passes the default paths:
 
 ```diff
 -ExecStart=/usr/bin/telegraf -config /etc/telegraf/telegraf.conf -config-directory /etc/telegraf/telegraf.d $TELEGRAF_OPTS
 +ExecStart=/usr/bin/telegraf $TELEGRAF_OPTS
 ```
 
-`init.sh` drops the same two flags. `telegraf service install` on Windows no longer injects
-`--config "%ProgramFiles%\Telegraf\telegraf.conf"`; a service installed without arguments uses the
-default locations in 4.1, which now include `%ProgramFiles%\Telegraf\telegraf.d`. Existing Windows
-services keep their arguments.
+`init.sh` no longer passes the same two flags.
 
-**Consequences.** With an empty `TELEGRAF_OPTS` the same files load as before and
-`TELEGRAF_CONFIG_PATH` is now honored. With `-config` or `-config-directory` in `TELEGRAF_OPTS`,
-the packaged defaults **no longer load alongside**.
+In 1.40, the unit always passed the packaged paths, so the packaged files always loaded,
+and the paths in `TELEGRAF_OPTS` loaded with them.
+Telegraf never checked `TELEGRAF_CONFIG_PATH` or the home directory.
 
-**Action.** To keep loading the packaged files next to custom ones:
+In 1.41, configuration flags in `TELEGRAF_OPTS` replace the packaged files.
+Without flags, Telegraf uses the lookup order in section 4.1,
+so `TELEGRAF_CONFIG_PATH` or a home-directory configuration can take the place of the packaged files.
+An empty `TELEGRAF_OPTS` doesn't guarantee that the same files load as in 1.40.
 
-```sh
-# /etc/default/telegraf
-TELEGRAF_OPTS="-config /etc/telegraf/telegraf.conf -config-directory /etc/telegraf/telegraf.d -config-directory /opt/my-telegraf-configs"
-```
+On Windows, `telegraf service install` no longer adds `--config "%ProgramFiles%\Telegraf\telegraf.conf"`.
+A service installed without arguments uses the default locations in section 4.1.
+Those locations now include `%ProgramFiles%\Telegraf\telegraf.d`.
+Existing Windows services keep their arguments.
+
+Source: [influxdata/telegraf#20271](https://github.com/influxdata/telegraf/pull/20271)
 
 ***
 
 ## 5. Plugin configuration changes
 
-### 5.1 `inputs.socket_listener`: a `vsock://` address binds the CID written (#19774)
+### 5.1 `inputs.socket_listener`: a `vsock://` address binds the CID in the address
 
-**Source.** `c5224702b`: `plugins/common/socket/stream.go` (`setupVsock`).
+- **Applies when:** a `[[inputs.socket_listener]]` `service_address` starts with `vsock://`.
+- **Kind:** `config edit`
+- **Default action:** Make sure `service_address` uses the machine's own context ID (CID).
+  On a virtual machine guest, that's the CID that the hypervisor assigned.
+  If the deployment details don't include the local CID, ask the user for it.
+  Don't remove the CID: this plugin requires one.
+- **To keep 1.40 behavior:** Use the local CID in `service_address`:
 
-**What changed.** The CID in `vsock://<cid>:<port>` was ignored and the local CID bound. The
-listener now calls `vsock.ListenContextID(cid, port)`; a CID not belonging to the machine fails at
-startup with `listening on CID <cid> failed: ...`. The CID is mandatory and numeric:
-`vsock://:8094` fails with `failed to parse CID`. Removing the CID is **not** an option for this
-plugin (it is for 5.2).
+  ```toml
+  [[inputs.socket_listener]]
+    service_address = "vsock://<local-cid>:8094"
+  ```
 
-**Action.** Use the machine's own CID (on a guest, the CID the hypervisor assigned it):
+In 1.40, the plugin ignored the CID in `vsock://<cid>:<port>` and always bound the local CID.
+In 1.41, the plugin binds the CID in the address.
+If that CID doesn't belong to the machine, startup fails with `listening on CID <cid> failed: ...`.
+If the address already uses the local CID, nothing changes.
 
-```toml
-[[inputs.socket_listener]]
-  service_address = "vsock://<local-cid>:8094"
-```
+The CID is required and must be a number.
+`vsock://:8094` fails with `failed to parse CID`.
+Unlike `outputs.prometheus_client` (see section 5.2), this plugin can't omit the CID.
 
-### 5.2 `outputs.prometheus_client`: a `vsock://` address binds the CID written (#19854)
+Source: [influxdata/telegraf#19774](https://github.com/influxdata/telegraf/pull/19774)
 
-**Source.** `eeeea7138`: `plugins/outputs/prometheus_client/prometheus_client.go`.
+### 5.2 `outputs.prometheus_client`: a `vsock://` address binds the CID in the address
 
-**What changed.** Same fix as 5.1 for the metrics endpoint, except an address without a CID keeps
-binding the local context ID:
+- **Applies when:** a `[[outputs.prometheus_client]]` `listen` address starts with `vsock://`
+  and includes a CID, as in `vsock://3:9273`.
+- **Kind:** `config edit`
+- **Default action:** Remove the CID from the address, as in `listen = "vsock://:9273"`.
+  An address without a CID binds the local CID, which is what 1.40 did for every address.
+  Tell the user about the edit.
+- **To keep 1.40 behavior:**
+
+  ```toml
+  [[outputs.prometheus_client]]
+    listen = "vsock://:9273"
+  ```
+
+This is the same fix as section 5.1, for the metrics endpoint.
+In 1.40, the plugin ignored the CID and bound the local CID.
+In 1.41, an address with a CID binds that CID, and the CID must belong to the machine.
+An address without a CID still binds the local CID:
 
 ```go
 if cidStr == "" { return vsock.Listen(uint32(port), nil) }                 // listen = "vsock://:9273"
 listener, err := vsock.ListenContextID(uint32(cid), uint32(port), nil)      // explicit CID, must be local
 ```
 
-**Action.** Either `listen = "vsock://:9273"` (old behavior) or a CID that belongs to the machine.
+Source: [influxdata/telegraf#19854](https://github.com/influxdata/telegraf/pull/19854)
 
-### 5.3 `inputs.riemann_listener`: messages above `max_message_size` are rejected (#19918)
+### 5.3 `inputs.riemann_listener`: messages larger than `max_message_size` are rejected
 
-**Source.** `d7783e79e`: `plugins/inputs/riemann_listener/riemann_listener.go`.
+- **Applies when:** the configuration has an `[[inputs.riemann_listener]]` plugin.
+- **Kind:** `config edit`
+- **Default action:** Don't change the configuration.
+  Tell the user that the plugin now rejects messages larger than 4 MiB.
+  If their clients send larger messages, they can raise `max_message_size`.
+- **To keep 1.40 behavior:** Set `max_message_size` larger than the largest message that clients send:
 
-**What changed.** The plugin allocated whatever size the client's length header announced. New
-option `max_message_size` (a size, default `4MiB`) is checked first; a larger announcement gets the
-Riemann error response `Message too large`, the debug line
-`Message size <n> exceeds the maximum of <max>`, and the connection is closed.
+  ```toml
+  [[inputs.riemann_listener]]
+    max_message_size = "16MiB"
+  ```
 
-**Action.** Only if clients send larger messages:
+In 1.40, the plugin allocated whatever size the client's length header announced.
+1.41 adds the `max_message_size` option, which takes a size and defaults to `4MiB`.
+The plugin checks the announced size first.
+If the size is too large, the plugin does the following:
 
-```toml
-[[inputs.riemann_listener]]
-  max_message_size = "16MiB"
-```
+- It sends the Riemann error response `Message too large`.
+- It logs the debug message `Message size <n> exceeds the maximum of <max>`.
+- It closes the connection.
 
-### 5.4 `inputs.nftables`: new `nft` arguments; update sudoers (#19503)
+Source: [influxdata/telegraf#19918](https://github.com/influxdata/telegraf/pull/19918)
 
-**Source.** `a6abe79b3`: `plugins/inputs/nftables/nftables.go`, `types.go`.
+### 5.4 `inputs.nftables`: check sudoers for new `nft` arguments
 
-**What changed.** To avoid dumping set contents the plugin now runs
-`nft [--terse] --json list table <table>`, and `nft --version` at start when `include` contains
-`sets` (`--terse` is used when sets are not included, or when nft >= 1.1.7). With `use_sudo = true`
-the command is `sudo nft --terse --json list table filter`. A sudoers rule that matches the old
-argument list exactly no longer matches.
+- **Applies when:** an `[[inputs.nftables]]` plugin sets `use_sudo = true`.
+- **Kind:** `system file`
+- **Default action:** Compare the existing sudoers rule with the commands that the
+  plugin runs for this configuration. If `include` contains `sets`, check the
+  installed `nft` version before suggesting a rule. If a required command isn't
+  permitted, propose a rule for that command only. Leave changes to the operator.
+  For the default `include` and `tables = ["filter"]`, the rule is:
 
-**Action.** Allow `nft` with any arguments, as the plugin README does:
+  ```text
+  telegraf ALL=(root) NOPASSWD: /usr/sbin/nft --terse --json list table filter
+  ```
 
-```text
-telegraf ALL=(root) NOPASSWD: /usr/bin/nft *
-```
+  Use the path of `nft` on the host.
 
-### 5.5 OpenBSD: `use_sudo` runs `doas(1)`; `nsd` and `unbound` run as their service users (#19853)
+In 1.40, the plugin ran `nft --json list table <table>` for each table.
+In 1.41, it uses the commands below.
+`use_sudo` defaults to `false`. When `use_sudo = true`, every command runs through `sudo`.
 
-**Source.** `4d736a5c7`: new `plugins/common/sudo/sudo.go` (`Binary()` returns `doas` on OpenBSD,
-`sudo` elsewhere) used by `fail2ban`, `ipmi_sensor`, `nsd`, `openntpd`, `opensmtpd`, `pf`,
-`processes`, `smart`, `smartctl`, `unbound`, `varnish`. `nsd` prepends `-u _nsd`, `unbound`
-prepends `-u _unbound`. Other platforms are unchanged; the remaining `use_sudo` plugins
-(`iptables`, `ipset`, `nftables`, `lvm`, `intel_rdt`, `turbostat`) are Linux-only.
+- `nft --terse --json list table <table>` for each table, when `include` doesn't contain `sets`.
+  This is the default.
+- When `include` contains `sets`:
+  - `nft --version` at startup.
+  - `nft --terse --json list table <table>` for each table if `nft` is version 1.1.7 or later.
+    For older versions or when the version check fails, it runs `nft --json list table <table>`.
+  - `nft --json list set <family> <table> <set>` only if the terse listing doesn't
+    report the set's element count.
 
-**Action (OpenBSD).** Add a `doas.conf(5)` rule per plugin with `use_sudo = true`, for example:
+A sudoers rule that permits only the 1.40 table command doesn't permit `--terse`,
+`--version`, or `list set`. Keep the existing table rule if the plugin still uses
+that command, and grant only the additional commands it needs.
 
-```text
-permit nopass _telegraf as _unbound cmd /usr/sbin/unbound-control
-permit nopass _telegraf as _nsd cmd /usr/sbin/nsd-control
-permit nopass _telegraf cmd /usr/local/sbin/smartctl
-```
+Source: [influxdata/telegraf#19503](https://github.com/influxdata/telegraf/pull/19503)
 
-### 5.6 `outputs.sql`: `batch_transactions` defaults to `true` (#19949)
+### 5.5 OpenBSD: `use_sudo` runs `doas`, and `nsd` and `unbound` run as their service users
 
-**Source.** `de2980854`: `plugins/outputs/sql/sql.go` (`BatchTx: true`).
+- **Applies when:** the host runs OpenBSD, and one of the following plugins sets `use_sudo = true`:
+  `inputs.fail2ban`, `inputs.ipmi_sensor`, `inputs.nsd`, `inputs.openntpd`, `inputs.opensmtpd`,
+  `inputs.pf`, `inputs.processes`, `inputs.smart`, `inputs.smartctl`, `inputs.unbound`, or
+  `inputs.varnish`.
+  On other operating systems, this entry doesn't apply.
+  If one of these plugins sets `use_sudo = true` and you don't know the operating system, ask.
+- **Kind:** `system file`
+- **Default action:** Propose one `doas.conf` rule for each plugin that sets `use_sudo = true`.
+  For example:
 
-**What changed.** Metrics with the same table and columns are written in one transaction with a
-prepared statement; a failed prepare or execute rolls back and returns `prepare failed: ...` or
-`execution failed: ...`.
+  ```text
+  permit nopass _telegraf as _unbound cmd /usr/sbin/unbound-control
+  permit nopass _telegraf as _nsd cmd /usr/sbin/nsd-control
+  permit nopass _telegraf cmd /usr/local/sbin/smartctl
+  ```
 
-**Action.** If the database or driver lacks transactions or prepared statements:
+On OpenBSD, `use_sudo = true` now runs commands with `doas(1)` instead of `sudo`.
+The `nsd` plugin now passes `-u _nsd`, and the `unbound` plugin passes `-u _unbound`,
+so their commands run as those service users.
+The rules for those two plugins must allow running as the service user.
 
-```toml
-[[outputs.sql]]
-  batch_transactions = false
-```
+Other operating systems are unchanged.
+The other plugins with a `use_sudo` option (`inputs.iptables`, `inputs.ipset`, `inputs.nftables`,
+`inputs.lvm`, `inputs.intel_rdt`, and `inputs.turbostat`) run only on Linux.
 
-### 5.7 `outputs.groundwork`: `default_service_state` applies whenever no status can be computed (#19868)
+Source: [influxdata/telegraf#19853](https://github.com/influxdata/telegraf/pull/19853)
 
-**Source.** `899a57880`: `plugins/outputs/groundwork/groundwork.go`.
+### 5.6 `outputs.sql`: `batch_transactions` defaults to `true`
 
-**What changed.** A service with no `status` tag or field and no thresholds on any metric keeps
-`default_service_state` (default `SERVICE_OK`). Before, text-only metrics became
-`SERVICE_UNKNOWN` and numeric metrics without thresholds were always `SERVICE_OK`.
+- **Applies when:** an `[[outputs.sql]]` plugin doesn't set `batch_transactions`.
+- **Kind:** `config edit`
+- **Default action:** Keep the new default, and tell the user about the change.
+  Set `batch_transactions = false` only if the database or driver doesn't support
+  transactions or prepared statements.
+- **To keep 1.40 behavior:**
 
-**Action.** To restore `SERVICE_UNKNOWN` for text-only services (this now also applies to numeric
-metrics without thresholds; give those a status or thresholds to keep `SERVICE_OK`):
+  ```toml
+  [[outputs.sql]]
+    batch_transactions = false
+  ```
 
-```toml
-[[outputs.groundwork]]
-  default_service_state = "SERVICE_UNKNOWN"
-```
+The plugin now writes metrics that share a table and columns in one transaction,
+using a prepared statement.
+If the prepare or execute step fails, the plugin rolls back the transaction.
+It then returns `prepare failed: ...` or `execution failed: ...`.
 
-### 5.8 `outputs.stackdriver`: `metric_histogram` matches are sent as distributions (#20127)
+Source: [influxdata/telegraf#19949](https://github.com/influxdata/telegraf/pull/19949)
 
-**Source.** `77248dbe5`: `plugins/outputs/stackdriver/stackdriver.go` (`sendBatch`).
+### 5.7 `outputs.groundwork`: `default_service_state` applies whenever no status can be computed
 
-**What changed.** The histogram branch tested the metric's own type, so a metric matched by
-`metric_histogram` but not typed histogram went out as per-field cumulative series
-(`<name>_sum/histogram`, `<name>_count/histogram`). It now tests the type after the filters apply,
-so a match goes out as one `<name>/histogram` distribution. A match without `sum` and `count`
-fields is dropped with an error.
+- **Applies when:** the configuration has an `[[outputs.groundwork]]` plugin.
+- **Kind:** `config edit`
+- **Default action:** Don't change the configuration.
+  Explain which service states change, as described after this list.
+  Ask whether the user wants the 1.40 states.
+- **To keep 1.40 behavior:** No single setting restores it.
+  The following setting restores `SERVICE_UNKNOWN` for text-only services:
 
-**Action.** Move dashboards and alerts to the distribution, or narrow `metric_histogram` so it no
-longer matches metrics lacking `sum` and `count`.
+  ```toml
+  [[outputs.groundwork]]
+    default_service_state = "SERVICE_UNKNOWN"
+  ```
 
-### 5.9 `processors.starlark`, `aggregators.starlark`: new state file format (#19856)
+  This setting also makes numeric metrics without thresholds `SERVICE_UNKNOWN`.
+  To keep those services at `SERVICE_OK`, give them a status or thresholds.
 
-**Source.** `e69ca5408`: `plugins/common/starlark/state.go` and siblings.
+In 1.41, a service gets `default_service_state` in this case:
+it has no `status` tag or field, and none of its metrics has thresholds.
+`default_service_state` defaults to `SERVICE_OK`.
+In 1.40, text-only metrics became `SERVICE_UNKNOWN`,
+and numeric metrics without thresholds were always `SERVICE_OK`.
 
-**What changed.** The persisted `state` is one JSON document of self-describing values
-(`"<type-prefix>:<value>"` strings; containers as lists led by the type prefix, for example
-`["L","i:42",["T","s:foo","n:"]]`), supporting `None`, `bool`, `int`, `float`, `string`,
-`bytes`, `time`, `duration`, `list`, `tuple`, `set`, `dict` and metrics, nested at most 64 levels.
-1.41 reads state written by earlier releases; earlier releases cannot read the new format.
+Source: [influxdata/telegraf#19868](https://github.com/influxdata/telegraf/pull/19868)
 
-**Affected.** `[agent] statefile` set and a starlark plugin that uses `state`.
+### 5.8 `outputs.stackdriver`: `metric_histogram` matches are sent as distributions
 
-**Action.** Back up the state file before upgrading; a downgrade needs it.
+- **Applies when:** an `[[outputs.stackdriver]]` plugin sets `metric_histogram`.
+- **Kind:** `metric shape`
+- **Default action:** Don't change the configuration.
+  Tell the user that matched metrics now arrive as one distribution.
+  They need to move dashboards and alerts to that distribution.
+  If some matched metrics lack `sum` and `count` fields, suggest narrowing `metric_histogram`
+  so it no longer matches them.
+
+In 1.40, the plugin checked the metric's own type to decide whether to send a histogram.
+A metric that matched `metric_histogram` but wasn't typed as a histogram
+went out as separate cumulative series, such as `<name>_sum/histogram` and `<name>_count/histogram`.
+In 1.41, the plugin checks the type after its filters apply,
+so a matched metric goes out as one `<name>/histogram` distribution.
+A matched metric without `sum` and `count` fields is dropped, and the plugin logs an error.
+
+Source: [influxdata/telegraf#20127](https://github.com/influxdata/telegraf/pull/20127)
+
+### 5.9 `processors.starlark` and `aggregators.starlark`: new state file format
+
+- **Applies when:** `[agent]` sets `statefile`,
+  and a `[[processors.starlark]]` or `[[aggregators.starlark]]` script uses `state`.
+- **Kind:** `operational`
+- **Default action:** Tell the user to back up the state file before upgrading.
+  They need the backup to downgrade.
+
+1.41 can read state written by earlier releases.
+Earlier releases can't read the 1.41 format.
+
+The persisted `state` is now one JSON document of self-describing values.
+Each value is a `"<type-prefix>:<value>"` string.
+Containers are lists that start with the type prefix, for example `["L","i:42",["T","s:foo","n:"]]`.
+The format supports `None`, `bool`, `int`, `float`, `string`, `bytes`, `time`, `duration`,
+`list`, `tuple`, `set`, `dict`, and metrics, nested up to 64 levels.
+
+Source: [influxdata/telegraf#19856](https://github.com/influxdata/telegraf/pull/19856)
 
 ***
 
-## 6. Metric-shape changes (queries, dashboards, alerts; no configuration edit)
+## 6. Metric-shape changes
 
-### 6.1 `inputs.nvidia_smi`: `uuid` tag on `nvidia_smi_process` (#19923)
+These changes affect queries, dashboards, alerts, and jobs that read Telegraf's output.
+None of them needs a configuration edit.
 
-`ed69ecbcb`, `schema_v12/parser.go`, `schema_v13/parser.go`. Each process metric carries the GPU
-`uuid`, so same-named processes on different GPUs no longer collapse into one series. Cardinality
-grows by at most the GPU count. `tagexclude = ["uuid"]` restores the old shape and its overwrites.
+### 6.1 `inputs.nvidia_smi`: `uuid` tag on `nvidia_smi_process`
 
-### 6.2 `inputs.mongodb`: tags no longer leak between stats measurements (#20144)
+- **Applies when:** the configuration has an `[[inputs.nvidia_smi]]` plugin.
+- **Kind:** `metric shape`
+- **Default action:** Don't change the configuration.
+  Tell the user that `nvidia_smi_process` metrics now have a `uuid` tag.
+- **To keep 1.40 behavior:** Add `tagexclude = ["uuid"]` to the plugin.
+  This also brings back the 1.40 overwrites described after this list.
 
-`337db3f9f`, `mongodb_data.go`. `mongodb_shard_stats` loses `collection` and `db_name`;
-`mongodb_top_stats` loses `db_name` and its `hostname` becomes the server address instead of a
-shard host. No fallback.
+Each process metric now carries the `uuid` of its GPU.
+As a result, processes with the same name on different GPUs no longer collapse into one series.
+The number of series grows by at most the number of GPUs.
 
-### 6.3 `inputs.kube_inventory`: endpoint tags no longer leak between endpoints (#20267)
+Source: [influxdata/telegraf#19923](https://github.com/influxdata/telegraf/pull/19923)
 
-`fbe78a935`, `endpoint.go`. `kubernetes_endpoint` series lose `hostname`, `node_name`,
-`<targetRef kind>` tags and `port` values that belonged to a previous endpoint or port. No fallback.
+### 6.2 `inputs.mongodb`: tags no longer leak between stats measurements
 
-### 6.4 `inputs.cisco_telemetry_mdt`: every NX-OS EVENT-LIST entry is emitted (#19952)
+- **Applies when:** the configuration has an `[[inputs.mongodb]]` plugin.
+- **Kind:** `metric shape`
+- **Default action:** Don't change the configuration.
+  List the tag changes described after this list.
+- **To keep 1.40 behavior:** No setting restores the old tags.
 
-`221637e4d`, `parser.go`. Each event becomes a metric with a 0-based `row_number` tag; with
-`include_delete_field = true` the `delete` flag is its own field per row. Expect a higher metric
-rate from EVENT-LIST payloads.
+In 1.40, tags from one stats measurement leaked into others. In 1.41:
 
-### 6.5 `outputs.parquet`: unique file names (#19558)
+- `mongodb_shard_stats` no longer has the `collection` and `db_name` tags.
+- `mongodb_top_stats` no longer has the `db_name` tag.
+- The `hostname` tag on `mongodb_top_stats` is now the server address instead of a shard host.
 
-`c59635336`, `parquet.go`. Files are `<measurement>-<YYYYMMDDhhmmss>-<uuid-v6>.parquet`, created
-with `O_EXCL`, never renamed or reused; rotation opens a new file. Update globs that matched
-`<measurement>-<YYYY-MM-DD>-<unix-seconds>.parquet`.
+Source: [influxdata/telegraf#20144](https://github.com/influxdata/telegraf/pull/20144)
 
-### 6.6 `inputs.amd_rocm_smi`: full `card_series`, `card_model`, `card_vendor` strings (#20310)
+### 6.3 `inputs.kube_inventory`: endpoint tags no longer leak between endpoints
 
-`bfee65c37`, `amd_rocm_smi.go`. The whole trimmed value is kept, so
-`Advanced Micro Devices, Inc. [AMD/ATI]` replaces `Advanced`. Update filters on these fields.
+- **Applies when:** the configuration has an `[[inputs.kube_inventory]]` plugin.
+- **Kind:** `metric shape`
+- **Default action:** Don't change the configuration.
+  List the tag changes described after this list.
+- **To keep 1.40 behavior:** No setting restores the old tags.
 
-### 6.7 `inputs.vsphere`: VMs that are not powered on are discovered (#19291)
+In 1.40, a `kubernetes_endpoint` series could carry tags from a previous endpoint or port.
+In 1.41, it no longer carries `hostname`, `node_name`, `<targetRef kind>`, or `port` values
+that belonged to a previous endpoint or port.
 
-`8c3c7e84b`, `endpoint.go`. Powered-off VMs and templates appear in `vsphere_vm` with their
-`vm_property_include` properties, once per object and collection, even without performance data.
+Source: [influxdata/telegraf#20267](https://github.com/influxdata/telegraf/pull/20267)
+
+### 6.4 `inputs.cisco_telemetry_mdt`: every NX-OS EVENT-LIST entry is emitted
+
+- **Applies when:** the configuration has an `[[inputs.cisco_telemetry_mdt]]` plugin.
+- **Kind:** `metric shape`
+- **Default action:** Don't change the configuration.
+  Tell the user that NX-OS EVENT-LIST payloads now produce one metric per event.
+  This raises the metric rate.
+
+Each event now becomes a metric with a `row_number` tag, counted from 0.
+With `include_delete_field = true`, each row has its own `delete` field.
+
+Source: [influxdata/telegraf#19952](https://github.com/influxdata/telegraf/pull/19952)
+
+### 6.5 `outputs.parquet`: unique file names
+
+- **Applies when:** the configuration has an `[[outputs.parquet]]` plugin.
+- **Kind:** `metric shape`
+- **Default action:** Don't change the configuration.
+  Tell the user to make ingest jobs read only finalized `*.parquet` files,
+  and to update any glob that depends on the old date format.
+
+File names now have the form `<measurement>-<YYYYMMDDhhmmss>-<uuid-v6>.parquet`.
+In 1.40, file names had the form `<measurement>-<YYYY-MM-DD>-<unix-seconds>.parquet`.
+The UUID keeps names from colliding, which caused overwrites with the old timestamp format.
+Each rotation opens a new file.
+
+Telegraf writes each file under a hidden name, `.<name>.parquet.inprogress`.
+After it writes the Parquet footer and closes the file, it renames the file to `<name>.parquet`.
+A job that matches `*.parquet` sees only complete files.
+If Telegraf crashes or can't write the footer, the `.inprogress` file stays behind,
+and Parquet readers can't open it.
+If another file already has the final name, Telegraf keeps that file and uses a new name.
+
+Sources: [influxdata/telegraf#19558](https://github.com/influxdata/telegraf/pull/19558),
+[influxdata/telegraf#20152](https://github.com/influxdata/telegraf/pull/20152)
+
+### 6.6 `inputs.amd_rocm_smi`: full `card_series`, `card_model`, and `card_vendor` strings
+
+- **Applies when:** the configuration has an `[[inputs.amd_rocm_smi]]` plugin.
+- **Kind:** `metric shape`
+- **Default action:** Don't change the configuration.
+  Tell the user to update filters that match these fields.
+
+The plugin now keeps the whole value, with surrounding whitespace trimmed.
+For example, `card_vendor` is now `Advanced Micro Devices, Inc. [AMD/ATI]`.
+In 1.40, it was `Advanced`.
+
+Source: [influxdata/telegraf#20310](https://github.com/influxdata/telegraf/pull/20310)
+
+### 6.7 `inputs.vsphere`: powered-off VMs and templates appear in `vsphere_vm`
+
+- **Applies when:** the configuration has an `[[inputs.vsphere]]` plugin.
+- **Kind:** `metric shape`
+- **Default action:** Don't change the configuration.
+  Ask the operator to check queries, dashboards, and alerts that count VMs or
+  assume every `vsphere_vm` record has performance data.
+
+Powered-off VMs and templates now appear in `vsphere_vm` with the properties you
+select in `vm_property_include`. Telegraf reports these properties once per object
+per collection, even without performance data.
+
+Source: [influxdata/telegraf#19291](https://github.com/influxdata/telegraf/pull/19291)
 
 ***
 
 ## 7. Deprecations active in 1.41
 
-### 7.1 New: `tls_allowed_dns_names` gives way to `tls_allowed_clients` (#20260)
+### 7.1 `tls_allowed_dns_names` is replaced by `tls_allowed_clients`
 
-**Source.** `7c08f6fe3`: `plugins/common/tls/server.go`, `certificate.go`, `server.conf`. Applies
-to every plugin with the TLS server options (`inputs.influxdb_listener`,
-`inputs.http_listener_v2`, `inputs.socket_listener`, `outputs.prometheus_client`, and others).
+- **Applies when:** any plugin sets `tls_allowed_dns_names`.
+  The option belongs to every plugin with TLS server options, including
+  `inputs.influxdb_listener`, `inputs.http_listener_v2`, `inputs.socket_listener`,
+  and `outputs.prometheus_client`.
+- **Kind:** `deprecation`
+- **Default action:** Keep `tls_allowed_dns_names`. It keeps working until 1.50.
+  Tell the user about the deprecation, and replace the option only after the user confirms
+  all of the following:
+
+  - They no longer need to roll back to 1.40.
+    Telegraf 1.40 doesn't have `tls_allowed_clients` and fails to load a configuration that sets it.
+  - The plugin sets `tls_allowed_cacerts`.
+    Without it, `tls_allowed_clients` fails with
+    `specified 'tls_allowed_clients' without allowed CA for clients`.
+    The old option didn't require it.
+  - The new entries accept the same clients.
+    The old option matched names literally, but `tls_allowed_clients` treats them as glob patterns.
+    A name that contains a glob character, such as `*`, `?`, or `[`, matches differently.
+
+  To replace the option, add the `dns:` prefix to each entry:
+
+  ```toml
+  tls_allowed_dns_names = ["telegraf-client.example.internal"]     # before
+  tls_allowed_clients   = ["dns:telegraf-client.example.internal"] # after
+  ```
+
+1.41 logs this warning once for each plugin that uses the old option:
+`DeprecationWarning: Option "tls_allowed_dns_names" ... will be removed in 1.50.0`.
+`config migrate` doesn't rewrite the option.
+
+The option is declared this way in 1.41:
 
 ```go
 TLSAllowedDNSNames []string `toml:"tls_allowed_dns_names" deprecated:"1.41.0;1.50.0;use 'tls_allowed_clients' with 'dns' prefix instead"`
 TLSAllowedClients  []string `toml:"tls_allowed_clients"`
 ```
 
-`tls_allowed_clients` takes `<kind>:<expression>` entries with kinds `cn`, `org`, `unit`,
-`issuer`, `sn`, `dns`, `email`, `ip`, `uri`. Expressions are glob patterns (the `namepass`
-syntax) except `ip`, which takes addresses or CIDR ranges. A client is accepted when any entry
-matches. 1.41 logs `DeprecationWarning: Option "tls_allowed_dns_names" ... will be removed in
-1.50.0` per plugin instance. `config migrate` does not rewrite it.
+`tls_allowed_clients` takes entries of the form `<kind>:<expression>`.
+The kinds are `cn`, `org`, `unit`, `issuer`, `sn`, `dns`, `email`, `ip`, and `uri`.
+Expressions are glob patterns, with the same syntax as `namepass`.
+The exception is `ip`, which takes addresses or CIDR ranges.
+Telegraf accepts a client when any entry matches.
 
-```toml
-tls_allowed_dns_names = ["telegraf-client.example.internal"]     # before
-tls_allowed_clients   = ["dns:telegraf-client.example.internal"] # after
-```
+Source: [influxdata/telegraf#20260](https://github.com/influxdata/telegraf/pull/20260)
 
-### 7.2 Options that already warned in 1.40 and still warn in 1.41
+### 7.2 Options that already logged warnings in 1.40
 
-They load, log a deprecation line, and are not rewritten by `config migrate`.
+- **Applies when:** the configuration sets an option in the following table.
+- **Kind:** `deprecation`
+- **Default action:** Report each option and its removal version.
+  These options aren't part of the 1.41 changes.
+  Don't replace them during this upgrade unless the user asks.
+
+These options load and log a deprecation warning.
+`config migrate` doesn't rewrite them, except for `fieldpass` and `fielddrop`.
 
 | Plugin                                 | Option                               | Deprecated | Removal                       | Replacement                                             |
 | :------------------------------------- | :----------------------------------- | :--------- | :---------------------------- | :------------------------------------------------------ |
@@ -371,7 +691,7 @@ They load, log a deprecation line, and are not rewritten by `config migrate`.
 | `outputs.kafka`                        | `metric_name_header`                 | 1.39.0     | 1.45.0                        | `headers`                                               |
 | any plugin filter                      | `fieldpass`, `fielddrop`             | 1.29.0     | marked 1.40.0, still accepted | `fieldinclude`, `fieldexclude` (migrate rewrites these) |
 
-### 7.3 Listing deprecated plugins in a build
+### 7.3 List deprecated plugins in a build
 
 ```bash
 telegraf plugins inputs --deprecated
@@ -382,27 +702,41 @@ telegraf plugins outputs --deprecated
 
 ## 8. What `config migrate` rewrites (configurations older than 1.40)
 
-Implementation and before/after test cases: `migrations/<name>/` in the Telegraf repository. On
-1.40 and 1.41 the old names fail to load with
-`configuration specified the fields [...] but they were not used` (options) or
-`DeprecationError: Plugin "..." deprecated since version ... and removed` (plugins).
+Use this section when `telegraf config check` reports a removed plugin or option.
+These removals happened before 1.41, so they affect only configurations written for releases older than 1.40.
+On 1.40 and 1.41, the old names fail to load with one of these errors:
 
-**Plugins replaced** (removed in 1.30 unless noted): `inputs.cassandra` and `inputs.jolokia` ->
-`inputs.jolokia2_agent`; `inputs.httpjson` -> `inputs.http` with the `json` parser; `inputs.io` ->
-`inputs.diskio`; `inputs.kafka_consumer_legacy` -> `inputs.kafka_consumer`; `inputs.tcp_listener`,
-`inputs.udp_listener` -> `inputs.socket_listener`; `outputs.riemann_legacy` -> `outputs.riemann`;
-`inputs.cisco_telemetry_gnmi` -> `inputs.gnmi` (1.35); `inputs.http_listener` ->
-`inputs.influxdb_listener` (1.35); `inputs.KNXListener` -> `inputs.knx_listener` (1.35);
-`inputs.logparser` -> `inputs.tail` with the `grok` parser (1.35); `inputs.sflow` ->
-`inputs.netflow`, `protocol = "sflow v5"` (1.40); `outputs.amqp` (old `url`, `database`,
-`retention_policy`, `precision` rewritten). **Dropped with a notice, no replacement:**
-`inputs.snmp_legacy` (1.30), `inputs.aerospike` (1.40), `outputs.amon` (1.40).
+- For options: `configuration specified the fields [...] but they were not used`
+- For plugins: `DeprecationError: Plugin "..." deprecated since version ... and removed`
 
-**General rewrites:** `ssl_ca`/`ssl_cert`/`ssl_key` -> `tls_ca`/`tls_cert`/`tls_key` in any
-plugin (removed 1.35); `fieldpass`/`fielddrop` -> `fieldinclude`/`fieldexclude`;
-`[agent] logtarget` -> `logformat`/`logfile`.
+`telegraf config migrate` rewrites the old names as listed below.
+The implementation and before-and-after test cases are in `migrations/<name>/` in the Telegraf repository.
 
-**Options rewritten per plugin** (removed in 1.35 unless noted):
+**Plugins replaced.** These plugins were removed in 1.30 unless another version is noted:
+
+- `inputs.cassandra` and `inputs.jolokia` -> `inputs.jolokia2_agent`
+- `inputs.httpjson` -> `inputs.http` with the `json` parser
+- `inputs.io` -> `inputs.diskio`
+- `inputs.kafka_consumer_legacy` -> `inputs.kafka_consumer`
+- `inputs.tcp_listener` and `inputs.udp_listener` -> `inputs.socket_listener`
+- `outputs.riemann_legacy` -> `outputs.riemann`
+- `inputs.cisco_telemetry_gnmi` -> `inputs.gnmi` (1.35)
+- `inputs.http_listener` -> `inputs.influxdb_listener` (1.35)
+- `inputs.KNXListener` -> `inputs.knx_listener` (1.35)
+- `inputs.logparser` -> `inputs.tail` with the `grok` parser (1.35)
+- `inputs.sflow` -> `inputs.netflow` with `protocol = "sflow v5"` (1.40)
+- `outputs.amqp`: the old `url`, `database`, `retention_policy`, and `precision` options are rewritten.
+
+**Plugins dropped with a notice and no replacement:** `inputs.snmp_legacy` (1.30),
+`inputs.aerospike` (1.40), and `outputs.amon` (1.40).
+
+**General rewrites:**
+
+- `ssl_ca`, `ssl_cert`, and `ssl_key` -> `tls_ca`, `tls_cert`, and `tls_key` in any plugin (removed in 1.35)
+- `fieldpass` and `fielddrop` -> `fieldinclude` and `fieldexclude`
+- `[agent] logtarget` -> `logformat` and `logfile`
+
+**Options rewritten per plugin.** These options were removed in 1.35 unless another version is noted:
 
 | Plugin                                         | Old -> new                                                                                                    |
 | :--------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
@@ -448,25 +782,31 @@ plugin (removed 1.35); `fieldpass`/`fielddrop` -> `fieldinclude`/`fieldexclude`;
 
 ## 9. Checklist, configuration first
 
-1. `telegraf config check` with the current binary and with 1.41; fix what it reports (section 8).
-   `telegraf config migrate` if the configuration predates 1.40; review the comment-free
-   `.migrated` file before adopting it.
-2. `[agent]`: processors and aggregators both present? Decide `skip_processors_after_aggregators` (3.1).
-3. Flags and services: `--config` / `--config-directory` paths hold files (4.1); `TELEGRAF_OPTS`,
-   `TELEGRAF_CONFIG_PATH`, `/etc/default/telegraf`, Windows service arguments (4.2).
-4. Listeners: vsock CIDs (5.1, 5.2); `inputs.riemann_listener` `max_message_size` (5.3);
-   `tls_allowed_dns_names` -> `tls_allowed_clients` (7.1).
-5. Privileged commands: `inputs.nftables` sudoers (5.4); OpenBSD `doas.conf` (5.5).
-6. Outputs: `outputs.sql` (5.6), `outputs.groundwork` (5.7), `outputs.stackdriver` (5.8).
-7. Back up starlark state files if `[agent] statefile` is set (5.9).
-8. Queries, dashboards, alerts, ingest jobs: section 6.
+1. Run `telegraf config check` with the current binary and with 1.41, and fix what it reports (section 8).
+   If the configuration predates 1.40, run `telegraf config migrate`.
+   Review the `.migrated` file before you adopt it, because it has no comments.
+2. If `[agent]` has both processors and aggregators, decide on `skip_processors_after_aggregators` (section 3.1).
+3. Check how Telegraf starts:
+   - Every `--config` and `--config-directory` path holds configuration files (section 4.1).
+   - Check `TELEGRAF_OPTS`, `TELEGRAF_CONFIG_PATH`, `/etc/default/telegraf`,
+     and Windows service arguments (section 4.2).
+4. Check listeners:
+   - vsock CIDs (sections 5.1 and 5.2)
+   - `inputs.riemann_listener` `max_message_size` (section 5.3)
+   - `tls_allowed_dns_names`, which is replaced by `tls_allowed_clients` (section 7.1)
+5. Check privileged commands: `inputs.nftables` sudoers rules (section 5.4) and OpenBSD `doas.conf` rules (section 5.5).
+6. Check outputs: `outputs.sql` (section 5.6), `outputs.groundwork` (section 5.7), and `outputs.stackdriver` (section 5.8).
+7. If `[agent] statefile` is set, back up the Starlark state file (section 5.9).
+8. Update queries, dashboards, alerts, and ingest jobs for the changes in section 6.
+   For `inputs.vsphere`, check VM counts and assumptions about performance data (section 6.7).
 
 ***
 
 ## 10. Sources
 
-Telegraf repository: <https://github.com/influxdata/telegraf>. Paths are relative to the
-repository root; commits are on the 1.41 release line.
+The Telegraf repository is <https://github.com/influxdata/telegraf>.
+Paths are relative to the repository root.
+The commits are on the 1.41 release line.
 
 | PR                                                          | Commit      | Files                                                                                                  |
 | :---------------------------------------------------------- | :---------- | :----------------------------------------------------------------------------------------------------- |
