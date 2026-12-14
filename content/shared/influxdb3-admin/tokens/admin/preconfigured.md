@@ -98,9 +98,9 @@ variable to provide the preconfigured offline admin token file:
 ```bash { placeholders="CLUSTER_ID|NODE_ID|path/to/admin-token.json" }
 # Include your other server options, such as object store settings.
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
-  {{< /show-in >}}--node-id NODE_ID \
-  --admin-token-file path/to/admin-token.json
+  --node-id NODE_ID \
+  --admin-token-file path/to/admin-token.json{{< show-in "enterprise" >}} \
+  --cluster-id CLUSTER_ID{{< /show-in >}}
 ```
 
 Replace the following in the examples on this page:
@@ -118,7 +118,7 @@ Replace the following in the examples on this page:
 INFLUXDB3_ADMIN_TOKEN_FILE=path/to/admin-token.json
 
 # Include your other server options, such as object store settings.
-influxdb3 serve {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID {{< /show-in >}}--node-id NODE_ID
+influxdb3 serve --node-id NODE_ID{{< show-in "enterprise" >}} --cluster-id CLUSTER_ID{{< /show-in >}}
 ```
 
 {{% /code-tab-content %}}

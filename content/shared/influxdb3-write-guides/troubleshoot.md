@@ -99,10 +99,10 @@ For write-heavy workloads, insufficient memory allocation can cause performance 
 ```bash { placeholders="CLUSTER_ID|NODE_ID|PERCENTAGE" }
 # Include your other server options, such as object store settings.
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
-  {{< /show-in >}}--node-id NODE_ID \
+  --node-id NODE_ID \
   --exec-mem-pool-size PERCENTAGE \
-  --gen1-duration 15m
+  --gen1-duration 15m{{< show-in "enterprise" >}} \
+  --cluster-id CLUSTER_ID{{< /show-in >}}
 ```
 
 Replace the following in the examples on this page:

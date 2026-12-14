@@ -83,12 +83,12 @@ container name.
 
 ```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|AZURE_STORAGE_ACCOUNT|AZURE_STORAGE_ACCESS_KEY" }
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id INFLUXDB_CLUSTER_ID \
-  {{< /show-in >}}--node-id INFLUXDB_NODE_ID \
+  --node-id INFLUXDB_NODE_ID \
   --object-store azure \
   --bucket influxdb3 \
   --azure-storage-account AZURE_STORAGE_ACCOUNT \
-  --azure-storage-access-key AZURE_STORAGE_ACCESS_KEY
+  --azure-storage-access-key AZURE_STORAGE_ACCESS_KEY{{< show-in "enterprise" >}} \
+  --cluster-id INFLUXDB_CLUSTER_ID{{< /show-in >}}
 ```
 
 <!---------------------------- END COMMAND OPTIONS ---------------------------->

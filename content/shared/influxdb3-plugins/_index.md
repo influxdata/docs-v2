@@ -73,10 +73,10 @@ To activate the Processing Engine when running from a binary or source build, st
 
 ```bash {placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
-  {{< /show-in >}}--node-id NODE_ID \
+  --node-id NODE_ID \
   --object-store OBJECT_STORE_TYPE \
-  --plugin-dir PLUGIN_DIR
+  --plugin-dir PLUGIN_DIR{{< show-in "enterprise" >}} \
+  --cluster-id CLUSTER_ID{{< /show-in >}}
 ```
 
 In the example above, replace the following:
@@ -1182,12 +1182,12 @@ Start the server with `--package-manager disabled`:
 
 ```bash { placeholders="CLUSTER_ID|NODE_ID" }
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
-  {{< /show-in >}}--node-id NODE_ID \
+  --node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
-  --package-manager disabled
+  --package-manager disabled{{< show-in "enterprise" >}} \
+  --cluster-id CLUSTER_ID{{< /show-in >}}
 ```
 
 When package installation is disabled:
@@ -1206,12 +1206,12 @@ influxdb3 install package pandas requests numpy
 
 # Then start with disabled package manager
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
-  {{< /show-in >}}--node-id NODE_ID \
+  --node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
-  --package-manager disabled
+  --package-manager disabled{{< show-in "enterprise" >}} \
+  --cluster-id CLUSTER_ID{{< /show-in >}}
 ```
 
 **Use cases for disabled package management:**
