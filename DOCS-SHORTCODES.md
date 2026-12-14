@@ -908,6 +908,15 @@ Every command must run after the reader replaces the placeholders:
 - Don't put a `# ...` line inside a multi-line command.
   A comment after a `\` ends the command.
   To tell the reader to add options, write a comment above the command.
+- Put a product-conditional flag at the end of the command.
+  `show-in` and `hide-in` add a line break after their content,
+  so one in the middle of a command splits it:
+
+  ```text
+  influxdb3 serve \
+    --node-id NODE_ID{{</* show-in "enterprise" */>}} \
+    --cluster-id CLUSTER_ID{{</* /show-in */>}}
+  ```
 
 #### Writing Placeholder Descriptions
 

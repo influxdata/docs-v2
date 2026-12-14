@@ -82,11 +82,11 @@ variables with the `influxdb3 serve` command:
 
 ```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|/path/to/service-account\.json" }
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id INFLUXDB_CLUSTER_ID \
-  {{< /show-in >}}--node-id INFLUXDB_NODE_ID \
+  --node-id INFLUXDB_NODE_ID \
   --object-store google \
   --bucket influxdb3 \
-  --google-service-account /path/to/service-account.json
+  --google-service-account /path/to/service-account.json{{< show-in "enterprise" >}} \
+  --cluster-id INFLUXDB_CLUSTER_ID{{< /show-in >}}
 ```
 
 <!---------------------------- END COMMAND OPTIONS ---------------------------->

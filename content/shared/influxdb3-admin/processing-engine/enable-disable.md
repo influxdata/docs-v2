@@ -34,10 +34,10 @@ The option tells {{% product-name %}} where to load your plugin files.
 
 ```bash {placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
-  {{< /show-in >}}--node-id NODE_ID \
+  --node-id NODE_ID \
   --object-store OBJECT_STORE_TYPE \
-  --plugin-dir PLUGIN_DIR
+  --plugin-dir PLUGIN_DIR{{< show-in "enterprise" >}} \
+  --cluster-id CLUSTER_ID{{< /show-in >}}
 ```
 
 Replace the following:

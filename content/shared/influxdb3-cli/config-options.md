@@ -2661,21 +2661,21 @@ The URL construction automatically handles trailing slashes—both formats work 
 ```bash { placeholders="CLUSTER_ID|NODE_ID" }
 # Use a custom organization repository
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
-  {{< /show-in >}}--node-id NODE_ID \
+  --node-id NODE_ID \
   --plugin-dir ~/.plugins \
-  --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
+  --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"{{< show-in "enterprise" >}} \
+  --cluster-id CLUSTER_ID{{< /show-in >}}
 
 # Use an internal mirror
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
-  {{< /show-in >}}--node-id NODE_ID \
+  --node-id NODE_ID \
   --plugin-dir ~/.plugins \
-  --plugin-repo "https://internal.company.com/influxdb-plugins/"
+  --plugin-repo "https://internal.company.com/influxdb-plugins/"{{< show-in "enterprise" >}} \
+  --cluster-id CLUSTER_ID{{< /show-in >}}
 
 # Set via environment variable
 export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
-influxdb3 serve {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID {{< /show-in >}}--node-id NODE_ID --plugin-dir ~/.plugins
+influxdb3 serve --node-id NODE_ID --plugin-dir ~/.plugins{{< show-in "enterprise" >}} --cluster-id CLUSTER_ID{{< /show-in >}}
 ```
 
 Replace the following in the examples on this page:

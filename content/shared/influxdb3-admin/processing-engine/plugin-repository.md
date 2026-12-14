@@ -61,12 +61,12 @@ If the file server requires a username and password, add them to the URL:
 ```bash { placeholders="CLUSTER_ID|NODE_ID|USERNAME|PASSWORD" }
 # Start the server with a custom plugin repository
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
-  {{< /show-in >}}--node-id NODE_ID \
+  --node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
-  --plugin-repo "https://USERNAME:PASSWORD@internal.company.com/influxdb-plugins/"
+  --plugin-repo "https://USERNAME:PASSWORD@internal.company.com/influxdb-plugins/"{{< show-in "enterprise" >}} \
+  --cluster-id CLUSTER_ID{{< /show-in >}}
 ```
 
 Replace the following in the examples on this page:

@@ -310,14 +310,14 @@ instance, provide the following options or environment variables with the
 
 ```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|http://localhost:9000|MINIO_(USERNAME|PASSWORD)" }
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id INFLUXDB_CLUSTER_ID \
-  {{< /show-in >}}--node-id INFLUXDB_NODE_ID \
+  --node-id INFLUXDB_NODE_ID \
   --object-store s3 \
   --bucket influxdb3 \
   --aws-endpoint http://localhost:9000 \
   --aws-access-key-id MINIO_USERNAME \
   --aws-secret-access-key MINIO_PASSWORD \
-  --aws-allow-http
+  --aws-allow-http{{< show-in "enterprise" >}} \
+  --cluster-id INFLUXDB_CLUSTER_ID{{< /show-in >}}
 ```
 
 <!---------------------------- END COMMAND OPTIONS ---------------------------->

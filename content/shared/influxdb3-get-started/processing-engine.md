@@ -72,11 +72,11 @@ See [Configure a standalone process node](/influxdb3/enterprise/admin/processing
 <!-- pytest.mark.skip -->
 ```bash {placeholders="CLUSTER_ID|NODE_ID|PLUGIN_DIR"}
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
-  {{< /show-in >}}--node-id NODE_ID \
+  --node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
-  --plugin-dir PLUGIN_DIR
+  --plugin-dir PLUGIN_DIR{{< show-in "enterprise" >}} \
+  --cluster-id CLUSTER_ID{{< /show-in >}}
 ```
 
 Replace the following:
