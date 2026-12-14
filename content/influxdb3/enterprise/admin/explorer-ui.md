@@ -47,7 +47,7 @@ Include `webui` in `--mode` and set
 [`--webui-session-secret`](/influxdb3/enterprise/reference/config-options/#webui-session-secret):
 
 ```bash { placeholders="WEBUI_SESSION_SECRET" }
-influxdb3 serve --mode all,webui --webui-session-secret WEBUI_SESSION_SECRET
+influxdb3 serve --cluster-id cluster0 --node-id node0 --mode all,webui --webui-session-secret WEBUI_SESSION_SECRET
 ```
 
 Replace {{% code-placeholder-key %}}`WEBUI_SESSION_SECRET`{{% /code-placeholder-key %}}
@@ -96,7 +96,7 @@ To try Explorer without setting up user authentication, start the server
 with `--without-auth`:
 
 ```bash
-influxdb3 serve --mode all,webui \
+influxdb3 serve --cluster-id cluster0 --node-id node0 --mode all,webui \
   --webui-session-secret local-dev-only \
   --without-auth
 ```
@@ -186,7 +186,7 @@ CLI OAuth login), set
 together with `--oauth-client-id`, `--oauth-issuer`, and `--oauth-audience`:
 
 ```bash { placeholders="WEBUI_SESSION_SECRET|WEBUI_PUBLIC_URI|OAUTH_CLIENT_ID" }
-influxdb3 serve --mode all,webui \
+influxdb3 serve --cluster-id cluster0 --node-id node0 --mode all,webui \
   --webui-session-secret WEBUI_SESSION_SECRET \
   --user-auth-type oauth \
   --oauth-issuer https://my-idp.example.com/ \

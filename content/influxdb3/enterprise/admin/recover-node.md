@@ -78,10 +78,10 @@ For more information about the upgraded storage engine, see
    <!--pytest.mark.skip-->
 
    ```bash { placeholders="NODE_ID|CLUSTER_ID" }
+   # Include your other server options, such as object store settings.
    influxdb3 serve \
      --node-id NODE_ID \
-     --cluster-id CLUSTER_ID \
-     # ...same object store configuration as the original node
+     --cluster-id CLUSTER_ID
    ```
 
 2. **Stop the node gracefully** and wait for it to reach `stopped`.

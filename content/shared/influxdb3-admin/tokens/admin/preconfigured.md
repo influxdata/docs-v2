@@ -96,8 +96,10 @@ variable to provide the preconfigured offline admin token file:
 <!-- pytest.mark.skip -->
 
 ```bash { placeholders="path/to/admin-token.json" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ... \
+  {{< show-in "enterprise" >}}--cluster-id cluster0 \
+  {{< /show-in >}}--node-id node0 \
   --admin-token-file path/to/admin-token.json
 ```
 
@@ -108,8 +110,8 @@ influxdb3 serve \
 ```bash { placeholders="path/to/admin-token.json" }
 INFLUXDB3_ADMIN_TOKEN_FILE=path/to/admin-token.json
 
-influxdb3 serve \
-  # ... \
+# Include your other server options, such as object store settings.
+influxdb3 serve {{< show-in "enterprise" >}}--cluster-id cluster0 {{< /show-in >}}--node-id node0
 ```
 
 {{% /code-tab-content %}}

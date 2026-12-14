@@ -116,8 +116,9 @@ To turn scheduled cleanup off entirely, set:
 <!--pytest.mark.skip-->
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --compactor-sweep-interval off
 ```
 

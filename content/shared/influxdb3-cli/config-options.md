@@ -2661,17 +2661,21 @@ The URL construction automatically handles trailing slashes—both formats work 
 ```bash
 # Use a custom organization repository
 influxdb3 serve \
+  {{< show-in "enterprise" >}}--cluster-id cluster0 \
+  {{< /show-in >}}--node-id node0 \
   --plugin-dir ~/.plugins \
   --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
 
 # Use an internal mirror
 influxdb3 serve \
+  {{< show-in "enterprise" >}}--cluster-id cluster0 \
+  {{< /show-in >}}--node-id node0 \
   --plugin-dir ~/.plugins \
   --plugin-repo "https://internal.company.com/influxdb-plugins/"
 
 # Set via environment variable
 export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
-influxdb3 serve --plugin-dir ~/.plugins
+influxdb3 serve {{< show-in "enterprise" >}}--cluster-id cluster0 {{< /show-in >}}--node-id node0 --plugin-dir ~/.plugins
 ```
 
 ***
