@@ -28,10 +28,10 @@ request with the forecast.
 ## Software requirements
 
 - **{{% product-name %}}**: 3.8.2 or later, with the Processing Engine enabled.
-- **Python packages**:
-    - `chronos-forecasting` (Amazon Chronos model pipeline)
-    - `torch` (PyTorch for model inference)
-    - `influxdata-plugin-utils` (configuration loading)
+- **Python packages** (the versions [`requirements.txt`](requirements.txt) allows):
+    - `chronos-forecasting` 2.x (Amazon Chronos model pipeline)
+    - `torch` 2.x (PyTorch for model inference)
+    - `influxdata-plugin-utils` 0.5 or later, before 1.0 (configuration loading)
 
 ### Installation steps
 
@@ -47,9 +47,9 @@ request with the forecast.
 2. Install required Python packages:
 
    ```bash
-   influxdb3 install package chronos-forecasting
-   influxdb3 install package torch
-   influxdb3 install package influxdata-plugin-utils
+   influxdb3 install package "chronos-forecasting>=2.0.0,<3"
+   influxdb3 install package "torch>=2.0.0,<3"
+   influxdb3 install package "influxdata-plugin-utils>=0.5.0,<1"
    ```
 ### Plugin metadata
 
