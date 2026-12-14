@@ -38,6 +38,15 @@ security:
   - BasicAuthentication: []
   - QuerystringAuthentication: []
 tags:
+  - name: Cache data
+    description: |-
+      Manage the in-memory Last Value Cache (LVC) and Distinct Value Cache (DVC)
+      for tables in your InfluxDB 3 Cloud instance.
+    x-related:
+      - title: Manage the Last Value Cache
+        href: /influxdb3/cloud/admin/last-value-cache/
+      - title: Manage the Distinct Value Cache
+        href: /influxdb3/cloud/admin/distinct-value-cache/
   - name: Database
     description: Manage databases
   - name: Query data
@@ -590,6 +599,133 @@ paths:
         Once a table is deleted, data stored in that table cannot be recovered.
       tags:
         - Table
+  /api/v3/configure/distinct_cache:
+    delete:
+      operationId: DeleteConfigureDistinctCache
+      responses:
+        '200':
+          description: Success. The distinct cache has been deleted.
+        '400':
+          description: Bad request.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Cache not found.
+      summary: Delete distinct cache
+      description: |
+        Deletes a distinct cache.
+
+        Pass `db`, `table`, and `name` as query parameters.
+        Alternatively, omit the query string and send them in a JSON request body:
+
+        ```json
+        {"db": "DATABASE_NAME", "table": "TABLE_NAME", "name": "CACHE_NAME"}
+        ```
+      parameters:
+        - $ref: '#/components/parameters/db'
+        - name: table
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The name of the table containing the distinct cache.
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The name of the distinct cache to delete.
+      tags:
+        - Cache data
+        - Table
+    post:
+      operationId: PostConfigureDistinctCache
+      responses:
+        '201':
+          description: Success. The distinct cache has been created.
+        '400':
+          description: >
+            Bad request.
+
+
+            The server responds with status `400` if the request would overwrite an existing cache with a different
+            configuration.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Conflict. A distinct cache with this configuration already exists.
+      summary: Create distinct cache
+      description: Creates a distinct cache for a table.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DistinctCacheCreateRequest'
+      tags:
+        - Cache data
+        - Table
+  /api/v3/configure/last_cache:
+    delete:
+      operationId: DeleteConfigureLastCache
+      responses:
+        '200':
+          description: Success. The last cache has been deleted.
+        '400':
+          description: Bad request.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Cache not found.
+      summary: Delete last cache
+      description: |
+        Deletes a last cache.
+
+        Pass `db`, `table`, and `name` as query parameters.
+        Alternatively, omit the query string and send them in a JSON request body:
+
+        ```json
+        {"db": "DATABASE_NAME", "table": "TABLE_NAME", "name": "CACHE_NAME"}
+        ```
+      parameters:
+        - $ref: '#/components/parameters/db'
+        - name: table
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The name of the table containing the last cache.
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The name of the last cache to delete.
+      tags:
+        - Cache data
+        - Table
+    post:
+      operationId: PostConfigureLastCache
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LastCacheCreateRequest'
+      responses:
+        '201':
+          description: Success. Last cache created.
+        '400':
+          description: Bad request. A cache with this name already exists or the request is malformed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Cache not found.
+      summary: Create last cache
+      description: Creates a last cache for a table.
+      tags:
+        - Cache data
+        - Table
   /api/v3/configure/token/named_admin:
     post:
       operationId: PostCreateNamedAdminToken
@@ -896,6 +1032,76 @@ components:
         - table
         - tags
         - fields
+    DistinctCacheCreateRequest:
+      type: object
+      properties:
+        db:
+          type: string
+        table:
+          type: string
+        name:
+          type: string
+          description: Optional cache name.
+        columns:
+          type: array
+          items:
+            type: string
+        max_cardinality:
+          type: integer
+          description: Optional maximum cardinality.
+        max_age:
+          type: integer
+          description: Optional maximum age in seconds.
+      required:
+        - db
+        - table
+        - columns
+      example:
+        db: mydb
+        table: mytable
+        columns:
+          - tag1
+          - tag2
+        max_cardinality: 1000
+        max_age: 3600
+    LastCacheCreateRequest:
+      type: object
+      properties:
+        db:
+          type: string
+        table:
+          type: string
+        name:
+          type: string
+          description: Optional cache name.
+        key_columns:
+          type: array
+          items:
+            type: string
+          description: Optional list of key columns.
+        value_columns:
+          type: array
+          items:
+            type: string
+          description: Optional list of value columns.
+        count:
+          type: integer
+          description: Optional count.
+        ttl:
+          type: integer
+          description: Optional time-to-live in seconds.
+      required:
+        - db
+        - table
+      example:
+        db: mydb
+        table: mytable
+        key_columns:
+          - tag1
+        value_columns:
+          - field1
+        count: 100
+        ttl: 3600
     AdminTokenObject:
       type: object
       properties:

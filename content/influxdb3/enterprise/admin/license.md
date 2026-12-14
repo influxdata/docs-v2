@@ -202,27 +202,27 @@ directory, and use the examples in
 {{% code-tab-content %}}
 <!------------------------ BEGIN INFLUXDB3 CLI OPTIONS ------------------------>
 <!-- pytest.mark.skip -->
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
 --cluster-id CLUSTER_ID \
 --node-id NODE_ID \
 --license-type LICENSE_TYPE \
---license-email EMAIL_ADDRESS \
-# ...
+--license-email EMAIL_ADDRESS
 ```
 <!------------------------- END INFLUXDB3 CLI OPTIONS ------------------------->
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
 <!------------------------ BEGIN ENVIRONMENT VARIABLES ------------------------>
 <!-- pytest.mark.skip -->
-```bash { placeholders="EMAIL_ADDRESS|LICENSE_TYPE" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|EMAIL_ADDRESS|LICENSE_TYPE" }
 export INFLUXDB3_LICENSE_EMAIL=EMAIL_ADDRESS
 export INFLUXDB3_LICENSE_TYPE=LICENSE_TYPE
 
+# Include your other server options, such as object store settings.
 influxdb3 serve \
 --cluster-id CLUSTER_ID \
---node-id NODE_ID \
-# ...
+--node-id NODE_ID
 ```
 <!------------------------- END ENVIRONMENT VARIABLES ------------------------->
 {{% /code-tab-content %}}
@@ -329,25 +329,25 @@ The following examples show how to provide your license file for different
 {{% code-tab-content %}}
 <!------------------------ BEGIN INFLUXDB3 CLI OPTIONS ------------------------>
 <!-- pytest.mark.skip -->
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
---cluster-id cluster01 \
---node-id node01 \
---license-file /path/to/license-file.jwt \
-# ...
+--cluster-id CLUSTER_ID \
+--node-id NODE_ID \
+--license-file /path/to/license-file.jwt
 ```
 <!------------------------- END INFLUXDB3 CLI OPTIONS ------------------------->
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
 <!------------------------ BEGIN ENVIRONMENT VARIABLES ------------------------>
 <!-- pytest.mark.skip -->
-```bash { placeholders="/path/to/license-file.jwt" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|/path/to/license-file.jwt" }
 export INFLUXDB3_LICENSE_FILE=/path/to/license-file.jwt
 
+# Include your other server options, such as object store settings.
 influxdb3 serve \
---cluster-id cluster01 \
---node-id node01 \
-# ...
+--cluster-id CLUSTER_ID \
+--node-id NODE_ID
 ```
 <!------------------------- END ENVIRONMENT VARIABLES ------------------------->
 {{% /code-tab-content %}}
@@ -476,10 +476,11 @@ license in your object store.
 Start the server with the `--license-file` option:
 
 <!-- pytest.mark.skip -->
-```bash { placeholders="/path/to/commercial-license.jwt" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|/path/to/commercial-license.jwt" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  --license-file /path/to/commercial-license.jwt \
-  # ... other options
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
+  --license-file /path/to/commercial-license.jwt
 ```
 
 Or set the environment variable:
@@ -505,12 +506,13 @@ influxdb3 show license info --host http://localhost:8181
 Mount the license file and set the environment variable:
 
 <!-- pytest.mark.skip -->
-```bash { placeholders="/path/to/commercial-license.jwt" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|/path/to/commercial-license.jwt" }
+# Include your other server options, such as object store settings.
 docker run -d \
   -v /path/to/commercial-license.jwt:/license.jwt:ro \
   -e INFLUXDB3_LICENSE_FILE=/license.jwt \
-  # ... other options
-  influxdb:3-enterprise
+  influxdb:3-enterprise \
+  influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID
 ```
 
 Verify the new license:
