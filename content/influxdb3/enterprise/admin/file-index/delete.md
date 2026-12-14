@@ -14,10 +14,10 @@ related:
   - /influxdb3/enterprise/reference/cli/influxdb3/delete/file_index/
 list_code_example: |
   <!--pytest.mark.skip-->
-  ```bash
+  ```bash { placeholders="AUTH_TOKEN" }
   influxdb3 delete file_index \
     --database example-db \
-    --token 00xoXX0xXXx0000XxxxXx0Xx0xx0 \
+    --token AUTH_TOKEN \
     --table wind_data
   ```
 ---
@@ -38,9 +38,9 @@ Provide the following:
   If no table is specified, the custom indexing strategy is removed from all
   tables in the specified database.
 
-```bash { placeholders="AUTH_TOKEN|DATABASE|TABLE|COLUMNS" }
+```bash { placeholders="AUTH_TOKEN|DATABASE_NAME|TABLE_NAME" }
 influxdb3 delete file_index \
-  --host http://localhost:8585 \
+  --token AUTH_TOKEN \
   --database DATABASE_NAME \
   --table TABLE_NAME
 ```
