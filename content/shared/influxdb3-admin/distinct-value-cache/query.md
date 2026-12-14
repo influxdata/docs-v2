@@ -69,7 +69,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/query_sql" \
   --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{
     "db": "example-db",
-    "q": "SELECT room, temp FROM last_cache('\''home'\'', '\''homeCache'\'') WHERE room = '\''Kitchen'\''",
+    "q": "SELECT city FROM distinct_cache('\''wind_data'\'', '\''windDistinctCache'\'') WHERE country = '\''Spain'\''",
     "format": "json"
   }'
 ```
