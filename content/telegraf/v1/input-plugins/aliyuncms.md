@@ -178,8 +178,8 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
 
 Plugin Configuration utilizes [preset metric items references](https://www.alibabacloud.com/help/doc-detail/28619.htm?spm=a2c63.p38356.a3.2.389f233d0kPJn0)
 
-- `discovery_region` must be a valid Aliyun
-  [Region](https://www.alibabacloud.com/help/doc-detail/40654.htm) value
+- `regions` must be valid Aliyun
+  [Region](https://www.alibabacloud.com/help/doc-detail/40654.htm) values
 - `period` must be a valid duration value
 - `project` must be a preset project value
 - `names` must be preset metric names

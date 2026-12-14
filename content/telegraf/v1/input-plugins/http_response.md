@@ -48,6 +48,14 @@ to use them.
   ## Telegraf uses the system wide proxy settings if it's is not set.
   # http_proxy = "http://localhost:8888"
 
+  ## Optional SOCKS5 proxy to use when connecting to the server
+  ## If enabled, the system wide proxy settings are ignored and only an
+  ## explicitly set http_proxy is used through the SOCKS5 proxy.
+  # socks5_enabled = true
+  # socks5_address = "127.0.0.1:1080"
+  # socks5_username = "alice"
+  # socks5_password = "pass123"
+
   ## Set response_timeout (default 5 seconds)
   # response_timeout = "5s"
 
@@ -143,7 +151,7 @@ to use them.
     - result (see below
     - result_code (int, see below will trigger this error. Or the option `response_body_field` was used and the content of the response body was not a valid utf-8. Or the size of the body of the response exceeded the `response_body_max_size` |
 |connection_failed             | 3                       |Catch all for any network error not specifically handled by the plugin|
-|timeout                       | 4                       |The plugin timed out while awaiting the HTTP connection to complete|
+|timeout                       | 4                       |The request timed out before response headers arrived or while reading the response body. The `http_response_code` field is present if the headers arrived|
 |dns_error                     | 5                       |There was a DNS error while attempting to connect to the host|
 |response_status_code_mismatch | 6                       |The option `response_status_code_match` was used, and the status code of the response didn't match the value.|
 

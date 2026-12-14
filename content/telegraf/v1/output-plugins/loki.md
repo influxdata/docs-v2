@@ -34,8 +34,8 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
 
 ## Secret store support
 
-This plugin supports secrets from secret stores for the `username` and
-`password` option.
+This plugin supports secrets from secret stores for the `username`, `password`
+and `token` option.
 See the [secret store documentation](/telegraf/v1/configuration/#secret-store-secrets) for more details on how
 to use them.
 
@@ -58,6 +58,9 @@ to use them.
   ## Basic auth credential
   # username = "loki"
   # password = "pass"
+
+  ## Bearer token for authentication
+  # token = ""
 
   ## Additional HTTP headers
   # http_headers = {"X-Scope-OrgID" = "1"}

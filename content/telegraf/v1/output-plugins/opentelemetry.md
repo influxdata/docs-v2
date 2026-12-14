@@ -45,6 +45,11 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
   ## Override the default (5s) request timeout
   # timeout = "5s"
 
+  ## Metrics older than the expiry are drop and not sent (disabled if zero)
+  ## The value should be longer than the flush interval or healthy metrics
+  ## may be dropped.
+  # metrics_expiry = "0m"
+
   ## Optional TLS Config.
   ##
   ## Root certificates for verifying server certificates encoded in PEM format.

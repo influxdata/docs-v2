@@ -47,6 +47,6 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
 ## Example
 
 ```diff
-+ throughput month=Jun,environment=qa,region=us-east1,lower=10i,upper=1000i,mean=500i 1560540094000000000
-+ throughput environment=qa,region=us-east1,lower=10i 1560540094000000000
+- throughput,month=Jun,environment=qa,region=us-east1,host=web01 lower=10i,upper=1000i,mean=500i 1560540094000000000
++ throughput,month=Jun,environment=qa,region=us-east1 lower=10i,upper=1000i,mean=500i 1560540094000000000
 ```
