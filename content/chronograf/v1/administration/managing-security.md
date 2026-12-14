@@ -70,7 +70,7 @@ set the `TOKEN_SECRET` environment variable on each server to ensure that users 
 
 ### JWKS Signature Verification (optional)
 
-If the OAuth provider implements OpenID Connect with RS256 signatures, you need to enable this feature with the `USE_ID_TOKEN` variable
+If the OAuth provider implements OpenID Connect with RS256 signatures, enable this feature with the `USE_ID_TOKEN` variable
 and provide a JSON Web Key Set (JWKS) document (holding the certificate chain) to validate the RSA signatures against.
 This certificate chain is regularly rolled over (when the certificates expire), so it is fetched from the `JWKS_URL` on demand.
 
@@ -99,7 +99,7 @@ Configuration steps for the following supported authentication providers are pro
 * [Configure Chronograf to use any OAuth 2.0 provider](#configure-chronograf-to-use-any-oauth-20-provider)
 
 {{% note %}}
-If you haven't already, you must first [generate a token secret](#generate-a-token-secret) before proceeding.
+If you haven't already, [generate a token secret](#generate-a-token-secret) before proceeding.
 {{% /note %}}
 
 ---
@@ -133,9 +133,9 @@ If you haven't already, you must first [generate a token secret](#generate-a-tok
 Alternatively, set environment variables using the equivalent command line options:
 
 - [`--github-url`](/chronograf/v1/administration/config-options/#--github-url)
-- [`--github-client-id`](/chronograf/v1/administration/config-options/#--github-client-id-i)
-- [`--github-client-secret`](/chronograf/v1/administration/config-options/#--github-client-secret-s)
-- [`--token_secret=`](/chronograf/v1/administration/config-options/#--token-secret-t)
+- [`--github-client-id`](/chronograf/v1/administration/config-options/#--github-client-id---i)
+- [`--github-client-secret`](/chronograf/v1/administration/config-options/#--github-client-secret---s)
+- [`--token_secret=`](/chronograf/v1/administration/config-options/#--token-secret---t)
 
 For details on the command line options and environment variables, see [GitHub OAuth 2.0 authentication options](/chronograf/v1/administration/config-options#github-specific-oauth-20-authentication-options).
 
@@ -155,7 +155,7 @@ export GH_ORGS=hill-valley-preservation-sociey,the-pinheads
 ```
 
 {{% note %}}
-When logging in for the first time, make sure to grant access to the organization you configured.
+When logging in for the first time, grant access to the organization you configured.
 The OAuth application can only see membership in organizations it has been granted access to.
 {{% /note %}}
 
@@ -199,17 +199,17 @@ export GH_ORGS=biffs-gang
 
 Alternatively, the environment variables discussed above can be set using their corresponding command line options:
 
-* [`--google-client-id=`](/chronograf/v1/administration/config-options/#google-client-id)
-* [`--google-client-secret=`](/chronograf/v1/administration/config-options/#google-client-secret)
-* [`--public-url=`](/chronograf/v1/administration/config-options/#public-url)
-* [`--token_secret=`](/chronograf/v1/administration/config-options/#token-secret-t)
+* [`--google-client-id=`](/chronograf/v1/administration/config-options/#--google-client-id)
+* [`--google-client-secret=`](/chronograf/v1/administration/config-options/#--google-client-secret)
+* [`--public-url=`](/chronograf/v1/administration/config-options/#--public-url)
+* [`--token_secret=`](/chronograf/v1/administration/config-options/#--token-secret---t)
 
 For details on Chronograf command line options and environment variables, see [Google OAuth 2.0 authentication options](/chronograf/v1/administration/config-options#google-specific-oauth-20-authentication-options).
 
 ##### Optional Google domains
 
 Configure Google authentication to restrict access to Chronograf to specific domains.
-Set the `GOOGLE_DOMAINS` environment variable or the [`--google-domains`](/chronograf/v1/administration/config-options/#google-domains) command line option.
+Set the `GOOGLE_DOMAINS` environment variable or the [`--google-domains`](/chronograf/v1/administration/config-options/#--google-domains) command line option.
 Separate multiple domains using commas.
 For example, to permit access only from `biffspleasurepalace.com` and `savetheclocktower.com`, set the environment variable as follows:
 
@@ -256,9 +256,9 @@ Organizations are supported in Chronograf using a lightweight `app_metadata` key
 
 To assign a user to an organization, add an `organization` key to the user `app_metadata` field with the value corresponding to the user's organization.
 For example, you can assign the user Marty McFly to the "time-travelers" organization by setting `app_metadata` to `{"organization": "time-travelers"}`.
-This can be done either manually by an operator or automatically through the use of an [Auth0 Rule](https://auth0.com/docs/rules) or a [pre-user registration Auth0 Hook](https://auth0.com/docs/hooks/concepts/pre-user-registration-extensibility-point).
+This can be done either manually by an operator or automatically through the use of an [Auth0 Rule](https://auth0.com/docs/rules) or a [pre-user registration Auth0 Action](https://auth0.com/docs/customize/actions/explore-triggers/signup-and-login-triggers/pre-user-registration-trigger).
 
-Next, you will need to set the Chronograf [`AUTH0_ORGS`](/chronograf/v1/administration/config-options/#auth0-organizations) environment variable to a comma-separated list of the allowed organizations.
+Next, set the Chronograf [`AUTH0_ORGS`](/chronograf/v1/administration/config-options/#--auth0-organizations) environment variable to a comma-separated list of the allowed organizations.
 For example, if you have one group of users with an `organization` key set to `biffs-gang` and another group with an `organization` key set to `time-travelers`, you can permit access to both with this environment variable: `AUTH0_ORGS=biffs-gang,time-travelers`.
 
 An `--auth0-organizations` command line option is also available, but it is limited to a single organization and does not accept a comma-separated list like its environment variable equivalent.
@@ -326,16 +326,16 @@ export HEROKU_ORGS=hill-valley-preservation-sociey,the-pinheads
 
 #### Configure GitLab authentication
 
-1. In your GitLab profile, [create a new OAuth2 authentication service](https://docs.gitlab.com/ee/integration/oauth_provider.html#adding-an-application-through-the-profile).
+1. In your GitLab profile, [create a new OAuth2 authentication service](https://docs.gitlab.com/integration/oauth_provider/#create-a-user-owned-application).
    1. Provide a name for your application, then enter your publicly accessible Chronograf URL with the `/oauth/gitlab/callback` path as your GitLab **callback URL**.
       (For example, `http://<your_chronograf_server>:8888/oauth/gitlab/callback`.)
    2. Click **Submit** to save the service details.
-   3. Make sure your application has **openid** and **read_user** scopes.
+   3. Verify that your application has **openid** and **read_user** scopes.
 
 2. Copy the provided **Application Id** and **Secret** and set the following environment variables:
 
-    > In the examples below, note the use of `gitlab-server-example.com` and `chronograf-server-example.com` in urls.
-    > These should be replaced by the actual URLs used to access each service.
+    > The following examples use `gitlab-server-example.com` and `chronograf-server-example.com` in URLs.
+    > Replace these with the actual URLs used to access each service.
 
     ```bash
     GENERIC_NAME="gitlab"
@@ -365,19 +365,16 @@ export HEROKU_ORGS=hill-valley-preservation-sociey,the-pinheads
 
 #### Configure Azure Active Directory authentication
 
-1. [Create an Azure Active Directory application](https://docs.microsoft.com/en-us/azure/active-directory/develop/howto-create-service-principal-portal#create-an-azure-active-directory-application).
-   Note the following information: `<APPLICATION-ID>`, `<TENANT-ID>`, and `<APPLICATION-KEY>`.
-   You'll need these to define your Chronograf environment.
+1. [Create an Azure Active Directory application](https://learn.microsoft.com/en-us/entra/identity-platform/howto-create-service-principal-portal#register-an-application-with-microsoft-entra-id).
+   Record the application ID (`<APPLICATION-ID>`), tenant ID (`<TENANT-ID>`), and application key (`<APPLICATION-KEY>`) from your Azure application settings.
+   Use these values to [configure the Chronograf environment variables](#configure-azure-environment-variables).
 
-2. Be sure to register a reply URL in your Azure application settings.
+2. Register a reply URL in your Azure application settings.
    This should match the calling URL from Chronograf.
-   Otherwise, you will get an error stating no reply address is registered for the application.
+   Otherwise, you get an error stating no reply address is registered for the application.
    For example, if Chronograf is configured with a `GENERIC_NAME` value of AzureAD, the reply URL would be `http://localhost:8888/oauth/AzureAD/callback`.
 
-3. After completing the application provisioning within Azure AD, you can now complete the configuration with Chronograf.
-   Using the metadata from your Azure AD instance, proceed to export the following environment variables:
-
-    Set the following environment variables in `/etc/default/chronograf`:
+3. <a id="configure-azure-environment-variables"></a>After provisioning the Azure AD application, set the following variables in `/etc/default/chronograf` using your Azure AD metadata:
 
     ```txt
     GENERIC_TOKEN_URL=https://login.microsoftonline.com/<<TENANT-ID>>/oauth2/token
@@ -393,7 +390,7 @@ export HEROKU_ORGS=hill-valley-preservation-sociey,the-pinheads
     PUBLIC_URL=http://localhost:8888
     ```
 
-    Note: If you’ve configured TLS/SSL, modify the `PUBLIC_URL` to ensure you're using HTTPS.
+    If you’ve configured TLS/SSL, set `PUBLIC_URL` to use HTTPS.
 
 #### Configure Bitbucket authentication
 
@@ -509,24 +506,24 @@ This makes the cookie transient (aka "in-memory").
 
 ## Configure Chronograf to authenticate with a username and password
 
-Chronograf can be configured to authenticate users by username and password ("basic authentication").
+You can configure Chronograf to authenticate users by username and password ("basic authentication").
 Turn on basic authentication access to restrict HTTP requests to Chronograf to selected users.
 
-{{% warn %}}
-[OAuth 2.0](#configure-chronograf-to-authenticate-with-oauth-20) is the preferred method for authentication.
-Only use basic authentication in cases where an OAuth 2.0 integration is not possible.
-{{% /warn %}}
+> [!Warning]
+> [OAuth 2.0](#configure-chronograf-to-authenticate-with-oauth-20) is the preferred method for authentication.
+> Only use basic authentication in cases where an OAuth 2.0 integration is not possible.
 
 When using basic authentication, *all users have SuperAdmin status*; Chronograf authorization rules are not enforced.
-For more information, see [Cross-organization SuperAdmin status](/chronograf/v1/administration/managing-chronograf-users/#cross-organization-superadmin-status).
+For more information, see [Cross-organization SuperAdmin permission](/chronograf/v1/administration/managing-chronograf-users/#cross-organization-superadmin-permission).
 
 To enable basic authentication, run chronograf with the `--htpasswd` flag or use the `HTPASSWD` environment variable.
 
 ```sh
-chronograf --htpasswd <path to .htpasswd file>
+chronograf --htpasswd /path/to/.htpasswd
 ```
 
-The `.htpasswd` file contains users and their passwords, and should be created with a password file utility tool such as `apache2-utils`.
+The `.htpasswd` file contains users and their passwords.
+Create it with a password file utility such as `apache2-utils`.
 For more information about how to restrict access with basic authentication, see NGINX documentation on [Restricting Access with HTTP Basic Authentication](https://docs.nginx.com/nginx/admin-guide/security-controls/configuring-http-basic-authentication/).
 
 ## Configure TLS (Transport Layer Security) and HTTPS
@@ -563,17 +560,22 @@ If both the TLS certificate and key are in the same file, specify them using the
     {{% /note %}}
 
 3. _(Optional)_ To specify which TLS cipher suites to allow, use the `TLS_CIPHERS` environment variable or the `--tls-ciphers` CLI option.
-    Chronograf accepts the cipher suite names in the
-    [Go `crypto/tls` package](https://golang.org/pkg/crypto/tls/#pkg-constants)
-    and, by default, uses the Go default cipher suites.
-    The list applies to TLS 1.2 and earlier.
+    To list the cipher suite names Chronograf accepts, run `chronograf --tls-ciphers=help`
+    with a TLS certificate and key configured:
+
+    ```sh
+    chronograf --cert=my.crt --key=my.key --tls-ciphers=help
+    ```
+
+    Select only cipher suites for TLS 1.2 or earlier.
+    By default, Chronograf uses the Go default cipher suites.
     Go doesn't support configuring TLS 1.3 cipher suites.
 4. _(Optional)_ To specify the minimum and maximum TLS versions to allow, use the
     `TLS_MIN_VERSION` and `TLS_MAX_VERSION` environment variables or the
     `--tls-min-version` and `--tls-max-version` CLI options.
     Valid values are `1.0`, `1.1`, `1.2`, and `1.3`.
     By default, the minimum TLS version allowed is `1.2` and the maximum version is
-    unlimited.
+    the highest TLS version supported by Go (`1.3` in Chronograf 1.11.9).
 
 #### Example with CLI options
 ```sh
