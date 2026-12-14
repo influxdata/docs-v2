@@ -70,18 +70,36 @@ influxdb3 --num-io-threads=4 serve \
 
 ##### Example environment variables
 
+{{% show-in "core" %}}
+
 <!--pytest.mark.skip-->
 
 ```sh
-{{% show-in "enterprise" %}}export INFLUXDB3_LICENSE_EMAIL=example@email.com
-export INFLUXDB3_CLUSTER_ID=cluster0
-{{% /show-in %}}export INFLUXDB3_NODE_ID=my-node
+export INFLUXDB3_NODE_ID=my-node
 export INFLUXDB3_OBJECT_STORE=file
 export INFLUXDB3_DATA_DIR=~/.influxdb3
 export INFLUXDB3_LOG_FILTER=info
 
 influxdb3 serve
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!--pytest.mark.skip-->
+
+```sh
+export INFLUXDB3_LICENSE_EMAIL=example@email.com
+export INFLUXDB3_CLUSTER_ID=cluster0
+export INFLUXDB3_NODE_ID=my-node
+export INFLUXDB3_OBJECT_STORE=file
+export INFLUXDB3_DATA_DIR=~/.influxdb3
+export INFLUXDB3_LOG_FILTER=info
+
+influxdb3 serve
+```
+
+{{% /show-in %}}
 
 ### Deprecated names
 
@@ -2596,12 +2614,13 @@ To disable the Processing Engine, ensure `plugin-dir` is not configured.
 {{% show-in "enterprise" %}}
 **Docker:** Use `INFLUXDB3_UNSET_VARS` to unset default environment variables that are preconfigured in the container image.
 
-`INFLUXDB3_UNSET_VARS` accepts a comma-separated list of environment variable names to unset in the container entrypoint before {{< product-name >}} starts.
+`INFLUXDB3_UNSET_VARS` accepts a space-separated list of environment variable names to unset in the container entrypoint before {{< product-name >}} starts.
 This lets you disable or override image defaults (for example, `INFLUXDB3_PLUGIN_DIR`, logging, or other configuration variables) without modifying the container image itself.
 
 To disable the default plugin directory, unset `INFLUXDB3_PLUGIN_DIR`:
 ```bash
-docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise
+docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise \
+  influxdb3 serve --cluster-id cluster0 --node-id node0 --object-store memory
 ```
 {{% /show-in %}}
 
@@ -2609,7 +2628,7 @@ docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise
 **Docker:** Use a custom entrypoint:
 
 ```bash
-docker run --entrypoint /bin/sh influxdb:3-core -c 'unset INFLUXDB3_PLUGIN_DIR && exec influxdb3 serve --object-store memory'
+docker run --entrypoint /bin/sh influxdb:3-core -c 'unset INFLUXDB3_PLUGIN_DIR && exec influxdb3 serve --node-id node0 --object-store memory'
 ```
 {{% /show-in %}}
 
@@ -2657,21 +2676,57 @@ The URL construction automatically handles trailing slashes—both formats work 
 
 ##### Example usage
 
-```bash
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID" }
 # Use a custom organization repository
 influxdb3 serve \
+  --node-id NODE_ID \
   --plugin-dir ~/.plugins \
   --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
 
 # Use an internal mirror
 influxdb3 serve \
+  --node-id NODE_ID \
   --plugin-dir ~/.plugins \
   --plugin-repo "https://internal.company.com/influxdb-plugins/"
 
 # Set via environment variable
 export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
-influxdb3 serve --plugin-dir ~/.plugins
+influxdb3 serve --node-id NODE_ID --plugin-dir ~/.plugins
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Use a custom organization repository
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --plugin-dir ~/.plugins \
+  --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
+
+# Use an internal mirror
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --plugin-dir ~/.plugins \
+  --plugin-repo "https://internal.company.com/influxdb-plugins/"
+
+# Set via environment variable
+export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
+influxdb3 serve --node-id NODE_ID --cluster-id CLUSTER_ID --plugin-dir ~/.plugins
+```
+
+{{% /show-in %}}
+
+Replace the following in the examples on this page:
+
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+{{% /show-in %}}
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
 
 ***
 

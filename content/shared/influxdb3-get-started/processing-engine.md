@@ -64,21 +64,47 @@ See [Configure a standalone process node](/influxdb3/enterprise/admin/processing
 
 > [!Note]
 > **Docker and DEB/RPM installations**: The Processing Engine is already enabled—no additional configuration needed.
-> To disable it, see [Enable and disable the Processing Engine](/influxdb3/version/reference/processing-engine/#enable-and-disable-the-processing-engine).
+> To disable it, see [Enable or disable the Processing Engine](/influxdb3/version/admin/processing-engine/enable-disable/).
 
 > [!Note]
 > If you manually installed {{% product-name %}} from a tar archive, ensure the `influxdb3` binary and `python/` directory remain in the same parent directory. The install script handles this automatically.
 
+{{% show-in "core" %}}
+
 <!-- pytest.mark.skip -->
-```bash {placeholders="PLUGIN_DIR"}
+
+```bash {placeholders="NODE_ID|PLUGIN_DIR"}
 influxdb3 serve \
-  # ...
+  --node-id NODE_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
   --plugin-dir PLUGIN_DIR
 ```
 
-Replace {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}
-with the path to your plugin directory. This path can be absolute or relative
-to the current working directory of the `influxdb3` server.
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!-- pytest.mark.skip -->
+
+```bash {placeholders="CLUSTER_ID|NODE_ID|PLUGIN_DIR"}
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
+  --plugin-dir PLUGIN_DIR
+```
+
+{{% /show-in %}}
+
+Replace the following:
+
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+{{% /show-in %}}
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: a unique identifier for your server
+- {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}: the path to your plugin directory.
+  The path can be absolute or relative to the current working directory of the `influxdb3` server.
 
 ## Create a plugin
 

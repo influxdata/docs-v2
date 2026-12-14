@@ -432,7 +432,7 @@ to list DBRP mappings.
 ##### View all DBRP mappings
 
 ```sh { placeholders="(DATABASE|RETENTION_POLICY|BUCKET|API|ORG)_(NAME|TOKEN|ID)" }
-influx v1 dbrp list --token API_TOKEN --org ORG_ID \
+influx v1 dbrp list --token API_TOKEN --org ORG_ID
 ```
 
 ##### Filter DBRP mappings by database
