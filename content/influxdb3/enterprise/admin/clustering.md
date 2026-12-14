@@ -52,16 +52,21 @@ In an {{% product-name %}} cluster, you can dedicate nodes to specific tasks:
 
 Pass the `--mode` parameter when starting the node to specify its capabilities:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
 # Single mode
-influxdb3 serve --cluster-id cluster0 --node-id node0 --mode=ingest
+influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID --mode=ingest
 
 # Multiple modes
-influxdb3 serve --cluster-id cluster0 --node-id node0 --mode=ingest,query
+influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID --mode=ingest,query
 
 # All modes (default, for single-node Enterprise only)
-influxdb3 serve --cluster-id cluster0 --node-id node0 --mode=all
+influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID --mode=all
 ```
+
+Replace the following in the examples on this page:
+
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
 
 Available modes:
 
@@ -213,9 +218,9 @@ influxdb3 \
 
 You can configure `datafusion` properties for additional tuning of query nodes:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
 influxdb3 serve \
-  --cluster-id cluster0 --node-id node0 \
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --datafusion-config "datafusion.execution.batch_size:16384,datafusion.execution.target_partitions:60" \
   --mode=query
 ```

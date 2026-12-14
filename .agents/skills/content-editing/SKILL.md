@@ -33,6 +33,13 @@ Load `references/shared-content.md` only for shared sources. Load
 `references/fact-checking.md` only when verifying a technical claim. For full
 human guidance, see [DOCS-CONTRIBUTING.md](../../../DOCS-CONTRIBUTING.md).
 
+## Command examples
+
+Before you write or edit a command, apply
+[placeholders or literal values](../../../DOCS-SHORTCODES.md#placeholders-or-literal-values).
+`yarn lint-codeblocks` checks syntax only. It doesn't find a missing required
+argument or a `# ...` line that ends a command early.
+
 ## Examples that continue across sections
 
 Review each continuing section as if the reader arrived from search or an anchor link.

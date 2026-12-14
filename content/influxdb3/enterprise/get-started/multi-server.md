@@ -117,14 +117,19 @@ with your `influxdb3 serve` command:
   _(can also be defined using the `AWS_SECRET_ACCESS_KEY` environment variable)_
 
 <!-- pytest.mark.skip -->
-```bash { placeholders="AWS_(BUCKET_NAME|ACCESS_KEY_ID|SECRET_ACCESS_KEY)" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|AWS_(BUCKET_NAME|ACCESS_KEY_ID|SECRET_ACCESS_KEY)" }
 influxdb3 serve \
-  --cluster-id cluster0 --node-id node0 \
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --object-store s3 \
   --bucket AWS_BUCKET_NAME \
   --aws-access-key-id AWS_ACCESS_KEY_ID \
   --aws-secret-access-key AWS_SECRET_ACCESS_KEY
 ```
+
+Replace the following in the examples on this page:
+
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
 
 _For information about other S3-specific settings, see
 [Configuration options - AWS](/influxdb3/enterprise/reference/config-options/#aws)._
@@ -145,9 +150,9 @@ with your `influxdb3 serve` command:
   _(can also be defined using the `AZURE_STORAGE_ACCESS_KEY` environment variable)_
 
 <!-- pytest.mark.skip -->
-```bash { placeholders="AZURE_(CONTAINER_NAME|STORAGE_ACCOUNT|STORAGE_ACCESS_KEY)" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|AZURE_(CONTAINER_NAME|STORAGE_ACCOUNT|STORAGE_ACCESS_KEY)" }
 influxdb3 serve \
-  --cluster-id cluster0 --node-id node0 \
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --object-store azure \
   --bucket AZURE_CONTAINER_NAME \
   --azure-storage-account AZURE_STORAGE_ACCOUNT \
@@ -168,9 +173,9 @@ with your `influxdb3 serve` command:
   _(can also be defined using the `GOOGLE_SERVICE_ACCOUNT` environment variable)_
 
 <!-- pytest.mark.skip -->
-```bash { placeholders="GOOGLE_(BUCKET_NAME|SERVICE_ACCOUNT)" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|GOOGLE_(BUCKET_NAME|SERVICE_ACCOUNT)" }
 influxdb3 serve \
-  --cluster-id cluster0 --node-id node0 \
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --object-store google \
   --bucket GOOGLE_BUCKET_NAME \
   --google-service-account GOOGLE_SERVICE_ACCOUNT
@@ -202,28 +207,28 @@ Each node can run in one _or more_ of the following modes:
 
 #### Configure a node to only handle write requests
 <!-- pytest.mark.skip -->
-```bash
+```bash { placeholders="CLUSTER_ID" }
 # Include your other server options, such as object store settings.
 influxdb3 serve \
-  --cluster-id cluster0 --node-id ingest0 \
+  --cluster-id CLUSTER_ID --node-id ingest0 \
   --mode ingest
 ```
 
 #### Configure a node to only run the Compactor
 <!-- pytest.mark.skip -->
-```bash
+```bash { placeholders="CLUSTER_ID" }
 # Include your other server options, such as object store settings.
 influxdb3 serve \
-  --cluster-id cluster0 --node-id compact0 \
+  --cluster-id CLUSTER_ID --node-id compact0 \
   --mode compact
 ```
 
 #### Configure a node to only run the Processing Engine
 <!-- pytest.mark.skip -->
-```bash
+```bash { placeholders="CLUSTER_ID" }
 # Include your other server options, such as object store settings.
 influxdb3 serve \
-  --cluster-id cluster0 --node-id process0 \
+  --cluster-id CLUSTER_ID --node-id process0 \
   --mode process \
   --plugin-dir /path/to/plugins
 ```

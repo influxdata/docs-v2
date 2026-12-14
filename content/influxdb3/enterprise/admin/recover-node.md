@@ -84,6 +84,11 @@ For more information about the upgraded storage engine, see
      --cluster-id CLUSTER_ID
    ```
 
+   Replace the following in the examples on this page:
+
+   - {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+   - {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
+
 2. **Stop the node gracefully** and wait for it to reach `stopped`.
    This drains the
    [WAL tail](/influxdb3/enterprise/reference/internals/durability/#wal-tail).
