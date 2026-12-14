@@ -97,10 +97,12 @@ For write-heavy workloads, insufficient memory allocation can cause performance 
 ### Example configuration for write-heavy workloads
 
 ```bash { placeholders="PERCENTAGE" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
+  {{< show-in "enterprise" >}}--cluster-id cluster0 \
+  {{< /show-in >}}--node-id node0 \
   --exec-mem-pool-size PERCENTAGE \
-  --gen1-duration 15m \
-  # ... other options
+  --gen1-duration 15m
 ```
 
 Replace {{% code-placeholder-key %}}`PERCENTAGE`{{% /code-placeholder-key %}} with the percentage

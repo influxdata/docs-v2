@@ -54,13 +54,13 @@ Pass the `--mode` parameter when starting the node to specify its capabilities:
 
 ```bash
 # Single mode
-influxdb3 serve --mode=ingest
+influxdb3 serve --cluster-id cluster0 --node-id node0 --mode=ingest
 
 # Multiple modes
-influxdb3 serve --mode=ingest,query
+influxdb3 serve --cluster-id cluster0 --node-id node0 --mode=ingest,query
 
 # All modes (default, for single-node Enterprise only)
-influxdb3 serve --mode=all
+influxdb3 serve --cluster-id cluster0 --node-id node0 --mode=all
 ```
 
 Available modes:
@@ -215,6 +215,7 @@ You can configure `datafusion` properties for additional tuning of query nodes:
 
 ```bash
 influxdb3 serve \
+  --cluster-id cluster0 --node-id node0 \
   --datafusion-config "datafusion.execution.batch_size:16384,datafusion.execution.target_partitions:60" \
   --mode=query
 ```

@@ -119,7 +119,7 @@ with your `influxdb3 serve` command:
 <!-- pytest.mark.skip -->
 ```bash { placeholders="AWS_(BUCKET_NAME|ACCESS_KEY_ID|SECRET_ACCESS_KEY)" }
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --object-store s3 \
   --bucket AWS_BUCKET_NAME \
   --aws-access-key-id AWS_ACCESS_KEY_ID \
@@ -147,7 +147,7 @@ with your `influxdb3 serve` command:
 <!-- pytest.mark.skip -->
 ```bash { placeholders="AZURE_(CONTAINER_NAME|STORAGE_ACCOUNT|STORAGE_ACCESS_KEY)" }
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --object-store azure \
   --bucket AZURE_CONTAINER_NAME \
   --azure-storage-account AZURE_STORAGE_ACCOUNT \
@@ -170,7 +170,7 @@ with your `influxdb3 serve` command:
 <!-- pytest.mark.skip -->
 ```bash { placeholders="GOOGLE_(BUCKET_NAME|SERVICE_ACCOUNT)" }
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --object-store google \
   --bucket GOOGLE_BUCKET_NAME \
   --google-service-account GOOGLE_SERVICE_ACCOUNT
@@ -203,24 +203,27 @@ Each node can run in one _or more_ of the following modes:
 #### Configure a node to only handle write requests
 <!-- pytest.mark.skip -->
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id ingest0 \
   --mode ingest
 ```
 
 #### Configure a node to only run the Compactor
 <!-- pytest.mark.skip -->
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id compact0 \
   --mode compact
 ```
 
 #### Configure a node to only run the Processing Engine
 <!-- pytest.mark.skip -->
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id process0 \
   --mode process \
   --plugin-dir /path/to/plugins
 ```

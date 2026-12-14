@@ -97,8 +97,9 @@ default `influxdb3 serve --help` output; use `--help-all` to list them.
 Use a short prefix to improve partitioning in object stores:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --engine-path-prefix mydata
 ```
 
@@ -109,8 +110,9 @@ results across both Parquet and `.pt` files.
 Disable hybrid mode to query only `.pt` data:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --disable-hybrid-query
 ```
 
@@ -132,8 +134,9 @@ Larger buffers reduce flush frequency and produce larger WAL files, but increase
 memory usage:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --wal-buffer-size 30MB
 ```
 
@@ -143,8 +146,9 @@ Control how frequently the WAL flushes and how many workers run flushes in
 parallel:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --wal-flush-interval 2s \
   --wal-flush-concurrency 8
 ```
@@ -162,8 +166,9 @@ to the `_internal` database.
 | [`--write-timestamp-max-future`](/influxdb3/enterprise/reference/config-options/#write-timestamp-max-future) | Reject explicit point timestamps newer than this duration relative to the time the write request was received. | _Not set (disabled)_ |
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --write-timestamp-max-past 24h \
   --write-timestamp-max-future 10m
 ```
@@ -185,8 +190,9 @@ into Gen0 files.
 Control when snapshot rotation triggers:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --snapshot-size 500MB \
   --snapshot-duration 15s
 ```
@@ -197,8 +203,9 @@ Set the size threshold that triggers background merge operations.
 Lower values result in more frequent merges:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --merge-threshold-size 125MB
 ```
 
@@ -216,8 +223,9 @@ Control the size of Gen0 files produced during merge operations.
 Control the size of Gen0 files for query and compaction performance:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --gen0-max-rows-per-file 5000000 \
   --gen0-max-file-size 50MB
 ```
@@ -275,8 +283,9 @@ Set the cache size to accommodate the files accessed by concurrent queries.
 Set the maximum size for the data file cache:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --file-cache-size 8GB
 ```
 
@@ -285,8 +294,9 @@ influxdb3 serve \
 Only cache files containing data within a recent time window:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --file-cache-recency 24h
 ```
 
@@ -295,8 +305,9 @@ influxdb3 serve \
 For dedicated ingest nodes, disable the data file cache to save memory:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --mode ingest \
   --disable-file-cache
 ```
@@ -320,8 +331,9 @@ Configure replication behavior for query nodes in distributed deployments.
 Control parallelism during query node recovery or catchup:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --mode query \
   --wal-replica-recovery-concurrency 16
 ```
@@ -331,8 +343,9 @@ influxdb3 serve \
 Configure ongoing replication performance:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --mode query \
   --wal-replica-steady-concurrency 4 \
   --wal-replica-queue-length 200
@@ -343,8 +356,9 @@ influxdb3 serve \
 Control the maximum buffer size for replicated data on query nodes:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --mode query \
   --replica-max-buffer-size 8GB
 ```
@@ -387,8 +401,9 @@ Set `--compactor-dispatch-target` to the same value on every compact node;
 the primary reads its own value to decide where work goes.
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --mode compact \
   --compactor-dispatch-target remote
 ```
@@ -419,8 +434,9 @@ them in a durable audit trail.
 Control total memory allocated to active compaction jobs:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --compactor-input-size-budget 8GB
 ```
 
@@ -429,8 +445,9 @@ influxdb3 serve \
 Control when windows receive their final compaction into L4:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --final-compaction-age 48h
 ```
 
@@ -457,8 +474,9 @@ doesn't fall.
 Raise the limit to let recovery proceed:
 
 ```bash
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id cluster0 --node-id node0 \
   --recover-deferred-snapshots \
   --recover-deferred-snapshots-in-flight-limit 32
 ```
