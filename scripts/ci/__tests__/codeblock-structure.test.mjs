@@ -41,6 +41,15 @@ test('allows complete continuations, escaped backslashes, and comments', () => {
   assert.deepEqual(check('sh', '# a comment ends with \\', '', 'ls'), []);
 });
 
+test('rejects whitespace after a continuation backslash', () => {
+  for (const space of [' ', '  ', '\t']) {
+    const errors = check('bash', `cmd \\${space}`, '  --b');
+    assert.equal(errors.length, 1, JSON.stringify(space));
+    assert.match(errors[0].message, /space after/);
+  }
+  assert.deepEqual(check('bash', "printf 'a\\\\' ", 'ls'), []);
+});
+
 test('requires a node ID on a full influxdb3 serve command', () => {
   const errors = check('bash', 'influxdb3 serve \\', '  --object-store file');
   assert.equal(errors.length, 1);
