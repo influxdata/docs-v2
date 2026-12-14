@@ -42,7 +42,7 @@ Provide the following:
 influxdb3 delete file_index \
   --host http://localhost:8585 \
   --database DATABASE_NAME \
-  --table TABLE_NAME \
+  --table TABLE_NAME
 ```
 
 Replace the following placeholders with your values:

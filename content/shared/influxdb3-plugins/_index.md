@@ -71,13 +71,27 @@ To activate the Processing Engine when running from a binary or source build, st
 >
 > Add the parent directory to your PATH; do not move the binary out of this directory.
 
-```bash {placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
+{{% show-in "core" %}}
+
+```bash {placeholders="NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
 influxdb3 serve \
   --node-id NODE_ID \
   --object-store OBJECT_STORE_TYPE \
-  --plugin-dir PLUGIN_DIR{{< show-in "enterprise" >}} \
-  --cluster-id CLUSTER_ID{{< /show-in >}}
+  --plugin-dir PLUGIN_DIR
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash {placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store OBJECT_STORE_TYPE \
+  --plugin-dir PLUGIN_DIR
+```
+
+{{% /show-in %}}
 
 In the example above, replace the following:
 
@@ -1180,15 +1194,31 @@ For air-gapped deployments or environments with strict security requirements, yo
 
 Start the server with `--package-manager disabled`:
 
-```bash { placeholders="CLUSTER_ID|NODE_ID" }
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID" }
 influxdb3 serve \
   --node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
-  --package-manager disabled{{< show-in "enterprise" >}} \
-  --cluster-id CLUSTER_ID{{< /show-in >}}
+  --package-manager disabled
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
+  --plugin-dir ~/.plugins \
+  --package-manager disabled
+```
+
+{{% /show-in %}}
 
 When package installation is disabled:
 - The Processing Engine continues to function normally for triggers
@@ -1200,7 +1230,9 @@ When package installation is disabled:
 
 Before disabling the package manager, install all required Python packages:
 
-```bash { placeholders="CLUSTER_ID|NODE_ID" }
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID" }
 # Install packages first
 influxdb3 install package pandas requests numpy
 
@@ -1210,9 +1242,27 @@ influxdb3 serve \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
-  --package-manager disabled{{< show-in "enterprise" >}} \
-  --cluster-id CLUSTER_ID{{< /show-in >}}
+  --package-manager disabled
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Install packages first
+influxdb3 install package pandas requests numpy
+
+# Then start with disabled package manager
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
+  --plugin-dir ~/.plugins \
+  --package-manager disabled
+```
+
+{{% /show-in %}}
 
 **Use cases for disabled package management:**
 - Air-gapped environments without internet access

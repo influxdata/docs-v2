@@ -96,14 +96,29 @@ For write-heavy workloads, insufficient memory allocation can cause performance 
 
 ### Example configuration for write-heavy workloads
 
-```bash { placeholders="CLUSTER_ID|NODE_ID|PERCENTAGE" }
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID|PERCENTAGE" }
 # Include your other server options, such as object store settings.
 influxdb3 serve \
   --node-id NODE_ID \
   --exec-mem-pool-size PERCENTAGE \
-  --gen1-duration 15m{{< show-in "enterprise" >}} \
-  --cluster-id CLUSTER_ID{{< /show-in >}}
+  --gen1-duration 15m
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID|PERCENTAGE" }
+# Include your other server options, such as object store settings.
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --exec-mem-pool-size PERCENTAGE \
+  --gen1-duration 15m
+```
+
+{{% /show-in %}}
 
 Replace the following in the examples on this page:
 

@@ -32,13 +32,27 @@ For the complete setup, see [Configure a standalone process node](/influxdb3/ent
 To activate the Processing Engine when running from a binary or source build, start your {{% product-name %}} server with the `--plugin-dir` option.
 The option tells {{% product-name %}} where to load your plugin files.
 
-```bash {placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
+{{% show-in "core" %}}
+
+```bash {placeholders="NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
 influxdb3 serve \
   --node-id NODE_ID \
   --object-store OBJECT_STORE_TYPE \
-  --plugin-dir PLUGIN_DIR{{< show-in "enterprise" >}} \
-  --cluster-id CLUSTER_ID{{< /show-in >}}
+  --plugin-dir PLUGIN_DIR
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash {placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store OBJECT_STORE_TYPE \
+  --plugin-dir PLUGIN_DIR
+```
+
+{{% /show-in %}}
 
 Replace the following:
 

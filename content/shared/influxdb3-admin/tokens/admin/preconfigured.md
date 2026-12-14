@@ -93,15 +93,31 @@ variable to provide the preconfigured offline admin token file:
 [Environment variable](#)
 {{% /code-tabs %}}
 {{% code-tab-content %}}
+{{% show-in "core" %}}
+
+<!-- pytest.mark.skip -->
+
+```bash { placeholders="NODE_ID|path/to/admin-token.json" }
+# Include your other server options, such as object store settings.
+influxdb3 serve \
+  --node-id NODE_ID \
+  --admin-token-file path/to/admin-token.json
+```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
 <!-- pytest.mark.skip -->
 
 ```bash { placeholders="CLUSTER_ID|NODE_ID|path/to/admin-token.json" }
 # Include your other server options, such as object store settings.
 influxdb3 serve \
   --node-id NODE_ID \
-  --admin-token-file path/to/admin-token.json{{< show-in "enterprise" >}} \
-  --cluster-id CLUSTER_ID{{< /show-in >}}
+  --cluster-id CLUSTER_ID \
+  --admin-token-file path/to/admin-token.json
 ```
+
+{{% /show-in %}}
 
 Replace the following in the examples on this page:
 
@@ -112,14 +128,30 @@ Replace the following in the examples on this page:
 
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
+{{% show-in "core" %}}
+
+<!-- pytest.mark.skip -->
+
+```bash { placeholders="NODE_ID|path/to/admin-token.json" }
+INFLUXDB3_ADMIN_TOKEN_FILE=path/to/admin-token.json
+
+# Include your other server options, such as object store settings.
+influxdb3 serve --node-id NODE_ID
+```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
 <!-- pytest.mark.skip -->
 
 ```bash { placeholders="CLUSTER_ID|NODE_ID|path/to/admin-token.json" }
 INFLUXDB3_ADMIN_TOKEN_FILE=path/to/admin-token.json
 
 # Include your other server options, such as object store settings.
-influxdb3 serve --node-id NODE_ID{{< show-in "enterprise" >}} --cluster-id CLUSTER_ID{{< /show-in >}}
+influxdb3 serve --node-id NODE_ID --cluster-id CLUSTER_ID
 ```
+
+{{% /show-in %}}
 
 {{% /code-tab-content %}}
 {{< /code-tabs-wrapper >}}

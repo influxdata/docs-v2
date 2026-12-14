@@ -908,15 +908,30 @@ Every command must run after the reader replaces the placeholders:
 - Don't put a `# ...` line inside a multi-line command.
   A comment after a `\` ends the command.
   To tell the reader to add options, write a comment above the command.
-- Put a product-conditional flag at the end of the command.
-  `show-in` and `hide-in` add a line break after their content,
-  so one in the middle of a command splits it:
+- Don't use `show-in` or `hide-in` inside a code block.
+  Write a separate, complete block for each product,
+  so a reader can read and copy one block as it is:
 
-  ```text
-  influxdb3 serve \
-    --node-id NODE_ID{{</* show-in "enterprise" */>}} \
-    --cluster-id CLUSTER_ID{{</* /show-in */>}}
+  ````markdown
+  {{%/* show-in "core" */%}}
+
+  ```bash
+  influxdb3 serve --node-id NODE_ID --object-store memory
   ```
+
+  {{%/* /show-in */%}}
+  {{%/* show-in "enterprise" */%}}
+
+  ```bash
+  influxdb3 serve --node-id NODE_ID --cluster-id CLUSTER_ID --object-store memory
+  ```
+
+  {{%/* /show-in */%}}
+  ````
+
+`yarn lint-codeblocks` fails on a `show-in` or `hide-in` inside a code block,
+on a trailing `\` that continues onto nothing,
+and on an `influxdb3 serve --object-store` command without a node ID.
 
 #### Writing Placeholder Descriptions
 

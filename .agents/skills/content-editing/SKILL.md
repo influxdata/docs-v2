@@ -37,8 +37,11 @@ human guidance, see [DOCS-CONTRIBUTING.md](../../../DOCS-CONTRIBUTING.md).
 
 Before you write or edit a command, apply
 [placeholders or literal values](../../../DOCS-SHORTCODES.md#placeholders-or-literal-values).
-`yarn lint-codeblocks` checks syntax only. It doesn't find a missing required
-argument or a `# ...` line that ends a command early.
+Write a separate, complete block for each product. Don't use `show-in` or
+`hide-in` inside a code block.
+
+Run `yarn lint-codeblocks <files>`. It checks syntax and command structure.
+It doesn't find every missing required argument.
 
 ## Examples that continue across sections
 
