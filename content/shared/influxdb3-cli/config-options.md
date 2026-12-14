@@ -70,18 +70,36 @@ influxdb3 --num-io-threads=4 serve \
 
 ##### Example environment variables
 
+{{% show-in "core" %}}
+
 <!--pytest.mark.skip-->
 
 ```sh
-{{% show-in "enterprise" %}}export INFLUXDB3_LICENSE_EMAIL=example@email.com
-export INFLUXDB3_CLUSTER_ID=cluster0
-{{% /show-in %}}export INFLUXDB3_NODE_ID=my-node
+export INFLUXDB3_NODE_ID=my-node
 export INFLUXDB3_OBJECT_STORE=file
 export INFLUXDB3_DATA_DIR=~/.influxdb3
 export INFLUXDB3_LOG_FILTER=info
 
 influxdb3 serve
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!--pytest.mark.skip-->
+
+```sh
+export INFLUXDB3_LICENSE_EMAIL=example@email.com
+export INFLUXDB3_CLUSTER_ID=cluster0
+export INFLUXDB3_NODE_ID=my-node
+export INFLUXDB3_OBJECT_STORE=file
+export INFLUXDB3_DATA_DIR=~/.influxdb3
+export INFLUXDB3_LOG_FILTER=info
+
+influxdb3 serve
+```
+
+{{% /show-in %}}
 
 ### Deprecated names
 
@@ -290,7 +308,7 @@ This option supports the following values:
 - `ingest`: Enables only data ingest capabilities
 - `query`: Enables only query capabilities
 - `compact`: Enables only compaction processes
-- `process`: Runs the [Processing Engine](/influxdb3/enterprise/reference/processing-engine/). A node running only `process` mode doesn't store writes or answer data queries. Requires [`--plugin-dir`](#plugin-dir). In a cluster, we recommend a [standalone process node](/influxdb3/enterprise/admin/processing-engine/). Start it with `--mode=process` and `--plugin-dir`. Setting `--plugin-dir` enables `process` mode on any node, even if `--mode` doesn't list `process`. Don't set `--plugin-dir` on nodes that shouldn't run plugins.
+- `process`: Runs the [Processing Engine](/influxdb3/enterprise/reference/processing-engine/). A node running only `process` mode doesn't store writes or answer data queries. Requires [`--plugin-dir`](#plugin-dir). In a cluster, we recommend a [standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/). Start it with `--mode=process` and `--plugin-dir`. Setting `--plugin-dir` enables `process` mode on any node, even if `--mode` doesn't list `process`. Don't set `--plugin-dir` on nodes that shouldn't run plugins.
 - `webui` *(3.11+)*: Serves the [InfluxDB 3 Explorer](/influxdb3/enterprise/admin/explorer-ui/) web UI from the server process as a WebAssembly (WASM) guest. `all` doesn't include `webui`, so name `webui` explicitly--for example, `--mode all,webui`. `webui` mode requires [`--webui-session-secret`](#webui-session-secret). Set [`--plugin-dir`](#plugin-dir) as well to use the plugin features in Explorer.
 
 You can specify multiple modes using a comma-delimited list (for example, `ingest,query`).
@@ -2596,12 +2614,13 @@ To disable the Processing Engine, ensure `plugin-dir` is not configured.
 {{% show-in "enterprise" %}}
 **Docker:** Use `INFLUXDB3_UNSET_VARS` to unset default environment variables that are preconfigured in the container image.
 
-`INFLUXDB3_UNSET_VARS` accepts a comma-separated list of environment variable names to unset in the container entrypoint before {{< product-name >}} starts.
+`INFLUXDB3_UNSET_VARS` accepts a space-separated list of environment variable names to unset in the container entrypoint before {{< product-name >}} starts.
 This lets you disable or override image defaults (for example, `INFLUXDB3_PLUGIN_DIR`, logging, or other configuration variables) without modifying the container image itself.
 
 To disable the default plugin directory, unset `INFLUXDB3_PLUGIN_DIR`:
 ```bash
-docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise
+docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise \
+  influxdb3 serve --cluster-id cluster0 --node-id node0 --object-store memory
 ```
 {{% /show-in %}}
 
@@ -2609,7 +2628,7 @@ docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise
 **Docker:** Use a custom entrypoint:
 
 ```bash
-docker run --entrypoint /bin/sh influxdb:3-core -c 'unset INFLUXDB3_PLUGIN_DIR && exec influxdb3 serve --object-store memory'
+docker run --entrypoint /bin/sh influxdb:3-core -c 'unset INFLUXDB3_PLUGIN_DIR && exec influxdb3 serve --node-id node0 --object-store memory'
 ```
 {{% /show-in %}}
 
@@ -2642,6 +2661,7 @@ When the Processing Engine is disabled:
 Specifies the base URL of the remote repository used when referencing plugins with the `gh:` prefix.
 When you create a trigger with a plugin filename starting with `gh:`, InfluxDB fetches
 the plugin code from this repository URL.
+For more information, see [Configure a plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/).
 
 The URL construction automatically handles trailing slashes—both formats work identically:
 
@@ -2656,21 +2676,57 @@ The URL construction automatically handles trailing slashes—both formats work 
 
 ##### Example usage
 
-```bash
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID" }
 # Use a custom organization repository
 influxdb3 serve \
+  --node-id NODE_ID \
   --plugin-dir ~/.plugins \
   --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
 
 # Use an internal mirror
 influxdb3 serve \
+  --node-id NODE_ID \
   --plugin-dir ~/.plugins \
   --plugin-repo "https://internal.company.com/influxdb-plugins/"
 
 # Set via environment variable
 export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
-influxdb3 serve --plugin-dir ~/.plugins
+influxdb3 serve --node-id NODE_ID --plugin-dir ~/.plugins
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Use a custom organization repository
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --plugin-dir ~/.plugins \
+  --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
+
+# Use an internal mirror
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --plugin-dir ~/.plugins \
+  --plugin-repo "https://internal.company.com/influxdb-plugins/"
+
+# Set via environment variable
+export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
+influxdb3 serve --node-id NODE_ID --cluster-id CLUSTER_ID --plugin-dir ~/.plugins
+```
+
+{{% /show-in %}}
+
+Replace the following in the examples on this page:
+
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+{{% /show-in %}}
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
 
 ***
 

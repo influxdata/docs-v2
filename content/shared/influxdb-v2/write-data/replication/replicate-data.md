@@ -180,7 +180,7 @@ Include the following parameters in your request:
 ```sh
 curl --request GET \
   http://localhost:8086/api/v2/remotes?orgID=INFLUX_OSS_ORG_ID \
-  --header 'Authorization: Token INFLUX_OSS_TOKEN' \
+  --header 'Authorization: Token INFLUX_OSS_TOKEN'
 ```
 
 ### Step 2: Create a replication stream (API)
@@ -263,7 +263,7 @@ Include the following parameters in your request:
 ```sh
 curl --request GET \
   http://localhost:8086/api/v2/replications?orgID=INFLUX_OSS_ORG_ID \
-  --header 'Authorization: Token INFLUX_OSS_TOKEN' \
+  --header 'Authorization: Token INFLUX_OSS_TOKEN'
 ```
 
 <!---------------------------------- END API ---------------------------------->

@@ -88,6 +88,24 @@ whose boundary the generator cannot determine.
 `content/shared/influxdb3-plugins/plugins-library/official/basic-transformation.md`
 is the worked example.
 
+## Review sync pull requests
+
+For automated docs-v2 sync PRs from `influxdata/influxdb3_plugins`, review the
+changed documentation for style, structure, and formatting. Treat the plugin
+development team's technical verification as complete. Use the PR diff and
+surrounding documentation as context.
+
+| Responsible | What to check |
+| --- | --- |
+| Plugin development team | Verify plugin behavior, supported versions, dependencies, installation and upgrade instructions, configuration, and whether upstream CLI and API examples run. |
+| Docs reviewer or review agent | Check clarity, terminology, and sentence-case headings. Check section order, placement of prerequisites before dependent steps, and placement of examples next to the relevant instructions. Check Markdown, code fences and language identifiers, inline code, placeholders, lists, and Hugo shortcodes. Verify that CLI and API examples still run after sync changes to code or formatting. Check for altered quoting, indentation, or line continuations. Apply Google developer documentation style and [docs-v2 contribution guidelines](../../DOCS-CONTRIBUTING.md). |
+
+For each editorial finding, include the file and line, the impact on the
+reader, and a concrete edit. Route generated prose to its upstream README,
+formatting introduced by the sync to the transformer, and hand-owned content
+to docs-v2. If the diff needs no editorial changes, say so. Return the review
+to the requester for approval before posting comments or changing branches.
+
 ## How a sync run works
 
 1. Fetch `index.json` from the `registry` release of `influxdb3_plugins` and
@@ -221,6 +239,38 @@ Track that follow-up in [DAR #852](https://github.com/influxdata/DAR/issues/852)
 Keep their names unlinked in the Cloud landing page until those drafts are ready.
 Don't remove `draft` based only on an upstream README example.
 The onboarding guide and the other three Cloud plugin pages don't depend on these answers.
+
+### Review Cloud plugin changes
+
+Use [Cloud prerequisites](../../content/influxdb3/cloud/plugins/_index.md) for the enablement and authorization procedure.
+Keep CLI examples self-contained with the host, instance admin token, and database.
+Define each placeholder before its first command.
+When you verify output, use the database and table from that example.
+Keep a trigger's existence, a successful plugin run, and the plugin's output as separate checks.
+
+Match Core and Enterprise page-title and navigation conventions unless a product difference requires another title.
+Keep Cloud descriptions specific to its supported plugins and trigger types.
+Use the site's generated **On this page** navigation rather than a manual table of contents.
+
+Verify Cloud support with Cloud product documentation or confirmation from its owner.
+Engine documentation, upstream plugin code, and gateway routes don't establish successful hosted execution or customer access to server-side files.
+Keep internal evidence and unanswered product questions in the appropriate tracker.
+Use PR descriptions to identify the resulting documentation changes and remaining checks.
+
+Changes to wording that apply across deployments belong in the upstream plugin README.
+Regenerate the Core and Enterprise shared pages after those upstream changes land.
+Keep Cloud filenames, permissions, enablement, and managed-service restrictions in the Cloud configuration.
+For ownership of generated and hand-maintained regions, see [Ownership](#ownership).
+
+Track the remaining work separately:
+
+- [DAR #852](https://github.com/influxdata/DAR/issues/852): installed Cloud versions, credentials, supported security modes, and certificate/key provisioning and rotation.
+- [docs-v2 #8118](https://github.com/influxdata/docs-v2/issues/8118): hosted trigger lifecycle, supported metadata and log checks, and trial eligibility confirmation.
+- [docs-v2 #8115](https://github.com/influxdata/docs-v2/issues/8115): prepare the task-based guide approach for Core, Enterprise, and Cloud before publishing the new Cloud introduction.
+
+For draft-page rendering, limit a Hugo render segment to `/influxdb3/cloud/plugins/**`.
+This checks all seven Cloud pages without rendering unrelated shared source files as standalone product pages.
+Build and link results validate the documentation, not hosted plugin behavior.
 
 ## Registry coverage
 

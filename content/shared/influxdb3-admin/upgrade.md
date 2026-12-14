@@ -61,7 +61,7 @@ Also review these {{% product-name %}} changes:
 - **Processing Engine in a cluster**: WAL triggers can now process writes from every ingest node.
   The default `--node-spec all` selects every process node.
   We recommend migrating plugins to a standalone process node.
-  See [Migrate to a standalone process node](/influxdb3/version/admin/processing-engine/#migrate-to-a-standalone-process-node).
+  See [Migrate to a standalone process node](/influxdb3/version/admin/processing-engine/standalone-process-node/#migrate-to-a-standalone-process-node).
 - **Username and password sessions must be renewed**: Access tokens issued to users who sign in with a username and password must now carry the cluster's catalog UUID. Tokens issued before 3.12 are rejected: refresh the token or sign in again. API tokens aren't affected.
 - **Orphaned file cleanup starts automatically (upgraded storage engine)**: The primary compactor begins finding and deleting unreferenced compacted files a few minutes after it first starts on 3.12, then repeats every 7 days. To only report candidates without deleting them, set `--compactor-sweep-mode dry-run`. To turn cleanup off, set `--compactor-sweep-interval off`. See [Orphaned file cleanup](/influxdb3/version/admin/orphaned-file-cleanup/).
 - **Distributed compaction is available (beta, upgraded storage engine)**: Compaction jobs can now run on every compact node instead of only the node that holds the compactor lease. It's off by default (`--compactor-dispatch-target local`), so upgrading alone doesn't change where compaction runs. See [Distributed compaction](/influxdb3/version/admin/distributed-compaction/).
