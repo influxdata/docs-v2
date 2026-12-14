@@ -1,5 +1,5 @@
 ---
-description: "Telegraf plugin for collecting metrics from Sensors"
+description: "Telegraf plugin for collecting metrics from sensors"
 menu:
   telegraf_v1_ref:
     parent: input_plugins_reference
