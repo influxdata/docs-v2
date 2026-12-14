@@ -8,6 +8,37 @@ menu:
 weight: 101
 ---
 
+## v2.10.3 {date="2026-12-07"}
+
+### Features
+
+- Add the [`storage-series-id-set-cache-max-size`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-max-size),
+  [`storage-series-id-set-cache-target-hit-rate`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-target-hit-rate),
+  and [`storage-series-id-set-cache-shrink-conservatism`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-shrink-conservatism)
+  options to enable adaptive sizing of the TSI series ID set cache.
+  Set these options with flags, environment variables, or configuration file keys.
+  Adaptive sizing is disabled by default.
+  `influxd upgrade` maps the matching 1.x `data.series-id-set-cache-*` options to these options.
+
+### Bug fixes
+
+- Apply the [`storage-series-id-set-cache-size`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-size) default of `100`.
+  Previously, an unset value resolved to `0`, which disabled the cache.
+  An explicit `0` still disables it.
+- Exit with status `78` (configuration error) when the storage configuration is invalid,
+  and report the error on the storage engine check in `/health` and `/ready`.
+- Keep TSI index files open until merged series ID set results are no longer in use.
+- Reject configuration-file boolean values for the floating-point
+  [`storage-series-id-set-cache-target-hit-rate`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-target-hit-rate) and
+  [`storage-series-id-set-cache-shrink-conservatism`](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-shrink-conservatism)
+  options instead of interpreting them as `1` or `0`.
+- Identify the correct configuration key when the
+  [series file snapshot compaction limit](/influxdb/v2/reference/config-options/#storage-series-file-max-concurrent-snapshot-compactions) is negative.
+
+### Maintenance
+
+- Update `go.opentelemetry.io/otel/trace` from 1.45.0 to 1.47.0.
+
 ## v2.10.1 {date="2026-11-17"}
 
 ### Features

@@ -53,7 +53,7 @@ to update an organization. Provide the following:
 influx org update \
   --org-id ORG_ID \
   --name NEW_ORG_NAME \
-  --description NEW_ORG_DESCRIPTION \
+  --description NEW_ORG_DESCRIPTION
 ```
 
 Replace the following:

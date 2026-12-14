@@ -315,3 +315,47 @@ test('go fixture produces expected full-page output', () => {
   });
   assert.equal(page.trim(), expected.trim());
 });
+
+test('renders the JavaScript v2.4.0 breaking change as an Important alert', () => {
+  const warning =
+    'Node v20 support is dropped. Node v22 or newer is now required ([#881](https://github.com/InfluxCommunity/influxdb3-js/pull/881)).';
+  const input = [
+    '## 2.4.0 [2026-08-27]',
+    '',
+    `> :warning: **Breaking Changes**: ${warning}`,
+  ];
+  const expected = [
+    '## v2.4.0 {date="2026-08-27"}',
+    '',
+    '> [!Important]',
+    '> #### Breaking changes',
+    '>',
+    `> ${warning}`,
+  ];
+  assert.equal(transformChangelog(input.join('\n')).body, expected.join('\n'));
+});
+
+test('preserves new warning details, quoted continuations, and other warnings', () => {
+  const input = [
+    '## 3.0.0 [2027-01-01]',
+    '> :warning: **Breaking Changes**: Rename `write` to `writeBatch`.',
+    '> See the [migration guide](./migration.md).',
+    '',
+    '> :warning: Retry once.',
+  ];
+  const { body, latestVersion } = transformChangelog(input.join('\n'));
+  assert.equal(latestVersion, '3.0.0');
+  assert.equal(body, [
+    '## v3.0.0 {date="2027-01-01"}',
+    '> [!Important]',
+    '> #### Breaking changes',
+    '>',
+    '> Rename `write` to `writeBatch`.',
+    ...input.slice(2),
+  ].join('\n'));
+});
+
+test('preserves literal warning markup in a fenced example', () => {
+  const example = '~~~~markdown\n> :warning: **Breaking Changes**: Example.\n~~~~';
+  assert.equal(transformChangelog(example).body, example);
+});

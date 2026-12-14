@@ -44,8 +44,8 @@ of the following:
   SHOW MEASUREMENTS ON DATABASE_NAME
   ```
 
-- If using the [InfluxDB v1 query API](/influxdb3/version/api/query-data/#operation/GetV1ExecuteQuery),
-  Include the `db` query parameter in your request:
+- If using the {{% hide-in "cloud" %}}[InfluxDB v1 query API](/influxdb3/version/api/query-data/#operation/GetV1ExecuteQuery){{% /hide-in %}}{{% show-in "cloud" %}}InfluxDB v1 query API{{% /show-in %}},
+  include the `db` query parameter in your request:
 
   ```sh { placeholders="DATABASE_(NAME|TOKEN)" }
   curl --get {{< influxdb/host-url >}}/query \
