@@ -52,6 +52,7 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
     ## On most platforms used, smartctl requires root access. Setting 'use_sudo'
     ## to true will make use of sudo to run smartctl. Sudo must be configured to
     ## allow the telegraf user to run smartctl without a password.
+    ## On OpenBSD, doas is used instead of sudo.
     # use_sudo = false
 
     ## Devices to include or exclude
@@ -93,7 +94,7 @@ need to use sudo.
 Users need the following in the Telegraf config:
 
 ```toml
-[[inputs.smart_json]]
+[[inputs.smartctl]]
   use_sudo = true
 ```
 
