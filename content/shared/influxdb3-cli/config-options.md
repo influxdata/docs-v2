@@ -2658,25 +2658,32 @@ The URL construction automatically handles trailing slashes—both formats work 
 
 ##### Example usage
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
 # Use a custom organization repository
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id cluster0 \
-  {{< /show-in >}}--node-id node0 \
+  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
+  {{< /show-in >}}--node-id NODE_ID \
   --plugin-dir ~/.plugins \
   --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
 
 # Use an internal mirror
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id cluster0 \
-  {{< /show-in >}}--node-id node0 \
+  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
+  {{< /show-in >}}--node-id NODE_ID \
   --plugin-dir ~/.plugins \
   --plugin-repo "https://internal.company.com/influxdb-plugins/"
 
 # Set via environment variable
 export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
-influxdb3 serve {{< show-in "enterprise" >}}--cluster-id cluster0 {{< /show-in >}}--node-id node0 --plugin-dir ~/.plugins
+influxdb3 serve {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID {{< /show-in >}}--node-id NODE_ID --plugin-dir ~/.plugins
 ```
+
+Replace the following in the examples on this page:
+
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+{{% /show-in %}}
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
 
 ***
 

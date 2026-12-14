@@ -46,9 +46,14 @@ dashboarding UI.
 Include `webui` in `--mode` and set
 [`--webui-session-secret`](/influxdb3/enterprise/reference/config-options/#webui-session-secret):
 
-```bash { placeholders="WEBUI_SESSION_SECRET" }
-influxdb3 serve --cluster-id cluster0 --node-id node0 --mode all,webui --webui-session-secret WEBUI_SESSION_SECRET
+```bash { placeholders="CLUSTER_ID|NODE_ID|WEBUI_SESSION_SECRET" }
+influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID --mode all,webui --webui-session-secret WEBUI_SESSION_SECRET
 ```
+
+Replace the following in the examples on this page:
+
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
 
 Replace {{% code-placeholder-key %}}`WEBUI_SESSION_SECRET`{{% /code-placeholder-key %}}
 with a unique secret. Every node in the cluster that runs `webui` mode must
@@ -95,8 +100,8 @@ To use the plugin features in Explorer, create a directory and pass it to
 To try Explorer without setting up user authentication, start the server
 with `--without-auth`:
 
-```bash
-influxdb3 serve --cluster-id cluster0 --node-id node0 --mode all,webui \
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID --mode all,webui \
   --webui-session-secret local-dev-only \
   --without-auth
 ```
@@ -185,8 +190,8 @@ CLI OAuth login), set
 [`--webui-public-uri`](/influxdb3/enterprise/reference/config-options/#webui-public-uri)
 together with `--oauth-client-id`, `--oauth-issuer`, and `--oauth-audience`:
 
-```bash { placeholders="WEBUI_SESSION_SECRET|WEBUI_PUBLIC_URI|OAUTH_CLIENT_ID" }
-influxdb3 serve --cluster-id cluster0 --node-id node0 --mode all,webui \
+```bash { placeholders="CLUSTER_ID|NODE_ID|WEBUI_SESSION_SECRET|WEBUI_PUBLIC_URI|OAUTH_CLIENT_ID" }
+influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID --mode all,webui \
   --webui-session-secret WEBUI_SESSION_SECRET \
   --user-auth-type oauth \
   --oauth-issuer https://my-idp.example.com/ \

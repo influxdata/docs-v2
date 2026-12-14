@@ -95,23 +95,30 @@ variable to provide the preconfigured offline admin token file:
 {{% code-tab-content %}}
 <!-- pytest.mark.skip -->
 
-```bash { placeholders="path/to/admin-token.json" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|path/to/admin-token.json" }
 # Include your other server options, such as object store settings.
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id cluster0 \
-  {{< /show-in >}}--node-id node0 \
+  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
+  {{< /show-in >}}--node-id NODE_ID \
   --admin-token-file path/to/admin-token.json
 ```
+
+Replace the following in the examples on this page:
+
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+{{% /show-in %}}
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
 
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
 <!-- pytest.mark.skip -->
 
-```bash { placeholders="path/to/admin-token.json" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|path/to/admin-token.json" }
 INFLUXDB3_ADMIN_TOKEN_FILE=path/to/admin-token.json
 
 # Include your other server options, such as object store settings.
-influxdb3 serve {{< show-in "enterprise" >}}--cluster-id cluster0 {{< /show-in >}}--node-id node0
+influxdb3 serve {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID {{< /show-in >}}--node-id NODE_ID
 ```
 
 {{% /code-tab-content %}}

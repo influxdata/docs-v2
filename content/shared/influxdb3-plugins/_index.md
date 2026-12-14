@@ -1180,10 +1180,10 @@ For air-gapped deployments or environments with strict security requirements, yo
 
 Start the server with `--package-manager disabled`:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id cluster0 \
-  {{< /show-in >}}--node-id node0 \
+  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
+  {{< /show-in >}}--node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
@@ -1200,14 +1200,14 @@ When package installation is disabled:
 
 Before disabling the package manager, install all required Python packages:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
 # Install packages first
 influxdb3 install package pandas requests numpy
 
 # Then start with disabled package manager
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id cluster0 \
-  {{< /show-in >}}--node-id node0 \
+  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
+  {{< /show-in >}}--node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
