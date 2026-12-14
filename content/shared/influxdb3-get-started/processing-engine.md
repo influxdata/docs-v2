@@ -69,15 +69,33 @@ See [Configure a standalone process node](/influxdb3/enterprise/admin/processing
 > [!Note]
 > If you manually installed {{% product-name %}} from a tar archive, ensure the `influxdb3` binary and `python/` directory remain in the same parent directory. The install script handles this automatically.
 
+{{% show-in "core" %}}
+
 <!-- pytest.mark.skip -->
-```bash {placeholders="CLUSTER_ID|NODE_ID|PLUGIN_DIR"}
+
+```bash {placeholders="NODE_ID|PLUGIN_DIR"}
 influxdb3 serve \
   --node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
-  --plugin-dir PLUGIN_DIR{{< show-in "enterprise" >}} \
-  --cluster-id CLUSTER_ID{{< /show-in >}}
+  --plugin-dir PLUGIN_DIR
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!-- pytest.mark.skip -->
+
+```bash {placeholders="CLUSTER_ID|NODE_ID|PLUGIN_DIR"}
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
+  --plugin-dir PLUGIN_DIR
+```
+
+{{% /show-in %}}
 
 Replace the following:
 

@@ -58,16 +58,33 @@ On this page, _file server_ means the server that hosts the plugin files.
 Start the server with `--plugin-repo` set to the [base URL](#set-the-base-url) of the file server.
 If the file server requires a username and password, add them to the URL:
 
-```bash { placeholders="CLUSTER_ID|NODE_ID|USERNAME|PASSWORD" }
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID|USERNAME|PASSWORD" }
 # Start the server with a custom plugin repository
 influxdb3 serve \
   --node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
-  --plugin-repo "https://USERNAME:PASSWORD@internal.company.com/influxdb-plugins/"{{< show-in "enterprise" >}} \
-  --cluster-id CLUSTER_ID{{< /show-in >}}
+  --plugin-repo "https://USERNAME:PASSWORD@internal.company.com/influxdb-plugins/"
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID|USERNAME|PASSWORD" }
+# Start the server with a custom plugin repository
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
+  --plugin-dir ~/.plugins \
+  --plugin-repo "https://USERNAME:PASSWORD@internal.company.com/influxdb-plugins/"
+```
+
+{{% /show-in %}}
 
 Replace the following in the examples on this page:
 

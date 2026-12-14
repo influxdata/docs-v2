@@ -70,18 +70,36 @@ influxdb3 --num-io-threads=4 serve \
 
 ##### Example environment variables
 
+{{% show-in "core" %}}
+
 <!--pytest.mark.skip-->
 
 ```sh
-{{% show-in "enterprise" %}}export INFLUXDB3_LICENSE_EMAIL=example@email.com
-export INFLUXDB3_CLUSTER_ID=cluster0
-{{% /show-in %}}export INFLUXDB3_NODE_ID=my-node
+export INFLUXDB3_NODE_ID=my-node
 export INFLUXDB3_OBJECT_STORE=file
 export INFLUXDB3_DATA_DIR=~/.influxdb3
 export INFLUXDB3_LOG_FILTER=info
 
 influxdb3 serve
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!--pytest.mark.skip-->
+
+```sh
+export INFLUXDB3_LICENSE_EMAIL=example@email.com
+export INFLUXDB3_CLUSTER_ID=cluster0
+export INFLUXDB3_NODE_ID=my-node
+export INFLUXDB3_OBJECT_STORE=file
+export INFLUXDB3_DATA_DIR=~/.influxdb3
+export INFLUXDB3_LOG_FILTER=info
+
+influxdb3 serve
+```
+
+{{% /show-in %}}
 
 ### Deprecated names
 
@@ -2658,25 +2676,50 @@ The URL construction automatically handles trailing slashes—both formats work 
 
 ##### Example usage
 
-```bash { placeholders="CLUSTER_ID|NODE_ID" }
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID" }
 # Use a custom organization repository
 influxdb3 serve \
   --node-id NODE_ID \
   --plugin-dir ~/.plugins \
-  --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"{{< show-in "enterprise" >}} \
-  --cluster-id CLUSTER_ID{{< /show-in >}}
+  --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
 
 # Use an internal mirror
 influxdb3 serve \
   --node-id NODE_ID \
   --plugin-dir ~/.plugins \
-  --plugin-repo "https://internal.company.com/influxdb-plugins/"{{< show-in "enterprise" >}} \
-  --cluster-id CLUSTER_ID{{< /show-in >}}
+  --plugin-repo "https://internal.company.com/influxdb-plugins/"
 
 # Set via environment variable
 export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
-influxdb3 serve --node-id NODE_ID --plugin-dir ~/.plugins{{< show-in "enterprise" >}} --cluster-id CLUSTER_ID{{< /show-in >}}
+influxdb3 serve --node-id NODE_ID --plugin-dir ~/.plugins
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Use a custom organization repository
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --plugin-dir ~/.plugins \
+  --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
+
+# Use an internal mirror
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --plugin-dir ~/.plugins \
+  --plugin-repo "https://internal.company.com/influxdb-plugins/"
+
+# Set via environment variable
+export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
+influxdb3 serve --node-id NODE_ID --cluster-id CLUSTER_ID --plugin-dir ~/.plugins
+```
+
+{{% /show-in %}}
 
 Replace the following in the examples on this page:
 

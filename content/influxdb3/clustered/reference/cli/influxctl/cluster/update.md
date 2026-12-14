@@ -54,5 +54,5 @@ influxctl cluster update \
   --category contract \
   --ingestor-units 3 \
   --compactor-units 1 \
-  --query-units 1 \
+  --query-units 1
 ```

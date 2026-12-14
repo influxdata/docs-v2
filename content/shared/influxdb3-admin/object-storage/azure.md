@@ -79,6 +79,8 @@ container name.
 - `--azure-storage-account`: Your storage account name ({{% code-placeholder-key %}}`AZURE_STORAGE_ACCOUNT`{{% /code-placeholder-key %}})
 - `--azure-storage-access-key`: One of your storage account's access keys ({{% code-placeholder-key %}}`AZURE_STORAGE_ACCESS_KEY`{{% /code-placeholder-key %}})
 
+{{% show-in "core" %}}
+
 <!-- pytest.mark.skip -->
 
 ```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|AZURE_STORAGE_ACCOUNT|AZURE_STORAGE_ACCESS_KEY" }
@@ -87,9 +89,25 @@ influxdb3 serve \
   --object-store azure \
   --bucket influxdb3 \
   --azure-storage-account AZURE_STORAGE_ACCOUNT \
-  --azure-storage-access-key AZURE_STORAGE_ACCESS_KEY{{< show-in "enterprise" >}} \
-  --cluster-id INFLUXDB_CLUSTER_ID{{< /show-in >}}
+  --azure-storage-access-key AZURE_STORAGE_ACCESS_KEY
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!-- pytest.mark.skip -->
+
+```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|AZURE_STORAGE_ACCOUNT|AZURE_STORAGE_ACCESS_KEY" }
+influxdb3 serve \
+  --node-id INFLUXDB_NODE_ID \
+  --cluster-id INFLUXDB_CLUSTER_ID \
+  --object-store azure \
+  --bucket influxdb3 \
+  --azure-storage-account AZURE_STORAGE_ACCOUNT \
+  --azure-storage-access-key AZURE_STORAGE_ACCESS_KEY
+```
+
+{{% /show-in %}}
 
 <!---------------------------- END COMMAND OPTIONS ---------------------------->
 {{% /tab-content %}}
@@ -103,11 +121,12 @@ influxdb3 serve \
 - `AZURE_STORAGE_ACCOUNT`: Your storage account name
 - `AZURE_STORAGE_ACCESS_KEY`: One of your storage account's access keys
 
+{{% show-in "core" %}}
+
 <!-- pytest.mark.skip -->
 
 ```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|AZURE_STORAGE_ACCOUNT|AZURE_STORAGE_ACCESS_KEY" }
-{{< show-in "enterprise" >}}export INFLUXDB3_CLUSTER_ID=INFLUXDB_CLUSTER_ID
-{{< /show-in >}}export INFLUXDB3_NODE_ID=INFLUXDB_NODE_ID
+export INFLUXDB3_NODE_ID=INFLUXDB_NODE_ID
 export INFLUXDB3_OBJECT_STORE=azure
 export INFLUXDB3_BUCKET=influxdb3
 export AZURE_STORAGE_ACCOUNT=AZURE_STORAGE_ACCOUNT
@@ -115,6 +134,24 @@ export AZURE_STORAGE_ACCESS_KEY=AZURE_STORAGE_ACCESS_KEY
 
 influxdb3 serve
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!-- pytest.mark.skip -->
+
+```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|AZURE_STORAGE_ACCOUNT|AZURE_STORAGE_ACCESS_KEY" }
+export INFLUXDB3_CLUSTER_ID=INFLUXDB_CLUSTER_ID
+export INFLUXDB3_NODE_ID=INFLUXDB_NODE_ID
+export INFLUXDB3_OBJECT_STORE=azure
+export INFLUXDB3_BUCKET=influxdb3
+export AZURE_STORAGE_ACCOUNT=AZURE_STORAGE_ACCOUNT
+export AZURE_STORAGE_ACCESS_KEY=AZURE_STORAGE_ACCESS_KEY
+
+influxdb3 serve
+```
+
+{{% /show-in %}}
 
 <!------------------------- END ENVIRONMENT VARIABLES ------------------------->
 {{% /tab-content %}}

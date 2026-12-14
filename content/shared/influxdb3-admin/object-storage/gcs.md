@@ -78,6 +78,8 @@ variables with the `influxdb3 serve` command:
 - `--google-service-account`: Path to your service account JSON key file
   ({{% code-placeholder-key %}}`/path/to/service-account.json`{{% /code-placeholder-key %}})
 
+{{% show-in "core" %}}
+
 <!-- pytest.mark.skip -->
 
 ```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|/path/to/service-account\.json" }
@@ -85,9 +87,24 @@ influxdb3 serve \
   --node-id INFLUXDB_NODE_ID \
   --object-store google \
   --bucket influxdb3 \
-  --google-service-account /path/to/service-account.json{{< show-in "enterprise" >}} \
-  --cluster-id INFLUXDB_CLUSTER_ID{{< /show-in >}}
+  --google-service-account /path/to/service-account.json
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!-- pytest.mark.skip -->
+
+```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|/path/to/service-account\.json" }
+influxdb3 serve \
+  --node-id INFLUXDB_NODE_ID \
+  --cluster-id INFLUXDB_CLUSTER_ID \
+  --object-store google \
+  --bucket influxdb3 \
+  --google-service-account /path/to/service-account.json
+```
+
+{{% /show-in %}}
 
 <!---------------------------- END COMMAND OPTIONS ---------------------------->
 {{% /tab-content %}}
@@ -100,17 +117,35 @@ influxdb3 serve \
 - `INFLUXDB3_BUCKET`: `influxdb3`
 - `GOOGLE_SERVICE_ACCOUNT`: Path to your service account JSON key file
 
+{{% show-in "core" %}}
+
 <!-- pytest.mark.skip -->
 
 ```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|/path/to/service-account\.json" }
-{{< show-in "enterprise" >}}export INFLUXDB3_CLUSTER_ID=INFLUXDB_CLUSTER_ID
-{{< /show-in >}}export INFLUXDB3_NODE_ID=INFLUXDB_NODE_ID
+export INFLUXDB3_NODE_ID=INFLUXDB_NODE_ID
 export INFLUXDB3_OBJECT_STORE=google
 export INFLUXDB3_BUCKET=influxdb3
 export GOOGLE_SERVICE_ACCOUNT=/path/to/service-account.json
 
 influxdb3 serve
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!-- pytest.mark.skip -->
+
+```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|/path/to/service-account\.json" }
+export INFLUXDB3_CLUSTER_ID=INFLUXDB_CLUSTER_ID
+export INFLUXDB3_NODE_ID=INFLUXDB_NODE_ID
+export INFLUXDB3_OBJECT_STORE=google
+export INFLUXDB3_BUCKET=influxdb3
+export GOOGLE_SERVICE_ACCOUNT=/path/to/service-account.json
+
+influxdb3 serve
+```
+
+{{% /show-in %}}
 
 <!------------------------- END ENVIRONMENT VARIABLES ------------------------->
 {{% /tab-content %}}
