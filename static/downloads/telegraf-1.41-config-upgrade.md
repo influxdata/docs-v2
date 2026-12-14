@@ -476,12 +476,12 @@ Source: [influxdata/telegraf#19868](https://github.com/influxdata/telegraf/pull/
   If some matched metrics lack `sum` and `count` fields, suggest narrowing `metric_histogram`
   so it no longer matches them.
 
-In 1.40, the plugin checked the metric's own type to decide whether to send a histogram.
-A metric that matched `metric_histogram` but wasn't typed as a histogram
-went out as separate cumulative series, such as `<name>_sum/histogram` and `<name>_count/histogram`.
-In 1.41, the plugin checks the type after its filters apply,
-so a matched metric goes out as one `<name>/histogram` distribution.
-A matched metric without `sum` and `count` fields is dropped, and the plugin logs an error.
+In 1.40, a metric that matched `metric_histogram` but wasn't typed as a histogram went out as separate series for its fields. In 1.41, a matching metric is sent as one distribution if the plugin can build it.
+
+- With the default `path` format, the distribution name is `PREFIX/NAMESPACE/METRIC`.
+- With `official`, the distribution name is `PREFIX/NAMESPACE_METRIC/histogram`.
+
+Use your configured prefix, namespace, and metric name. If the namespace is empty, omit it and its separator. If `sum` or `count` is missing or isn't numeric, the plugin drops the point and logs an error.
 
 Source: [influxdata/telegraf#20127](https://github.com/influxdata/telegraf/pull/20127)
 
