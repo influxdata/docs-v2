@@ -70,15 +70,23 @@ See [Configure a standalone process node](/influxdb3/enterprise/admin/processing
 > If you manually installed {{% product-name %}} from a tar archive, ensure the `influxdb3` binary and `python/` directory remain in the same parent directory. The install script handles this automatically.
 
 <!-- pytest.mark.skip -->
-```bash {placeholders="PLUGIN_DIR"}
+```bash {placeholders="CLUSTER_ID|NODE_ID|PLUGIN_DIR"}
 influxdb3 serve \
-  # ...
+  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
+  {{< /show-in >}}--node-id NODE_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
   --plugin-dir PLUGIN_DIR
 ```
 
-Replace {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}
-with the path to your plugin directory. This path can be absolute or relative
-to the current working directory of the `influxdb3` server.
+Replace the following:
+
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+{{% /show-in %}}
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: a unique identifier for your server
+- {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}: the path to your plugin directory.
+  The path can be absolute or relative to the current working directory of the `influxdb3` server.
 
 ## Create a plugin
 

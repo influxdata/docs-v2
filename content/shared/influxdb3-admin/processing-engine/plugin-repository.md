@@ -61,7 +61,8 @@ If the file server requires a username and password, add them to the URL:
 ```bash { placeholders="USERNAME|PASSWORD" }
 # Start the server with a custom plugin repository
 influxdb3 serve \
-  --node-id node0 \
+  {{< show-in "enterprise" >}}--cluster-id cluster0 \
+  {{< /show-in >}}--node-id node0 \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \

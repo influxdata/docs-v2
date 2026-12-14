@@ -71,15 +71,19 @@ To activate the Processing Engine when running from a binary or source build, st
 >
 > Add the parent directory to your PATH; do not move the binary out of this directory.
 
-```bash {placeholders="NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
+```bash {placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
 influxdb3 serve \
-  --node-id NODE_ID \
+  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
+  {{< /show-in >}}--node-id NODE_ID \
   --object-store OBJECT_STORE_TYPE \
   --plugin-dir PLUGIN_DIR
 ```
 
 In the example above, replace the following:
 
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: ID of your cluster
+{{% /show-in %}}
 - {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: Unique identifier for your instance
 - {{% code-placeholder-key %}}`OBJECT_STORE_TYPE`{{% /code-placeholder-key %}}: Type of object store (for example, file or s3)
 - {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}: Absolute path to the directory where plugin files are stored. Store all plugin files in this directory or its subdirectories.
@@ -1178,7 +1182,8 @@ Start the server with `--package-manager disabled`:
 
 ```bash
 influxdb3 serve \
-  --node-id node0 \
+  {{< show-in "enterprise" >}}--cluster-id cluster0 \
+  {{< /show-in >}}--node-id node0 \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
@@ -1201,6 +1206,10 @@ influxdb3 install package pandas requests numpy
 
 # Then start with disabled package manager
 influxdb3 serve \
+  {{< show-in "enterprise" >}}--cluster-id cluster0 \
+  {{< /show-in >}}--node-id node0 \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
   --package-manager disabled
 ```
