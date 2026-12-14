@@ -32,15 +32,19 @@ For the complete setup, see [Configure a standalone process node](/influxdb3/ent
 To activate the Processing Engine when running from a binary or source build, start your {{% product-name %}} server with the `--plugin-dir` option.
 The option tells {{% product-name %}} where to load your plugin files.
 
-```bash {placeholders="NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
+```bash {placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
 influxdb3 serve \
-  --node-id NODE_ID \
+  {{< show-in "enterprise" >}}--cluster-id CLUSTER_ID \
+  {{< /show-in >}}--node-id NODE_ID \
   --object-store OBJECT_STORE_TYPE \
   --plugin-dir PLUGIN_DIR
 ```
 
 Replace the following:
 
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+{{% /show-in %}}
 - {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: a unique identifier for your instance
 - {{% code-placeholder-key %}}`OBJECT_STORE_TYPE`{{% /code-placeholder-key %}}: the type of object store, such as `file` or `s3`
 - {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}: the absolute path to the directory where plugin files are stored.
@@ -68,10 +72,11 @@ Docker images set `INFLUXDB3_PLUGIN_DIR=/plugins` by default.
 Use the `INFLUXDB3_UNSET_VARS` feature to unset inherited environment variables:
 
 ```bash
-docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise
+docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise \
+  influxdb3 serve --cluster-id cluster0 --node-id node0 --object-store memory
 ```
 
-`INFLUXDB3_UNSET_VARS` accepts one or more environment variable names (for example, a comma-separated list) and unsets them before the server starts.
+`INFLUXDB3_UNSET_VARS` accepts one or more environment variable names, separated by spaces, and unsets them before the server starts.
 Use it to clear any inherited variables that you don't want the InfluxDB 3 Enterprise container to see (for example, `INFLUXDB3_PLUGIN_DIR`, `INFLUXDB3_LOG_LEVEL`) when you can't modify the parent environment directly.
 This is useful in orchestration environments (Kubernetes, Docker Compose) where removing an inherited variable isn't straightforward.
 {{% /show-in %}}
@@ -80,7 +85,7 @@ This is useful in orchestration environments (Kubernetes, Docker Compose) where 
 Use a custom entrypoint that unsets the variable:
 
 ```bash
-docker run --entrypoint /bin/sh influxdb:3-core -c 'unset INFLUXDB3_PLUGIN_DIR && exec influxdb3 serve --object-store memory'
+docker run --entrypoint /bin/sh influxdb:3-core -c 'unset INFLUXDB3_PLUGIN_DIR && exec influxdb3 serve --node-id node0 --object-store memory'
 ```
 {{% /show-in %}}
 
