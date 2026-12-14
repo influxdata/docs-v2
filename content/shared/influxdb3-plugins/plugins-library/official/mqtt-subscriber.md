@@ -8,7 +8,10 @@ The MQTT Subscriber Plugin enables real-time ingestion of MQTT messages into Inf
 
 ## Configuration
 
-Plugin parameters may be specified as key-value pairs in the `--trigger-arguments` flag (CLI) or in the `trigger_arguments` field (API) when creating a trigger. This plugin supports TOML configuration files for complex mapping scenarios, which can be specified using the `config_file_path` parameter.
+When you create a trigger with the CLI, pass plugin settings as comma-separated `key=value` pairs to `--trigger-arguments`.
+The CLI splits the list at every comma, so a value can't contain one.
+For the HTTP API, use the `trigger_arguments` field.
+This plugin supports TOML configuration files for complex mapping scenarios, which can be specified using the `config_file_path` parameter.
 
 ### Plugin metadata
 
@@ -29,17 +32,21 @@ In TOML configuration, `broker_host` and `topics` are placed under the `[mqtt]` 
 
 In TOML configuration, these parameters are placed under the `[mqtt]` section.
 
-| Parameter         | Type    | Default        | Description                                                                              |
-|-------------------|---------|----------------|------------------------------------------------------------------------------------------|
-| `broker_port`     | integer | 1883           | MQTT broker port (1883 for non-TLS, 8883 for TLS)                                        |
-| `qos`             | integer | 1              | MQTT Quality of Service level (0, 1, or 2)                                               |
-| `client_id`       | string  | auto-generated | MQTT client identifier (must be unique per broker)                                       |
-| `max_queue_bytes` | integer | 67108864       | Maximum total bytes of MQTT payloads buffered between scheduled drains (default: 64 MiB) |
+| Parameter         | Type    | Default                     | Description                                                                              |
+|-------------------|---------|-----------------------------|------------------------------------------------------------------------------------------|
+| `broker_port`     | integer | 1883                        | MQTT broker port (1883 for non-TLS, 8883 for TLS)                                        |
+| `qos`             | integer | 1                           | MQTT Quality of Service level (0, 1, or 2)                                               |
+| `client_id`       | string  | `influxdb3_mqtt_subscriber` | MQTT client identifier (must be unique per broker)                                       |
+| `max_queue_bytes` | integer | 67108864                    | Maximum total bytes of MQTT payloads buffered between scheduled drains (default: 64 MiB) |
 
 
 **Recommendation:** Use QoS 1 for most IoT scenarios. It provides reliable delivery with minimal overhead.
 
 **About `max_queue_bytes`:** Between two scheduled fires, paho's network thread buffers incoming MQTT messages in an in-memory queue inside the plugin. To protect InfluxDB from a misbehaving or malicious broker, the plugin tracks the running total of buffered payload sizes; once it would exceed `max_queue_bytes`, new messages are dropped (the existing queue is still processed normally). Drop counts are reported per-topic in the `mqtt_stats` table (`messages_dropped` field) and a summary error is logged at the end of each cycle when any drops occurred. Raise this value if you expect high-throughput bursts; lower it on memory-constrained hosts.
+
+Every trigger that doesn't set `client_id` uses the same default ID, `influxdb3_mqtt_subscriber`.
+Set a unique `client_id` for each trigger that connects to the same broker.
+When two clients connect with the same ID, the broker disconnects the earlier one.
 
 ### Authentication parameters
 
@@ -50,7 +57,7 @@ In TOML configuration, `username` and `password` are placed under the `[mqtt.aut
 | `username` | string | none    | MQTT broker username (required with password)   |
 | `password` | string | none    | MQTT broker password (required with username)   |
 
-**Note:** Both `username` and `password` must be provided together for authentication.
+For password authentication, provide both `username` and `password`.
 
 `allow_insecure_auth` is placed directly under the `[mqtt]` section (not `[mqtt.auth]`):
 
@@ -74,7 +81,13 @@ In TOML configuration, these parameters are placed under the `[mqtt.tls]` sectio
 | `client_cert` | string | none    | Path to client certificate for mutual TLS |
 | `client_key`  | string | none    | Path to client private key for mutual TLS |
 
-**Note:** For mutual TLS, both `client_cert` and `client_key` must be provided together.
+For mutual TLS, provide `ca_cert`, `client_cert`, and `client_key`.
+Without `ca_cert`, the plugin doesn't use TLS and ignores `client_cert` and `client_key`.
+
+These paths refer to files on the server running InfluxDB, not the computer running the CLI.
+For a container deployment, make the files available inside the container.
+Passing a path as a trigger argument doesn't upload the file.
+In an {{% product-name %}} Enterprise cluster, make the files available on every process node.
 
 ### Logging parameters
 
@@ -159,9 +172,10 @@ In TOML configuration, `tags` are placed under `[mapping.text.tags]` section and
 All file paths in the plugin (configuration file, TLS certificates) follow the same resolution logic:
 
 - **Absolute paths** (for example, `/etc/mqtt/config.toml`) are used as-is
-- **Relative paths** (for example, `config.toml`, `certs/ca.crt`) are resolved from `PLUGIN_DIR` environment variable
+- **Relative paths** (for example, `config.toml`, `certs/ca.crt`) are resolved against the plugin directory, taken from `PLUGIN_DIR`, then `INFLUXDB3_PLUGIN_DIR`, then the parent of `VIRTUAL_ENV`
 
-If a relative path is specified and `PLUGIN_DIR` is not set, the plugin will return an error.
+If `PLUGIN_DIR` is set, the plugin uses it without checking the other directories.
+If `PLUGIN_DIR` isn't set and the file isn't found in `INFLUXDB3_PLUGIN_DIR` or the parent of `VIRTUAL_ENV`, the plugin returns an error.
 
 #### Example TOML configuration
 
@@ -207,14 +221,11 @@ The plugin automatically creates the target measurement table on first write. Fi
 Recommended for production use with complex mappings:
 
 ```bash
-# 1. Set PLUGIN_DIR environment variable
-export PLUGIN_DIR=~/.plugins
-
-# 2. Copy and edit configuration file
-cp mqtt_config_example.toml $PLUGIN_DIR/my_mqtt_config.toml
+# 1. Copy and edit the configuration file in the server's plugin directory (--plugin-dir)
+cp mqtt_config_example.toml ~/.plugins/my_mqtt_config.toml
 # Edit my_mqtt_config.toml with your broker and mapping settings
 
-# 3. Create the trigger
+# 2. Create the trigger
 influxdb3 create trigger \
   --database mydb \
   --plugin-filename gh:influxdata/mqtt_subscriber/mqtt_subscriber.py \
@@ -460,13 +471,12 @@ influxdb3 install package paho-mqtt
 ```
 #### "Configuration file not found"
 
-- For relative paths, ensure `PLUGIN_DIR` environment variable is set
-- For absolute paths, verify the file exists at the specified location
+- For relative paths, verify the file exists in the server's plugin directory (`PLUGIN_DIR` if it's set in the server environment, otherwise the `--plugin-dir` directory)
+- For absolute paths, verify the file exists at the specified location on the server
 
 ```bash
-# For relative paths
-export PLUGIN_DIR=~/.plugins
-ls $PLUGIN_DIR/my_mqtt_config.toml
+# For relative paths, check the plugin directory (here, --plugin-dir ~/.plugins)
+ls ~/.plugins/my_mqtt_config.toml
 
 # Or use absolute path
 ls /etc/mqtt/my_mqtt_config.toml
@@ -491,7 +501,8 @@ a trusted network.
 
 #### "Both client_cert and client_key must be provided for mutual TLS"
 
-For mutual TLS authentication, both client certificate and key are required.
+For mutual TLS, provide `ca_cert`, `client_cert`, and `client_key`.
+Without `ca_cert`, the plugin doesn't use TLS and ignores `client_cert` and `client_key`.
 
 #### "No fields were mapped from JSON data"
 
