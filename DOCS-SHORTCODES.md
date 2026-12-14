@@ -930,7 +930,7 @@ Every command must run after the reader replaces the placeholders:
   ````
 
 `yarn lint-codeblocks` fails on a `show-in` or `hide-in` inside a code block,
-on a trailing `\` that continues onto nothing,
+on a trailing `\` that continues onto nothing or has a space after it,
 and on an `influxdb3 serve --object-store` command without a node ID.
 
 #### Writing Placeholder Descriptions

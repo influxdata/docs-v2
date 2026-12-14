@@ -62,7 +62,7 @@ kapacitor define my_task \
 kapacitor define my_task \
   -dbrp mydb.myrp \
   -template alert_template \
-  -vars /path/to/vars.json \  
+  -vars /path/to/vars.json \
   -type batch
 ```
 

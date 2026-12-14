@@ -29,6 +29,15 @@ export function checkStructure(block) {
     if (block.lang !== 'bash' || text.trim().startsWith('#')) return;
 
     if (CONTINUES.test(text.trimEnd())) {
+      if (/[ \t]$/.test(text)) {
+        errors.push({
+          line: i + 1,
+          message:
+            'the command ends early: remove the space after the trailing ' +
+            'backslash',
+        });
+        return;
+      }
       const next = lines[i + 1]?.trim() ?? '';
       if (next === '' || next.startsWith('#')) {
         errors.push({
