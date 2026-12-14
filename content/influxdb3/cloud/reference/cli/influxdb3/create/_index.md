@@ -30,6 +30,7 @@ influxdb3 create <SUBCOMMAND>
 | [distinct_cache](/influxdb3/cloud/reference/cli/influxdb3/create/distinct_cache/) | Create a new distinct value cache              |
 | [table](/influxdb3/cloud/reference/cli/influxdb3/create/table/)                   | Create a new table in a database               |
 | [token](/influxdb3/cloud/reference/cli/influxdb3/create/token/)                   | Create a new authentication token              |
+| [trigger](/influxdb3/cloud/reference/cli/influxdb3/create/trigger/) | Create a scheduled trigger for a preinstalled plugin |
 | help                                                                              | Print command help or the help of a subcommand |
 
 ## Options

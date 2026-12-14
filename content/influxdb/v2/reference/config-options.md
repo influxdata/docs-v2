@@ -9,6 +9,7 @@ menu:
     name: Configuration options
     parent: Reference
 weight: 3
+toc_depth: 3
 products: [oss]
 related:
   - /influxdb/v2/reference/cli/influxd
@@ -2897,6 +2898,9 @@ storage-series-file-max-concurrent-snapshot-compactions = 0
 ---
 
 ### storage-series-id-set-cache-max-size
+
+_Available in InfluxDB OSS v2.10.3 and later._
+
 Maximum size that the TSI series ID set cache can grow to when its hit rate is below
 [`storage-series-id-set-cache-target-hit-rate`](#storage-series-id-set-cache-target-hit-rate).
 Setting this value to `0` disables adaptive sizing.
@@ -2906,9 +2910,21 @@ Setting this value to `0` disables adaptive sizing.
 {{% note %}}
 Adaptive sizing requires both `storage-series-id-set-cache-max-size` and
 `storage-series-id-set-cache-target-hit-rate`.
+Set both to positive values to enable adaptive sizing, or both to `0` to disable it.
+Setting only one prevents InfluxDB from starting.
 [`storage-series-id-set-cache-size`](#storage-series-id-set-cache-size) must be greater than `0`
 and less than `storage-series-id-set-cache-max-size`.
 {{% /note %}}
+
+For example, this YAML configuration starts with `100` entries, allows growth to
+`1000` entries, and targets a `90%` hit rate:
+
+```yaml
+storage-series-id-set-cache-size: 100
+storage-series-id-set-cache-max-size: 1000
+storage-series-id-set-cache-target-hit-rate: 0.9
+storage-series-id-set-cache-shrink-conservatism: 2.5
+```
 
 | influxd flag                             | Environment variable                           | Configuration key                      |
 | :--------------------------------------- | :--------------------------------------------- | :------------------------------------- |
@@ -2955,10 +2971,13 @@ storage-series-id-set-cache-max-size = 1000
 ---
 
 ### storage-series-id-set-cache-shrink-conservatism
+
+_Available in InfluxDB OSS v2.10.3 and later._
+
 Number of standard deviations that cache evictions must fall below the count expected
 at the target hit rate before an adaptively sized TSI series ID set cache shrinks.
 Higher values retain more memory.
-Must be `0.0` or greater.
+Must be finite and `0.0` or greater.
 Has no effect unless adaptive sizing is enabled.
 
 **Default:** `2.5`
@@ -3018,6 +3037,10 @@ To let the cache grow when its hit rate is low, see
 
 **Default:** `100`
 
+In InfluxDB OSS v2.10.3 and later, an unset option uses this default.
+In v2.10.1, an unset option used `0`, disabling the cache.
+With adaptive sizing enabled, this value is the initial cache size and must be greater than `0`.
+
 {{% note %}}
 This value should only be increased if the set of regularly used tag key/value
 predicates across all measurements for a database is larger than 100.
@@ -3069,6 +3092,9 @@ storage-series-id-set-cache-size = 100
 ---
 
 ### storage-series-id-set-cache-target-hit-rate
+
+_Available in InfluxDB OSS v2.10.3 and later._
+
 Hit rate that an adaptively sized TSI series ID set cache grows toward,
 as a fraction greater than `0.0` and less than `1.0`.
 Setting this value to `0` disables adaptive sizing.

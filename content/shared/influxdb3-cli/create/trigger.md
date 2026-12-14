@@ -365,6 +365,6 @@ You can't change `--node-spec` after you create the trigger.
 To move a trigger to another node, delete the trigger and create it again.
 
 For request triggers, send `/api/v3/engine/<path>` requests to the node in `--node-spec`.
-For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/).
+For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
 {{% /show-in %}}

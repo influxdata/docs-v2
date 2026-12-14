@@ -13,10 +13,10 @@ related:
   - /influxdb3/enterprise/reference/cli/influxdb3/create/file_index/
 list_code_example: |
   <!--pytest.mark.skip-->
-  ```bash
+  ```bash { placeholders="AUTH_TOKEN" }
   influxdb3 create file_index \
     --database example-db \
-    --token 00xoXX0xXXx0000XxxxXx0Xx0xx0 \
+    --token AUTH_TOKEN \
     --table wind_data \
     country,city
   ```
@@ -40,7 +40,7 @@ Provide the following:
   index on. These are typically tag columns but can also be string fields.
 
 <!--pytest.mark.skip-->
-```bash { placeholders="AUTH_TOKEN|DATABASE|TABLE|COLUMNS" }
+```bash { placeholders="AUTH_TOKEN|DATABASE_NAME|TABLE_NAME|COLUMNS" }
 influxdb3 create file_index \
   --token AUTH_TOKEN \
   --database DATABASE_NAME \
