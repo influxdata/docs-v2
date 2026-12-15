@@ -61,24 +61,13 @@ The server rejects any install that includes a package or version outside the fi
 
 2. Copy the file to every node that runs the Processing Engine.
 
-3. Start each of those nodes with `--plugin-package-allowlist`:
+3. Add `--plugin-package-allowlist` to the `influxdb3 serve` command on each of those nodes, and then restart them:
 
-   ```bash { placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR|ALLOWLIST_FILE" }
-   influxdb3 serve \
-     --node-id NODE_ID \
-     --cluster-id CLUSTER_ID \
-     --object-store OBJECT_STORE_TYPE \
-     --plugin-dir PLUGIN_DIR \
-     --plugin-package-allowlist ALLOWLIST_FILE
+   ```bash { placeholders="ALLOWLIST_FILE" }
+   influxdb3 serve ... --plugin-package-allowlist ALLOWLIST_FILE
    ```
 
-   Replace the following:
-
-   - {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
-   - {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: the ID of the node
-   - {{% code-placeholder-key %}}`OBJECT_STORE_TYPE`{{% /code-placeholder-key %}}: the type of object store, such as `file` or `s3`
-   - {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}: the path to the plugin directory
-   - {{% code-placeholder-key %}}`ALLOWLIST_FILE`{{% /code-placeholder-key %}}: the path to the allowlist file
+   Replace {{% code-placeholder-key %}}`ALLOWLIST_FILE`{{% /code-placeholder-key %}} with the path to the allowlist file.
 
 To change the allowlist, update the file on every node, and then restart those nodes.
 
