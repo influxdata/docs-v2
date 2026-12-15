@@ -42,9 +42,15 @@ To use a different virtual environment, set [`--virtual-env-location`](/influxdb
 An allowlist is a pip requirements file that names the packages that users can install.
 The server rejects any install that includes a package or version outside the file.
 
+The file uses one of two modes:
+
+- **Version range**: Each entry names a package and an optional version range, such as `requests>=2.32,<3`.
+- **Hash**: Each entry pins one version and lists the hashes of the allowed files, such as `requests==2.34.2 --hash=sha256:<hash>`.
+  If any entry has a hash, every entry must have one.
+
 1. Create the allowlist file.
    Set a package index, and then list each package **and its dependencies**.
-   The following example allows `requests`:
+   The following example uses version range mode to allow `requests`:
 
    ```text
    --index-url https://pypi.org/simple
@@ -75,10 +81,8 @@ The allowlist has the following limits:
 
 - It doesn't check or remove packages that are already installed.
 - It doesn't restrict plugin code. A plugin can run `pip` itself.
-- It requires `pip` 26.1 or later in the virtual environment.
-  If an existing virtual environment has an earlier version, the node doesn't start.
 
-For file rules and error responses, see [`--plugin-package-allowlist`](/influxdb3/enterprise/reference/config-options/#plugin-package-allowlist).
+For additional information, see [`--plugin-package-allowlist`](/influxdb3/enterprise/reference/config-options/#plugin-package-allowlist).
 
 {{% /show-in %}}
 
@@ -102,35 +106,12 @@ You manage the virtual environment yourself:
    VENV_DIR/bin/python -m pip install --requirement requirements.txt
    ```
 
-3. Set the `VIRTUAL_ENV` environment variable, and then start the server:
+3. Set the `VIRTUAL_ENV` environment variable, and then start the server with `--disable-package-management`:
 
-   {{% show-in "core" %}}
-
-   ```bash { placeholders="NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR|VENV_DIR" }
+   ```bash { placeholders="VENV_DIR" }
    export VIRTUAL_ENV=VENV_DIR
-
-   influxdb3 serve \
-     --node-id NODE_ID \
-     --object-store OBJECT_STORE_TYPE \
-     --plugin-dir PLUGIN_DIR \
-     --disable-package-management
+   influxdb3 serve ... --disable-package-management
    ```
-
-   {{% /show-in %}}
-   {{% show-in "enterprise" %}}
-
-   ```bash { placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR|VENV_DIR" }
-   export VIRTUAL_ENV=VENV_DIR
-
-   influxdb3 serve \
-     --node-id NODE_ID \
-     --cluster-id CLUSTER_ID \
-     --object-store OBJECT_STORE_TYPE \
-     --plugin-dir PLUGIN_DIR \
-     --disable-package-management
-   ```
-
-   {{% /show-in %}}
 
    For DEB and RPM packages, set these options in `/etc/influxdb3/influxdb3-{{< product-key >}}.conf` instead, and then restart the service:
 
@@ -143,10 +124,6 @@ Replace the following:
 
 - {{% code-placeholder-key %}}`BUNDLED_PYTHON`{{% /code-placeholder-key %}}: the path to the bundled Python
 - {{% code-placeholder-key %}}`VENV_DIR`{{% /code-placeholder-key %}}: the absolute path to the virtual environment
-{{% show-in "enterprise" %}}- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster{{% /show-in %}}
-- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: the ID of the node
-- {{% code-placeholder-key %}}`OBJECT_STORE_TYPE`{{% /code-placeholder-key %}}: the type of object store, such as `file` or `s3`
-- {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}: the path to the plugin directory
 
 To add packages later, repeat step 2. You don't need to restart the server.
 
