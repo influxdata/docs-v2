@@ -50,6 +50,7 @@ The file uses one of two modes:
 
 1. Create the allowlist file.
    Set a package index, and then list each package **and its dependencies**.
+   To get the full list, see [Find transitive dependencies](#find-transitive-dependencies).
    The following example uses version range mode to allow `requests`:
 
    ```text
@@ -83,6 +84,50 @@ The allowlist has the following limits:
 - It doesn't restrict plugin code. A plugin can run `pip` itself.
 
 For additional information, see [`--plugin-package-allowlist`](/influxdb3/enterprise/reference/config-options/#plugin-package-allowlist).
+
+### Find transitive dependencies
+
+In version range mode, the allowlist must include the dependencies of each package, and the dependencies of those dependencies.
+Use [`uv`](https://docs.astral.sh/uv/) to find them:
+
+1. Create a file named `packages.txt` with the index options and the packages that users need:
+
+   ```text
+   --index-url https://pypi.org/simple
+   --only-binary :all:
+   pandas
+   ```
+
+2. Generate the allowlist:
+
+   ```bash { placeholders="PLATFORM" }
+   uv pip compile packages.txt \
+     --python-version 3.13 \
+     --python-platform PLATFORM \
+     --emit-index-url \
+     --emit-build-options \
+     --output-file allowlist.txt
+   ```
+
+   Replace {{% code-placeholder-key %}}`PLATFORM`{{% /code-placeholder-key %}} with the platform of your nodes, such as `x86_64-unknown-linux-gnu` or `aarch64-unknown-linux-gnu`.
+   The Python version must match the [bundled Python](#default-behavior), which is 3.13.
+
+   The output lists `pandas` and all of its dependencies:
+
+   ```text
+   --index-url https://pypi.org/simple
+   --only-binary :all:
+   numpy==2.5.5
+   pandas==3.1.2
+   python-dateutil==4.0.0
+   tzdata==2026.6
+   ```
+
+3. Choose which versions to allow:
+
+   - **Exact versions**: Use the file as is. Installs keep working when newer versions are released.
+   - **Version ranges**: Replace the exact versions with ranges, or remove them to allow any version.
+     If a newer version adds a dependency, the server rejects the install with `403 Forbidden` until you add the dependency to the allowlist.
 
 {{% /show-in %}}
 
