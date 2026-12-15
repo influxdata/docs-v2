@@ -1691,10 +1691,10 @@ frequent CQ runs every minute, set `run-interval` to `1m`.
 Global configuration settings for Transport Layer Security (TLS) in InfluxDB.
 For more information, see [Enabling HTTPS](/influxdb/v1/administration/https_setup/).
 
-If the TLS configuration settings is not specified,
-InfluxDB supports all of the cipher suite IDs listed and all TLS versions
-implemented in the [Constants section of the Go `crypto/tls` package documentation](https://golang.org/pkg/crypto/tls/#pkg-constants),
-depending on the version of Go used to build InfluxDB.
+If you don't specify the TLS settings, InfluxDB uses the defaults of the Go
+`crypto/tls` package that built your InfluxDB release.
+In InfluxDB v1.12 and v1.13, the defaults accept TLS 1.2 and TLS 1.3 and reject
+TLS 1.0 and TLS 1.1.
 Use the `SHOW DIAGNOSTICS` command to see the version of Go used to build InfluxDB.
 
 ### Recommended server configuration for "modern compatibility"
@@ -1732,6 +1732,42 @@ uses the default cipher suites of the Go `crypto/tls` package.
 The setting applies to TLS 1.2 and earlier. Go doesn't support configuring
 TLS 1.3 cipher suites.
 
+InfluxDB accepts the following names, case-insensitive:
+
+```text
+TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305
+TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305
+TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA
+TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256
+TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA
+TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA
+TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256
+TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA
+TLS_RSA_WITH_AES_128_CBC_SHA
+TLS_RSA_WITH_AES_128_CBC_SHA256
+TLS_RSA_WITH_AES_128_GCM_SHA256
+TLS_RSA_WITH_AES_256_CBC_SHA
+TLS_RSA_WITH_AES_256_GCM_SHA384
+TLS_ECDHE_ECDSA_WITH_RC4_128_SHA
+TLS_ECDHE_RSA_WITH_RC4_128_SHA
+TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA
+TLS_RSA_WITH_3DES_EDE_CBC_SHA
+TLS_RSA_WITH_RC4_128_SHA
+TLS_AES_128_GCM_SHA256
+TLS_AES_256_GCM_SHA384
+TLS_CHACHA20_POLY1305_SHA256
+TLS_FALLBACK_SCSV
+```
+
+The last four names, the TLS 1.3 suites and `TLS_FALLBACK_SCSV`, are valid
+values but have no effect on TLS 1.3 connections.
+The RC4, 3DES, and static RSA key exchange suites are weak.
+Use only the ECDHE suites with GCM or ChaCha20.
+
 **Default**: Not set. InfluxDB uses the Go default cipher suites.  
 **Environment variable**: `INFLUXDB_TLS_CIPHERS`
 
@@ -1739,22 +1775,26 @@ TLS 1.3 cipher suites.
 
 Minimum version of the TLS protocol that will be negotiated. Valid values
 include: `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`. If not specified,
-`min-version` is the default minimum TLS version of the
-[Go `crypto/tls` package](https://golang.org/pkg/crypto/tls/#pkg-constants).
-TLS 1.0 and TLS 1.1 are deprecated and insecure. Don't set `min-version` lower
-than `tls1.2`.
+`min-version` is the default minimum TLS version of the Go `crypto/tls` package
+that built your InfluxDB release (TLS 1.2 in InfluxDB v1.12 and v1.13).
+TLS 1.0 and TLS 1.1 have known security weaknesses.
+Set `min-version` to `tls1.0` or `tls1.1` only if a legacy client can't connect
+with TLS 1.2 or later.
 
-**Default**: Not set. InfluxDB uses the Go default (TLS 1.2 in InfluxDB v1.12).  
+**Default**: Not set. InfluxDB uses the Go default (TLS 1.2 in InfluxDB v1.12 and v1.13).  
 **Environment variable**: `INFLUXDB_TLS_MIN_VERSION`
 
 #### max-version
 
 The maximum version of the TLS protocol that will be negotiated. Valid values 
 include: `tls1.0`, `tls1.1`, `tls1.2`, and `tls1.3`. If not specified, 
-`max-version` is the maximum TLS version supported by the
-[Go `crypto/tls` package](https://golang.org/pkg/crypto/tls/#pkg-constants).
+`max-version` is the maximum TLS version supported by the Go `crypto/tls`
+package that built your InfluxDB release.
+If you set `max-version` below `tls1.2`, also set `min-version`.
+Otherwise the default minimum, TLS 1.2, is higher than the maximum and
+InfluxDB rejects every connection.
 
-**Default**: Not set. InfluxDB uses the Go default (TLS 1.3 in InfluxDB v1.12).
+**Default**: Not set. InfluxDB uses the Go default (TLS 1.3 in InfluxDB v1.12 and v1.13).
 **Environment variable**: `INFLUXDB_TLS_MAX_VERSION`
 
 #### advanced-expiration {metadata="v1.12.3+"}
