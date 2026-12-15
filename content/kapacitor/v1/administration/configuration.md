@@ -239,69 +239,57 @@ group to configure HTTP properties such as a bind address and the path to an HTT
 
 #### Transport Layer Security (TLS)
 
-If the TLS configuration settings is not specified, Kapacitor supports all of the
-cipher suite IDs listed and all of the TLS versions implemented in the
-[Constants section of the Go `crypto/tls` package documentation](https://golang.org/pkg/crypto/tls/#pkg-constants),
-depending on the version of Go used to build InfluxDB.
-Use the `SHOW DIAGNOSTICS` command to see the version of Go used to build Kapacitor.
+When the `[tls]` options are not set, Kapacitor uses the TLS defaults of the Go
+version used to build it.
+In Kapacitor v1.8.9, those defaults allow TLS 1.2 and TLS 1.3.
+
+We recommend TLS 1.3 when all clients support it.
+The following example restricts the server to TLS 1.3, following the protocol
+choice in Mozilla's
+["modern compatibility" TLS server configuration](https://wiki.mozilla.org/Security/Server_Side_TLS#Modern_compatibility).
 
 ```toml
 # ...
 
 [tls]
-  ciphers = [
-    "TLS_AES_128_GCM_SHA256",
-    "TLS_AES_256_GCM_SHA384",
-    "TLS_CHACHA20_POLY1305_SHA256"
-    ]
   min-version = "tls1.3"
   max-version = "tls1.3"
 
 # ...
 ```
 
-{{% note %}}
-**Important:** The order of the cipher suite IDs in the `ciphers` setting
-determines which algorithms are selected by priority.
-The TLS `min-version` and the `max-version` settings in the example above
-restrict support to TLS 1.3.
-{{% /note %}}
-
 ##### ciphers
 
-List of available TLS cipher suites. 
-Default is `["TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"]`.
+Specifies the enabled cipher suites for TLS 1.2 and earlier.
+Go does not support configuring TLS 1.3 cipher suites.
+If the list contains only TLS 1.3 suite names, TLS 1.2 connections fail.
 
-For a list of available ciphers available with the version of Go used to build
-Kapacitor, see the [Go `crypto/tls` package](https://golang.org/pkg/crypto/tls/#pkg-constants).
-Use the query `SHOW DIAGNOSTICS` to see the version of Go used to build Kapacitor.
+Default is not set. Kapacitor uses Go's default cipher suites.
 
 ##### min-version
 
 Minimum version of the TLS protocol that will be negotiated.
-Valid values include: 
+Valid values are `tls1.1`, `tls1.2`, and `tls1.3`.
 
-- `tls1.2`
-- `tls1.3` _(default)_
+Default is not set. Kapacitor uses Go's default minimum version, which is TLS 1.2
+in Kapacitor v1.8.9.
+Kapacitor v1.8.9 is built with Go 1.26.10;
+see [Go 1.26.10 `Config.MinVersion`](https://pkg.go.dev/crypto/tls@go1.26.10#Config.MinVersion).
+
+TLS 1.1 is deprecated and has serious security weaknesses.
+Only enable it when unavoidable legacy interoperability requires accepting these
+risks.
 
 ##### max-version
 
-Maximum version of the TLS protocol that will be negotiated. 
-Valid values include: 
+Maximum version of the TLS protocol that will be negotiated.
+Valid values are `tls1.1`, `tls1.2`, and `tls1.3`.
 
-- `tls1.2`
-- `tls1.3` _(default)_
+Default is not set. Kapacitor uses Go's default maximum version, which is TLS 1.3
+in Kapacitor v1.8.9.
 
-{{% note %}}
-#### Recommended configuration for modern compatibility
-InfluxData recommends configuring your Kapacitor server's TLS settings for
-"modern compatibility" to provide a higher level of security and assumes that 
-backward compatibility is not required.
-Our recommended TLS configuration settings for `ciphers`, `min-version`, and `max-version` are based on Mozilla's "modern compatibility" TLS server configuration described in [Security/Server Side TLS](https://wiki.mozilla.org/Security/Server_Side_TLS#Modern_compatibility).
-
-InfluxData's recommended TLS settings for "modern compatibility" are specified
-in the [configuration settings example above](#transport-layer-security-tls-settings).
-{{% /note %}}
+If you set `max-version` to `tls1.1`, also set `min-version` to `tls1.1`.
+Otherwise, Kapacitor starts but rejects every TLS connection.
 
 #### Config override
 
