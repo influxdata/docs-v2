@@ -67,6 +67,7 @@ default `influxdb3 serve --help` output; use `--help-all` to list them.
 > warning.
 
 - [General](#general)
+- [Adaptive memory](#adaptive-memory)
 - [WAL](#wal)
 - [Snapshot](#snapshot)
 - [Gen0](#gen0)
@@ -120,6 +121,125 @@ influxdb3 serve \
   --cluster-id CLUSTER_ID --node-id NODE_ID \
   --disable-hybrid-query
 ```
+
+## Adaptive memory
+
+By default, a node running the upgraded storage engine sizes its memory budgets
+from the memory that is free in its machine or container, instead of from fixed
+shares set at startup.
+The node measures free memory at a regular interval and adjusts each budget, so
+memory that one part of the node isn't using is available to another.
+If the container's memory limit changes while the node runs, the budgets follow it.
+
+When memory runs short, the node gives memory back in this order:
+
+1. The data file cache evicts files, down to its configured size.
+2. Queries are refused more memory.
+   If free memory stays low for three seconds, the node cancels the query that
+   holds the most memory.
+3. Compaction admits less work at a time, down to a quarter of its budget.
+   It slows down, but doesn't stop.
+4. On query nodes, the replica buffer holds less, down to a quarter of its size,
+   so queries see recent writes later.
+5. Writes wait up to four seconds for memory, and then fail with HTTP `429`.
+
+Data that the node has accepted is never dropped to free memory, and
+the Processing Engine is never limited.
+
+| Option | Description | Default |
+|:-------|:------------|:--------|
+| `--disable-adaptive-memory` | Turn adaptive memory off. The node keeps its query, compaction, and file cache budgets at the sizes set at startup. | `false` |
+| `--adaptive-memory-interval` | How often the node measures free memory and adjusts its memory budgets. Accepts a duration from `10ms` to `1s`. A shorter interval reacts sooner to a sudden rise in memory use. Ignored with `--disable-adaptive-memory`. | `100ms` |
+| `--reserved-memory-size` | Memory to leave free for other processes in the same machine or container. Provide a unit suffix or percentage of total memory. Queries, compaction, the file cache, and writes in flight don't grow into it. It doesn't limit data that the node has accepted or the Processing Engine. Ignored with `--disable-adaptive-memory`. | `0%` |
+
+Each option also has an environment variable: `INFLUXDB3_DISABLE_ADAPTIVE_MEMORY`,
+`INFLUXDB3_ADAPTIVE_MEMORY_INTERVAL`, and `INFLUXDB3_RESERVED_MEMORY_SIZE`.
+
+### How adaptive memory changes other options
+
+With adaptive memory on, the existing size options keep working, and
+set where each budget starts or how far it can move.
+You don't need to set any of them.
+With `--disable-adaptive-memory`, each option is a fixed limit, as described in
+its own section.
+
+| Option | With adaptive memory |
+|:-------|:---------------------|
+| [`--exec-mem-pool-size`](/influxdb3/enterprise/reference/config-options/#exec-mem-pool-size) | The query memory budget that the node starts with. The budget then follows free memory, and can be larger or smaller. The node logs a warning at startup when you set this option. |
+| [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size) | The smallest the data file cache gets. The cache grows beyond it while memory is free. |
+| `--compactor-input-size-budget` | The most memory that compaction is given. Under memory pressure, compaction is given less, down to a quarter of this value. |
+| `--replica-max-buffer-size` | The largest the replica buffer gets. Under memory pressure, the buffer is limited to less, down to a quarter of this value. |
+| `--snapshot-size` and `--merge-threshold-size` | The largest values the node uses. On a node with less than about 6 GB of memory, or in a container that shrinks, the node uses smaller values so that the snapshot buffer stays within a quarter of the memory limit. |
+
+`--max-concurrent-snapshots` and `--wal-buffer-size` aren't affected.
+
+### What clients see
+
+- **Writes**: when a write can't get memory within four seconds, the write API
+  returns HTTP `429` with the following message:
+
+  ```text
+  not enough memory for the write; writes are temporarily rejected, retry shortly
+  ```
+
+  Retry the write.
+  A write that the node has acknowledged is never dropped.
+- **Queries**: a query that is refused memory, or cancelled to free memory,
+  fails with a resources exhausted error.
+  The error for a cancelled query begins with the following text:
+
+  ```text
+  Query cancelled because the node is short of memory
+  ```
+
+  Retry the query, or reduce the amount of data it reads.
+
+### Reserve memory for other processes
+
+If the node shares its machine or container with other processes, such as a
+sidecar or a backup agent, reserve memory for them:
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
+influxdb3 serve \
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
+  --reserved-memory-size 2GB
+```
+
+> [!Note]
+> #### One node per container
+>
+> Each node budgets from the free memory it measures and doesn't know about
+> other nodes.
+> If several nodes share a machine, give each node its own container memory
+> limit, or use `--disable-adaptive-memory`.
+
+### Use fixed memory budgets
+
+To keep the fixed budgets set by the size options:
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
+influxdb3 serve \
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
+  --disable-adaptive-memory
+```
+
+With fixed budgets, the node doesn't refuse writes for memory and doesn't
+cancel queries to free memory.
+A node that needs more memory than its machine or container has is stopped by
+the operating system.
+
+### Monitor adaptive memory
+
+The node reports what it measures and decides in the following metrics:
+
+| Metric | Description |
+|:-------|:------------|
+| `influxdb3_mem_sample_bytes` | The memory limit and free memory that the node measured. |
+| `influxdb3_mem_governor_bytes` | Free memory, the memory held back, and the target and minimum of each budget. |
+| `influxdb3_mem_governor_changes_total` | The number of times each budget was raised or cut, and the number of writes that waited or were refused and queries that were cancelled. |
+| `influxdb3_mem_pool_child_bytes` | The budget in force for each memory pool (`state="limit"`). |
 
 ## WAL
 
@@ -185,7 +305,7 @@ into Gen0 files.
 
 | Option | Description | Default |
 |:-------|:------------|:--------|
-| `--snapshot-size` | Maximum size of the active snapshot bucket before it is rotated for snapshotting. | `250MB` |
+| `--snapshot-size` | Maximum size of the active snapshot bucket before it is rotated for snapshotting. With [adaptive memory](#adaptive-memory), nodes with little memory use a smaller size. | `250MB` |
 | `--snapshot-duration` | Time-based snapshot rotation trigger. Controls how often the ingester creates snapshots. Also used on query nodes as the bucket rotation interval for the replica buffer. | `10s` |
 | `--max-concurrent-snapshots` | Maximum number of concurrent snapshot operations before applying backpressure to writers. | `5` |
 | `--merge-threshold-size` | Maximum unmerged file size before triggering a merge operation. | `--snapshot-size` / 4 (62.5MB) |
@@ -241,7 +361,7 @@ Configure data file caching for query performance.
 
 | Option | Description | Default |
 |:-------|:------------|:--------|
-| [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size) | Total data file cache budget, shared with the Parquet-based engine. During the storage engine upgrade with hybrid query enabled, the budget is split 50/50 between the two engine caches; otherwise, the active engine receives the full budget. Provide a unit suffix or percentage (bare numbers are rejected). Set to `0b` on dedicated ingest nodes. | `30%` to `60%`, depending on the node's memory (v3.12.3+; previously `20%`) |
+| [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size) | Total data file cache budget, shared with the Parquet-based engine. During the storage engine upgrade with hybrid query enabled, the budget is split 50/50 between the two engine caches; otherwise, the active engine receives the full budget. Provide a unit suffix or percentage (bare numbers are rejected). Set to `0b` on dedicated ingest nodes. With [adaptive memory](#adaptive-memory), this is the smallest the cache gets. | `30%` to `60%`, depending on the node's memory (v3.12.3+; previously `20%`) |
 | [`--disable-file-cache`](/influxdb3/enterprise/reference/config-options/#disable-file-cache) | Disable data file caching in both engines. Set to `true` on dedicated ingest nodes. | `false` |
 | [`--file-cache-recency`](/influxdb3/enterprise/reference/config-options/#file-cache-recency) | Only cache files newer than this age. Pre-caching on all-in-one and query nodes is based on this value. Shared with the Parquet-based engine. | `3d` |
 | `--file-cache-preload` | Controls when a node that doesn't compact preloads recent compacted data into its file cache. `recent` preloads at startup, before the node serves queries, and then the new files of each compaction checkpoint. The startup preload has no time limit and can take many minutes with a large cache. `skip-startup` skips the startup preload, so the node serves as soon as it reads the latest checkpoint; queries read from object storage and are slower until the cache fills. The new files of each compaction checkpoint are still preloaded. Available in v3.12.3 and later. | `recent` |
@@ -329,7 +449,7 @@ Configure replication behavior for query nodes in distributed deployments.
 | `--wal-replica-queue-length` | Length of the queue between WAL file fetching and replica buffer merging (previously `--pt-wal-replica-queue-size`). | `100` |
 | `--wal-replica-recovery-tail-skip-limit` | Number of consecutive missing WAL files before stopping replica recovery. | `128` |
 | `--replica-gen0-load-concurrency` | Limit on the number of Gen0 files loaded concurrently when the replica starts. | `16` |
-| `--replica-max-buffer-size` | Maximum replica buffer size. Requires a unit suffix or percentage. Used by query nodes to store WAL files replicated from ingest nodes. | 50% of available memory, capped at 16GB |
+| `--replica-max-buffer-size` | Maximum replica buffer size. Requires a unit suffix or percentage. Used by query nodes to store WAL files replicated from ingest nodes. With [adaptive memory](#adaptive-memory), this is the largest the buffer gets. | 50% of available memory, capped at 16GB |
 
 ### Recovery concurrency
 
@@ -377,7 +497,7 @@ through four compaction levels (L1 through L4).
 | Option | Description | Default |
 |:-------|:------------|:--------|
 | `--shard-count` | Target number of shards per compaction window. | `1` |
-| `--compactor-input-size-budget` | Maximum total input bytes across all active compaction jobs. Acts as an admission control budget for the compactor scheduler. | 50% of system memory at startup |
+| `--compactor-input-size-budget` | Maximum total input bytes across all active compaction jobs. Acts as an admission control budget for the compactor scheduler. With [adaptive memory](#adaptive-memory), this is the most the compactor is given. | 50% of system memory at startup |
 | `--compactor-import-batch-size` | Largest batch of staged data that one bulk import merge reads at once. Still capped at one quarter of `--compactor-input-size-budget`. Available in v3.12.1 and later. | `16gb` (v3.12.3+; previously `4gb`) |
 | `--compactor-max-concurrent-conversions` | Maximum number of bulk import conversion jobs that run at once for uploads, and separately for a storage engine upgrade. Accepts `1` to `4096`. Available in v3.12.3 and later. | `64` |
 | `--final-compaction-age` | Age threshold for final compaction. When all L1-L3 run sets in a window are older than this, a final compaction merges everything into L4. | `4h` (time-disjoint layout); `72h` (legacy layout) |
