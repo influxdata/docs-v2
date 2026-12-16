@@ -4,6 +4,7 @@ import { cpus } from 'node:os';
 import pLimit from 'p-limit';
 import { extractCodeBlocks, mapCodeLineToFileLine } from '../lib/codeblock-extractor.mjs';
 import { validateWithNormalization } from '../lib/codeblock-normalizer.mjs';
+import { checkStructure } from '../lib/codeblock-structure.mjs';
 import {
   resolveCanonicalSource,
   findPagesReferencingSharedContent,
@@ -119,6 +120,14 @@ async function main(files) {
     for (let i = 0; i < blocks.length; i++) {
       const block = blocks[i];
       const res = results[i];
+      // Structure errors apply to every language and always block.
+      for (const e of checkStructure(block)) {
+        const absLine = mapCodeLineToFileLine(block, e.line);
+        const lang = block.lang ?? block.rawLang ?? '(no lang)';
+        process.stdout.write(`  ✗ line ${absLine}  ${lang}  failed: ${e.message}\n`);
+        gh('error', file, absLine, `${lang}: ${e.message}${attribution}`);
+        errorRows.push({ file, line: absLine, lang, message: e.message });
+      }
       lintedBlockCount++;
       if (res.skipped) {
         lintedBlockCount--; // skipped blocks aren't "linted"

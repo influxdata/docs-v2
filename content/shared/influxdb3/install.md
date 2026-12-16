@@ -69,11 +69,26 @@ To install {{% product-name %}} on **Linux** or **macOS**, download and run the 
 installer script for {{% product-name %}}--for example, using [`curl`](https://curl.se/)
 to download the script:
 
+{{% show-in "core" %}}
+
 <!--pytest.mark.skip-->
+
 ```bash
 curl -O https://www.influxdata.com/d/install_influxdb3.sh \
-&& sh install_influxdb3.sh {{% show-in "enterprise" %}}enterprise{{% /show-in %}}
+&& sh install_influxdb3.sh
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!--pytest.mark.skip-->
+
+```bash
+curl -O https://www.influxdata.com/d/install_influxdb3.sh \
+&& sh install_influxdb3.sh enterprise
+```
+
+{{% /show-in %}}
 
 > [!Note]
 > The quick installer script is updated with each {{% product-name %}} release,

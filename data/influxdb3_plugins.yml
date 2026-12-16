@@ -3,7 +3,7 @@
   description: Enables real-time ingestion of AMQP messages into InfluxDB 3. Subscribe to queues and transform messages into time-series data with support for JSON, Line Protocol, and custom text formats.
   tags:
     - scheduled
-  introduced: v0.2.0
+  introduced: v0.2.1
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/amqp_subscriber
 - name: basic_transformation
@@ -12,7 +12,7 @@
   tags:
     - data-write
     - scheduled
-  introduced: v1.1.0
+  introduced: v1.1.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/basic_transformation
 - name: bird_data_simulator
@@ -29,7 +29,7 @@
   tags:
     - scheduled
     - HTTP request
-  introduced: v1.1.0
+  introduced: v1.2.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/chronos_forecasting
 - name: downsampler
@@ -38,7 +38,7 @@
   tags:
     - scheduled
     - HTTP request
-  introduced: v1.4.0
+  introduced: v1.4.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/downsampler
 - name: earthquake_sampler
@@ -97,7 +97,7 @@
   description: Ingests Kafka messages into InfluxDB 3 with JSON, Line Protocol, text, Avro, JSON Schema, and Protobuf decoding, plus Schema Registry and local schema support.
   tags:
     - scheduled
-  introduced: v0.4.0
+  introduced: v0.4.1
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/kafka_subscriber
 - name: llm_usage_collector
@@ -140,7 +140,7 @@
   description: Enables real-time ingestion of MQTT messages into InfluxDB 3. Subscribe to MQTT topics and transform messages into time-series data with support for JSON, Line Protocol, and custom text formats.
   tags:
     - scheduled
-  introduced: v0.2.1
+  introduced: v0.2.2
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/mqtt_subscriber
 - name: notifier
@@ -156,7 +156,7 @@
   description: Provides real-time weather data from the National Weather Service API for demonstration and sample data purposes. Fetches live observations from multiple weather stations across the United States.
   tags:
     - scheduled
-  introduced: v1.0.0
+  introduced: v1.0.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/nws_weather
 - name: opcua
@@ -164,7 +164,7 @@
   description: Enables periodic ingestion of OPC UA node values into InfluxDB 3. Connect to OPC UA servers and read current values with auto-discovery browse mode, data type detection, and namespace resolution.
   tags:
     - scheduled
-  introduced: v0.4.0
+  introduced: v0.4.1
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/opcua
 - name: prophet_forecasting
@@ -216,6 +216,15 @@
   introduced: v0.3.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/sagemaker
+- name: scheduled_sql
+  id: scheduled-sql
+  description: Runs a SQL query over consecutive time windows on a schedule or on request and writes the result rows to a table
+  tags:
+    - scheduled
+    - HTTP request
+  introduced: v0.1.0
+  database_version: '>=3.8.2'
+  repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/scheduled_sql
 - name: schema_validator
   id: schema-validator
   description: Validates incoming line protocol data against a JSON schema.
@@ -237,7 +246,7 @@
   description: Generates scheduled, configurable waveform time-series data for demos, testing, dashboards, alerts, and plugin validation without external sources. Simulates outage gaps by default.
   tags:
     - scheduled
-  introduced: v0.3.0
+  introduced: v0.4.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/signal_generator
 - name: simple_data_replicator
