@@ -12,6 +12,7 @@ menu:
 weight: 102
 related:
   - /influxdb3/cloud/get-started/setup/
+  - /influxdb3/cloud/plugins/
 ---
 
 The `influxdb3` CLI writes and queries data and administers your
@@ -36,6 +37,10 @@ set your instance host and authenticate:
 For setup steps, see
 [Set up {{% product-name %}}](/influxdb3/cloud/get-started/setup/#configure-the-influxdb3-cli).
 
+To create and manage plugin triggers, pass an instance admin token with `--token`.
+Database-scoped tokens and the Member role can't manage triggers.
+See [Cloud plugin prerequisites](/influxdb3/cloud/plugins/#prerequisites).
+
 ## Commonly used commands
 
 - `influxdb3 create database`: Create a database
@@ -45,6 +50,11 @@ For setup steps, see
 - `influxdb3 delete token`: Delete a token
 - `influxdb3 write`: Write data to a database
 - `influxdb3 query`: Query data in a database
+- [`influxdb3 create trigger`](/influxdb3/cloud/reference/cli/influxdb3/create/trigger/): Create a scheduled trigger for a preinstalled plugin
+
+To choose a plugin, create a trigger, and check the plugin's output,
+see [Processing engine plugins](/influxdb3/cloud/plugins/).
+The guide also explains how to enable, disable, and delete triggers.
 
 ## Not available in {{% product-name %}}
 
@@ -61,8 +71,8 @@ The following commands don't work or don't apply:
 | `influxdb3 stop node`, `influxdb3 remove node` | InfluxData manages cluster nodes. |
 | `influxdb3 create user`, `influxdb3 update user`, `influxdb3 update user-roles`, `influxdb3 delete user`, `influxdb3 show users` | [Manage users and roles in the Admin UI](/influxdb3/cloud/admin/users/admin-ui/). |
 | `influxdb3 install package` | Package installation is disabled. |
-| `influxdb3 create trigger` with `--upload`, or with a `gh:` plugin path | You can't upload plugins or fetch them from a plugin repository. Use `--path` with the filename of a preinstalled plugin. |
-| `influxdb3 create trigger` with a `table:`, `all_tables`, or `request:` trigger spec | Only `every:` and `cron:` (schedule) triggers are allowed. |
+| `influxdb3 create trigger` with `--upload`, or with a `gh:` plugin path | You can't upload plugins or fetch them from a plugin repository. Use `--path` with the filename of a [preinstalled plugin](/influxdb3/cloud/plugins/#available-plugins). |
+| `influxdb3 create trigger` with a `table:`, `all_tables`, or `request:` trigger spec | Only `every:` and `cron:` (schedule) triggers are allowed. See [Run a plugin](/influxdb3/cloud/plugins/#run-a-plugin). |
 | `influxdb3 create file_index`, `influxdb3 delete file_index` | The file index API isn't available. |
 | `influxdb3 create query_group`, `influxdb3 update query_group`, `influxdb3 delete query_group`, `influxdb3 show query_groups` | The query group API isn't available. |
 | `influxdb3 loadcap` commands | The load capture API isn't available. |

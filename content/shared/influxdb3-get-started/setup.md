@@ -2,6 +2,8 @@
 - [Prerequisites](#prerequisites)
 - [Quick-Start Mode (Development)](#quick-start-mode-development)
 - [Start InfluxDB](#start-influxdb)
+  - [Run directly on your machine](#run-directly-on-your-machine)
+  - [Run with Docker](#run-with-docker)
   - [Object store examples](#object-store-examples)
 {{% show-in "enterprise" %}}
 - [Set up licensing](#set-up-licensing)
@@ -113,7 +115,9 @@ Provide the following:
 - _(Optional)_ `--http-bind`: The address and port for the HTTP API
   _(default is `0.0.0.0:8181`, which listens on all network interfaces)_.
   To accept only local connections until you create your first admin token,
-  specify `127.0.0.1:8181`.
+  specify `127.0.0.1:8181` when running directly on your machine.
+  With Docker, keep the server bound to `0.0.0.0:8181` inside the container
+  and publish the port on the host loopback address as described below.
 
 {{% show-in "enterprise" %}}
 - _(Optional, v3.11+)_ `--mode all,webui`: Serves the InfluxDB 3 Explorer web UI
@@ -137,10 +141,12 @@ Provide the following:
 >
 > Close the window using one of the following methods:
 >
-> - Start the server with `--http-bind 127.0.0.1:8181` (with Docker, publish
->   the port as `127.0.0.1:8181:8181`),
->   [create your admin token](#create-an-operator-token), and then restart the
->   server on the address you intend to use.
+> - When running directly on your machine, use `--http-bind 127.0.0.1:8181`.
+>   With Docker, keep the default `--http-bind 0.0.0.0:8181` inside the container
+>   and use `--publish 127.0.0.1:8181:8181` on the host.
+>   [Create your admin token](#create-an-operator-token) before changing the
+>   bind address for a server running directly on your machine or the Docker
+>   host-port mapping to allow remote access.
 > - Block the server port with a firewall until you create the token.
 > - Start the server with a
 >   [preconfigured admin token](/influxdb3/version/admin/tokens/admin/preconfigured/)
@@ -160,112 +166,158 @@ Provide the following:
 > separation between clusters and individual nodes.
 > {{% /show-in %}}
 
-For this getting started guide, use the `file` object store to persist data to
-your local disk.
+Choose how to start {{% product-name %}}.
+Both paths use the `file` object store to persist data to disk.
+For production deployments that need durable or highly available storage, use an object storage service such as Amazon S3, Azure Blob Storage, or Google Cloud Storage.
+See [Object store examples](#object-store-examples).
+
+### Run directly on your machine
+
+Use the installed `influxdb3` binary to start the server.
+The examples store data in `$HOME/.influxdb3/data` and bind the HTTP API to `127.0.0.1:8181` for local access.
 
 {{% show-in "enterprise" %}}
 ```bash
-# File system object store
-# Provide the filesystem directory
 influxdb3 serve \
   --node-id host01 \
   --cluster-id cluster01 \
   --object-store file \
-  --data-dir ~/.influxdb3
+  --http-bind 127.0.0.1:8181 \
+  --data-dir ~/.influxdb3/data
 ```
 {{% /show-in %}}
 {{% show-in "core" %}}
 ```bash
-# File system object store
-# Provide the file system directory
 influxdb3 serve \
   --node-id host01 \
   --object-store file \
-  --data-dir ~/.influxdb3
+  --http-bind 127.0.0.1:8181 \
+  --data-dir ~/.influxdb3/data
 ```
 {{% /show-in %}}
 
-### Object store examples
+### Run with Docker
 
-{{< expand-wrapper >}}
-{{% expand "File system object store" %}}
+The following `docker run` example starts the server in a container.
+To use Docker Compose instead, see the [Compose example](#docker-compose-example) after it.
 
-Store data in a specified directory on the local filesystem.
-This is the default object store type.
-
-Replace the following with your values:
-
-{{% show-in "enterprise" %}}
-```bash
-# Filesystem object store
-# Provide the filesystem directory
-influxdb3 serve \
-  --node-id host01 \
-  --cluster-id cluster01 \
-  --object-store file \
-  --data-dir ~/.influxdb3
-```
-{{% /show-in %}}
-{{% show-in "core" %}}
-```bash
-# File system object store
-# Provide the file system directory
-influxdb3 serve \
-  --node-id host01 \
-  --object-store file \
-  --data-dir ~/.influxdb3
-```
-{{% /show-in %}}
-
-{{% /expand %}}
-{{% expand "Docker with a mounted file system object store" %}}
-
-To run the [Docker image](/influxdb3/version/install/#pull-the-docker-image) and persist
-data to the local file system, mount a volume for the object store--for example,
-provide the following options with your `docker run` command:
-
-- `--volume /path/on/host:/path/in/container`: Mounts a directory from your file system to the container
-- `--object-store file --data-dir /path/in/container`: Uses the volume for object storage
+To run the [Docker image](/influxdb3/version/install/#pull-the-docker-image) with persistent local storage, create the host directories and give the container user (UID and GID `1500:1500`) write access.
+The preparation command runs `chown` as root in a temporary container; the server runs as the image's default non-root user.
+The following commands use separate directories for Core and Enterprise so the examples don't share data.
 
 {{% show-in "enterprise" %}}
 <!--pytest.mark.skip-->
-```bash
-# File system object store with Docker 
-# Create a mount
-# Provide the mount path
-docker run -it \
- --volume /path/on/host:/path/in/container \
- influxdb:3-enterprise influxdb3 serve \
- --node-id my_host \
- --cluster-id my_cluster \
- --object-store file \
- --data-dir /path/in/container
+```bash { placeholders="EMAIL_ADDRESS|LICENSE_TYPE" }
+mkdir -p "$HOME/.influxdb3/enterprise/data" \
+  "$HOME/.influxdb3/enterprise/plugins"
+
+docker run --rm --user root \
+  --volume "$HOME/.influxdb3/enterprise:/var/lib/influxdb3" \
+  --entrypoint chown influxdb:3-enterprise \
+  1500:1500 /var/lib/influxdb3/data /var/lib/influxdb3/plugins
+
+docker run --interactive --tty \
+  --rm \
+  --name influxdb3-enterprise \
+  --publish 127.0.0.1:8181:8181 \
+  --volume "$HOME/.influxdb3/enterprise/data:/var/lib/influxdb3/data" \
+  --volume "$HOME/.influxdb3/enterprise/plugins:/var/lib/influxdb3/plugins" \
+  influxdb:3-enterprise influxdb3 serve \
+  --node-id node0 \
+  --cluster-id cluster0 \
+  --license-email EMAIL_ADDRESS \
+  --license-type LICENSE_TYPE \
+  --object-store file \
+  --data-dir /var/lib/influxdb3/data \
+  --plugin-dir /var/lib/influxdb3/plugins
 ```
+
+Replace the following:
+
+- {{% code-placeholder-key %}}`EMAIL_ADDRESS`{{% /code-placeholder-key %}}: the email address to use for your license
+- {{% code-placeholder-key %}}`LICENSE_TYPE`{{% /code-placeholder-key %}}: `trial` or `home`
+
+On first startup, the server sends a verification email to that address.
+Click the link in the email to activate the license.
+Passing the email address and license type as options skips the interactive prompts, which can prevent license generation in Docker.
+For other license options, see [Manage your license](/influxdb3/enterprise/admin/license/).
 {{% /show-in %}}
+
 {{% show-in "core" %}}
 <!--pytest.mark.skip-->
 ```bash
-# File system object store with Docker 
-# Create a mount
-# Provide the mount path
-docker run -it \
- --volume /path/on/host:/path/in/container \
- influxdb:3-core influxdb3 serve \
- --node-id my_host \
- --object-store file \
- --data-dir /path/in/container
+mkdir -p "$HOME/.influxdb3/core/data" \
+  "$HOME/.influxdb3/core/plugins"
+
+docker run --rm --user root \
+  --volume "$HOME/.influxdb3/core:/var/lib/influxdb3" \
+  --entrypoint chown influxdb:3-core \
+  1500:1500 /var/lib/influxdb3/data /var/lib/influxdb3/plugins
+
+docker run --interactive --tty \
+  --rm \
+  --name influxdb3-core \
+  --publish 127.0.0.1:8181:8181 \
+  --volume "$HOME/.influxdb3/core/data:/var/lib/influxdb3/data" \
+  --volume "$HOME/.influxdb3/core/plugins:/var/lib/influxdb3/plugins" \
+  influxdb:3-core influxdb3 serve \
+  --node-id node0 \
+  --object-store file \
+  --data-dir /var/lib/influxdb3/data \
+  --plugin-dir /var/lib/influxdb3/plugins
 ```
 {{% /show-in %}}
+
+The examples use the following values:
+
+- `--name`: Gives the container a predictable name for later `docker exec` commands.
+- `--volume`: Mounts the host's product-specific `data` directory at `/var/lib/influxdb3/data` in the container.
+  To store data elsewhere, change the host path and prepare its permissions before starting the server.
+- `--object-store file --data-dir /var/lib/influxdb3/data`: Stores data in the mounted directory so it survives container removal.
+- `--node-id node0`: Identifies the server in the object store.
+  Keep this value when restarting with the same data.
+- `--plugin-dir /var/lib/influxdb3/plugins`: Stores processing engine plugins in the mounted `plugins` directory.
+- `--publish 127.0.0.1:8181:8181`: Maps host port `8181` on the loopback address to container port `8181`.
+  Connect from the Docker host at <http://localhost:8181>.
+
+{{% show-in "enterprise" %}}
+The `--cluster-id cluster0` option identifies the cluster in the object store.
+Keep this value when restarting with the same data.
+{{% /show-in %}}
+
+Run one example at a time.
+If another container uses host port `8181`, stop it or use a different host port.
+To restart the same container after it exits, rerun the command; `--rm` removes the container on exit while the host directories retain your data.
 
 > [!Note]
-> 
-> The {{% product-name %}} Docker image exposes port `8181`, the `influxdb3`
-> server default for HTTP connections.
-> To map the exposed port to a different port when running a container, see the
-> Docker guide for [Publishing and exposing ports](https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports/).
+> #### Server binding and Docker port publishing
+>
+> Both Core and Enterprise listen on `0.0.0.0:8181` by default.
+> In Docker, this address refers to the container's network interfaces.
+> The images declare port `8181`, but Docker doesn't publish it to a host port unless you use `--publish` or a Compose `ports` entry.
+>
+> These examples explicitly publish on `127.0.0.1` for local access.
+> With Docker's default networking configuration, omitting the host address (`--publish 8181:8181` or `ports: ["8181:8181"]`) publishes on all host interfaces.
+> Create your admin token before allowing remote access.
+> For details, see [Docker port publishing and mapping](https://docs.docker.com/engine/network/port-publishing/).
 
-{{% /expand %}}
-{{% expand "Docker compose with a mounted file system object store" %}}
+#### Docker Compose example
+
+{{< expand-wrapper >}}
+{{% expand "Docker Compose with a mounted file system object store" %}}
+Before starting Compose, prepare the data and plugin directories with the same ownership as the Docker example:
+
+<!--pytest.mark.skip-->
+```bash
+mkdir -p "$HOME/.influxdb3/{{< product-key >}}/data" \
+  "$HOME/.influxdb3/{{< product-key >}}/plugins"
+
+docker run --rm --user root \
+  --volume "$HOME/.influxdb3/{{< product-key >}}:/var/lib/influxdb3" \
+  --entrypoint chown influxdb:3-{{< product-key >}} \
+  1500:1500 /var/lib/influxdb3/data /var/lib/influxdb3/plugins
+```
+
 Open `compose.yaml` for editing and add a `services` entry for
    {{% product-name %}}--for example:
 {{% show-in "enterprise" %}}
@@ -275,7 +327,7 @@ services:
   influxdb3-{{< product-key >}}:
     image: influxdb:3-{{< product-key >}}
     ports:
-      - 8181:8181 
+      - "127.0.0.1:8181:8181"
     command:
       - influxdb3
       - serve
@@ -283,24 +335,37 @@ services:
       - --cluster-id=cluster0
       - --object-store=file
       - --data-dir=/var/lib/influxdb3/data
-      - --plugin-dir=/var/lib/influxdb3/plugins  # Optional: only needed for processing engine plugins
+      - --plugin-dir=/var/lib/influxdb3/plugins
     environment:
-      - INFLUXDB3_LICENSE_EMAIL=EMAIL_ADDRESS
+      - INFLUXDB3_LICENSE_EMAIL=${INFLUXDB3_LICENSE_EMAIL:?Set your license email}
+      - INFLUXDB3_LICENSE_TYPE=${INFLUXDB3_LICENSE_TYPE:?Set your license type}
     volumes:
       - type: bind
         # Path to store data on your host system
-        source: ~/.influxdb3/data
+        source: ~/.influxdb3/{{< product-key >}}/data
         # Path to store data in the container
         target: /var/lib/influxdb3/data
       - type: bind
         # Path to store plugins on your host system
-        source: ~/.influxdb3/plugins
+        source: ~/.influxdb3/{{< product-key >}}/plugins
         # Path to store plugins in the container
         target: /var/lib/influxdb3/plugins
 ```
-   Replace `EMAIL_ADDRESS` with your email address to bypass the email prompt
-   when generating a trial or at-home license. For more information, see [Manage your
-   {{% product-name %}} license](/influxdb3/version/admin/license/).
+Before starting Compose, enter the email address for your license and set the license type to `trial` or `home`:
+
+<!--pytest.mark.skip-->
+```bash { placeholders="LICENSE_TYPE" }
+printf 'License email: '
+read -r INFLUXDB3_LICENSE_EMAIL
+export INFLUXDB3_LICENSE_EMAIL
+export INFLUXDB3_LICENSE_TYPE=LICENSE_TYPE
+```
+
+Replace {{% code-placeholder-key %}}`LICENSE_TYPE`{{% /code-placeholder-key %}} with `trial` or `home`.
+
+On first startup, the server sends a verification email to that address.
+Click the link in the email to activate the license.
+For more information, see [Manage your license](/influxdb3/version/admin/license/).
 {{% /show-in %}}
 {{% show-in "core" %}}
 ```yaml
@@ -309,23 +374,23 @@ services:
   influxdb3-{{< product-key >}}:
     image: influxdb:3-{{< product-key >}}
     ports:
-      - 8181:8181
+      - "127.0.0.1:8181:8181"
     command:
       - influxdb3
       - serve
       - --node-id=node0
       - --object-store=file
       - --data-dir=/var/lib/influxdb3/data
-      - --plugin-dir=/var/lib/influxdb3/plugins  # Optional: only needed for processing engine plugins
+      - --plugin-dir=/var/lib/influxdb3/plugins
     volumes:
       - type: bind
         # Path to store data on your host system
-        source: ~/.influxdb3/data
+        source: ~/.influxdb3/{{< product-key >}}/data
         # Path to store data in the container
         target: /var/lib/influxdb3/data
       - type: bind
         # Path to store plugins on your host system
-        source: ~/.influxdb3/plugins
+        source: ~/.influxdb3/{{< product-key >}}/plugins
         # Path to store plugins in the container
         target: /var/lib/influxdb3/plugins
 ```
@@ -338,20 +403,38 @@ Use the Docker Compose CLI to start the server--for example:
 docker compose pull && docker compose up influxdb3-{{< product-key >}}
 ```
 
+The Compose example uses the same node ID, storage paths, and port mapping as the Docker example.
+Use either Docker or Compose to run the server; don't start both against the same data directory.
+
 The command pulls the latest {{% product-name %}} Docker image and starts
 `influxdb3` in a container with host port `8181` mapped to container port
-`8181`, the server default for HTTP connections.
+`8181` on the host loopback address.
+Connect at <http://localhost:8181>.
+The plugin directory stores processing engine plugins separately from server data.
 
 > [!Tip]
 > #### Custom port mapping
 >
-> To customize your `influxdb3` server hostname and port, specify the
-> [`--http-bind` option or the `INFLUXDB3_HTTP_BIND_ADDR` environment variable](/influxdb3/version/reference/config-options/#http-bind).
->
-> For more information about mapping your container port to a specific host port, see the
-> Docker guide for [Publishing and exposing ports](https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports/).
+> To use host port `8282`, change the mapping to `127.0.0.1:8282:8181`
+> (`--publish` for Docker or `ports` for Compose) and connect at <http://localhost:8282>.
+> Keep the server's default bind address `0.0.0.0:8181` inside the container.
+> The first port is the host port; the second is the container port.
+> To change the server's container port too, set the
+> [`--http-bind` option or `INFLUXDB3_HTTP_BIND_ADDR` environment variable](/influxdb3/version/reference/config-options/#http-bind)
+> and update the container port in the mapping to match.
 
 {{% /expand %}}
+{{< /expand-wrapper >}}
+
+### Object store examples
+
+The startup examples use the local file system.
+For S3-compatible storage or an in-memory store, use the following server options when you run directly on your machine.
+With Docker or Compose, replace the `--object-store` and `--data-dir` arguments in the container command with these options, and remove the data directory bind mount.
+Keep the port publishing settings from your startup path.
+When you run directly on your machine, add `--http-bind 127.0.0.1:8181` to these commands until you [create your admin token](#create-an-operator-token).
+
+{{< expand-wrapper >}}
 {{% expand "S3 object storage" %}}
 
 Store data in an S3-compatible object store.
@@ -480,14 +563,16 @@ InfluxDB 3 Enterprise licenses:
 > [!Important]
 > #### Trial and at-home licenses with Docker
 >
-> To generate the trial or home license in Docker, bypass the email prompt.
+> To generate the trial or home license in Docker, bypass the email and license type prompts.
 > The first time you start a new instance, provide your email address with the
 > `--license-email` option or the `INFLUXDB3_LICENSE_EMAIL` environment variable.
+> Provide the license type (`trial` or `home`) with the `--license-type` option
+> or the `INFLUXDB3_LICENSE_TYPE` environment variable.
 >
 > _Currently, if you use Docker and enter your email address in the prompt, a bug may
 > prevent the container from generating the license ._
 >
-> For more information, see [the Docker Compose example](/influxdb3/enterprise/admin/license/?t=Docker+compose#start-the-server-with-your-license-email).
+> For more information, see [the Docker Compose example](/influxdb3/enterprise/admin/license/?t=Docker+Compose#start-the-server-with-your-license-email).
 {{% /show-in %}}
 
 > [!Tip]
@@ -571,11 +656,10 @@ The command returns a token string for authenticating CLI commands and API reque
 > Store your token securely—you cannot retrieve it from the database later.
 
 Now that an admin token exists, the server requires a token for all requests.
-If you started the server on `127.0.0.1` to protect the
-[bootstrap window](#start-influxdb), you can now restart it on the address you
-want to use--for example, `--http-bind IP_ADDRESS:8181` to listen on a specific
-interface, or omit `--http-bind` to listen on all interfaces (default is
-`--http-bind 0.0.0.0:8181`).
+If you need remote access, restart the server with the address you intend to use:
+
+- [Running directly on your machine](#run-directly-on-your-machine): set `--http-bind` to that address and port.
+- [Running with Docker](#run-with-docker): change the host address in the port mapping.
 
 ### Set your token for authorization
 
