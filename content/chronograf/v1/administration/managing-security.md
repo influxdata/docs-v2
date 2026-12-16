@@ -365,7 +365,7 @@ export HEROKU_ORGS=hill-valley-preservation-sociey,the-pinheads
 
 #### Configure Azure Active Directory authentication
 
-1. [Create an Azure Active Directory application](https://learn.microsoft.com/en-us/entra/identity-platform/howto-create-service-principal-portal#register-an-application-with-microsoft-entra-id).
+1. [Create an Azure Active Directory application](https://learn.microsoft.com/en-us/entra/identity-platform/howto-create-service-principal-portal#register-an-application-with-microsoft-entra-id-and-create-a-service-principal).
    Record the application ID (`<APPLICATION-ID>`), tenant ID (`<TENANT-ID>`), and application key (`<APPLICATION-KEY>`) from your Azure application settings.
    Use these values to [configure the Chronograf environment variables](#configure-azure-environment-variables).
 
