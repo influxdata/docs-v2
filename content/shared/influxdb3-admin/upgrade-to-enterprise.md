@@ -104,7 +104,7 @@ After starting Enterprise, verify the upgrade was successful:
 influxdb3 --version
 
 # Verify your license
-influxdb3 show license --host http://localhost:8181
+influxdb3 show license info --host http://localhost:8181
 ```
 
 Query your existing data to confirm it's accessible.
@@ -136,11 +136,12 @@ Start Enterprise using the same data volume. Enterprise requires a `--cluster-id
 option and license configuration:
 
 <!-- pytest.mark.skip -->
-```bash { placeholders="CLUSTER_ID|DATA_VOLUME|EMAIL_ADDRESS|NODE_ID|PLUGIN_VOLUME" }
+```bash { placeholders="CLUSTER_ID|DATA_VOLUME|EMAIL_ADDRESS|LICENSE_TYPE|NODE_ID|PLUGIN_VOLUME" }
 docker run -d \
   --name influxdb3-enterprise \
   -p 8181:8181 \
   -e INFLUXDB3_LICENSE_EMAIL=EMAIL_ADDRESS \
+  -e INFLUXDB3_LICENSE_TYPE=LICENSE_TYPE \
   -v DATA_VOLUME:/var/lib/influxdb3/data \
   -v PLUGIN_VOLUME:/var/lib/influxdb3/plugins \
   influxdb:3-enterprise \
@@ -154,6 +155,7 @@ docker run -d \
 Replace the following:
 
 - {{% code-placeholder-key %}}`EMAIL_ADDRESS`{{% /code-placeholder-key %}}: Your email address for license activation
+- {{% code-placeholder-key %}}`LICENSE_TYPE`{{% /code-placeholder-key %}}: `trial` or `home`
 - {{% code-placeholder-key %}}`DATA_VOLUME`{{% /code-placeholder-key %}}: The same data volume you used with Core
 - {{% code-placeholder-key %}}`PLUGIN_VOLUME`{{% /code-placeholder-key %}}: The same plugin volume you used with Core
 - {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: Your existing node identifier from Core
@@ -162,8 +164,8 @@ Replace the following:
 > [!Important]
 > #### License activation in Docker
 >
-> You must provide `INFLUXDB3_LICENSE_EMAIL` as an environment
-> variable because the interactive license prompt doesn't work in containers.
+> You must provide `INFLUXDB3_LICENSE_EMAIL` and `INFLUXDB3_LICENSE_TYPE` as
+> environment variables because the interactive license prompts don't work in containers.
 > After starting the container, check your email and click the verification link.
 
 
@@ -174,7 +176,7 @@ Replace the following:
 Update your `compose.yaml` to use the Enterprise image:
 
 <!-- pytest.mark.skip -->
-```yaml { placeholders="CLUSTER_ID|DATA_VOLUME|EMAIL_ADDRESS|NODE_ID|PLUGIN_VOLUME" }
+```yaml { placeholders="CLUSTER_ID|DATA_VOLUME|EMAIL_ADDRESS|LICENSE_TYPE|NODE_ID|PLUGIN_VOLUME" }
 services:
   influxdb3:
     image: influxdb:3-enterprise
@@ -183,6 +185,7 @@ services:
       - 8181:8181
     environment:
       - INFLUXDB3_LICENSE_EMAIL=${EMAIL_ADDRESS}
+      - INFLUXDB3_LICENSE_TYPE=LICENSE_TYPE
     command:
       - influxdb3
       - serve
@@ -203,6 +206,7 @@ services:
 Replace the following:
 
 - {{% code-placeholder-key %}}`EMAIL_ADDRESS`{{% /code-placeholder-key %}}: Your email address for license activation (or a variable from your Compose `.env` file)
+- {{% code-placeholder-key %}}`LICENSE_TYPE`{{% /code-placeholder-key %}}: `trial` or `home`
 - {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: Your existing node identifier from Core
 - {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: A new cluster identifier for Enterprise--for example, `cluster0`
 - {{% code-placeholder-key %}}`DATA_VOLUME`{{% /code-placeholder-key %}}: The same host data path you used with Core--for example, `~/.influxdb3/data`
@@ -237,7 +241,7 @@ docker exec influxdb3-enterprise \
 
 # Verify your license
 docker exec influxdb3-enterprise \
-  influxdb3 show license --host http://localhost:8181
+  influxdb3 show license info --host http://localhost:8181
 ```
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
@@ -249,7 +253,7 @@ docker compose exec influxdb3-enterprise \
 
 # Verify your license
 docker compose exec influxdb3-enterprise \
-  influxdb3 show license --host http://localhost:8181
+  influxdb3 show license info --host http://localhost:8181
 ```
 {{% /code-tab-content %}}
 {{< /code-tabs-wrapper >}}
@@ -330,15 +334,20 @@ Merge your Core settings into this file rather than overwriting it.
     done
     ```
 
-3. Add your license email to the Enterprise configuration:
+3. Add your license email and license type to the Enterprise configuration:
 
     <!-- pytest.mark.skip -->
-    ```bash { placeholders="EMAIL_ADDRESS" }
+    ```bash { placeholders="EMAIL_ADDRESS|LICENSE_TYPE" }
     sudo sed -i 's|^#license-email.*|license-email = "EMAIL_ADDRESS"|' \
+      /etc/influxdb3/influxdb3-enterprise.conf
+    sudo sed -i 's|^#license-type.*|license-type = "LICENSE_TYPE"|' \
       /etc/influxdb3/influxdb3-enterprise.conf
     ```
 
-    Replace {{% code-placeholder-key %}}`EMAIL_ADDRESS`{{% /code-placeholder-key %}} with your email address for license activation.
+    Replace the following:
+
+    - {{% code-placeholder-key %}}`EMAIL_ADDRESS`{{% /code-placeholder-key %}}: your email address for license activation
+    - {{% code-placeholder-key %}}`LICENSE_TYPE`{{% /code-placeholder-key %}}: `trial` or `home`
 
 4. Verify the merged configuration:
 
@@ -389,7 +398,7 @@ After starting Enterprise, verify the upgrade was successful:
 influxdb3 --version
 
 # Verify your license
-influxdb3 show license --host http://localhost:8181
+influxdb3 show license info --host http://localhost:8181
 ```
 
 Query your existing data to confirm it's accessible.

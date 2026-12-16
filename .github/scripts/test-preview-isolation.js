@@ -25,6 +25,85 @@ const build = jobs['preview-build'];
 const deploy = jobs['preview-deploy'];
 const comment = jobs['preview-comment'];
 const stepNamed = (job, name) => job.steps.find((step) => step.name === name);
+const gateScript = jobs['check-draft'].steps.find((step) => step.id === 'check')
+  .with.script;
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
+function previewEvent(action, { bodyChange = false, draft = false } = {}) {
+  return {
+    number: 8121,
+    action,
+    changes: bodyChange ? { body: { from: 'previous text' } } : {},
+    pull_request: {
+      draft,
+      head: { repo: { full_name: 'influxdata/docs-v2' } },
+      base: { repo: { full_name: 'influxdata/docs-v2' } },
+    },
+  };
+}
+
+async function gateDecision(event, attempt) {
+  const outputs = {};
+  await new AsyncFunction('context', 'core', 'github', 'process', gateScript)(
+    { payload: event },
+    {
+      info() {},
+      warning() {},
+      setOutput(name, value) {
+        outputs[name] = value;
+      },
+    },
+    {},
+    { env: { GITHUB_RUN_ATTEMPT: String(attempt) } }
+  );
+  return outputs['should-run'];
+}
+
+function previewGroup(event, attempt) {
+  // This workflow's group uses only JS-compatible property access,
+  // comparisons, boolean operators and string literals. Exercise the actual
+  // YAML expression with event fixtures rather than copying its decision.
+  const github = { event, run_attempt: String(attempt) };
+  return workflow.concurrency.group.replace(
+    /\$\{\{([\s\S]+?)\}\}/g,
+    (_, expr) => new Function('github', `return (${expr});`)(github)
+  );
+}
+
+test('an explicit rerun can build after a title-only edit', async () => {
+  assert.equal(await gateDecision(previewEvent('edited'), 2), 'true');
+});
+
+test('automatic title-only edits still skip, while content events build', async () => {
+  assert.equal(await gateDecision(previewEvent('edited'), 1), 'false');
+  assert.equal(await gateDecision(previewEvent('synchronize'), 1), 'true');
+  assert.equal(
+    await gateDecision(previewEvent('edited', { bodyChange: true }), 1),
+    'true'
+  );
+});
+
+test('draft PRs remain skipped even on an explicit rerun', async () => {
+  assert.equal(
+    await gateDecision(previewEvent('edited', { draft: true }), 2),
+    'false'
+  );
+});
+
+test('skipped title-only runs cannot cancel pending or running content builds', () => {
+  const buildGroup = previewGroup(previewEvent('synchronize'), 1);
+  assert.notEqual(previewGroup(previewEvent('edited'), 1), buildGroup);
+  assert.equal(previewGroup(previewEvent('edited'), 2), buildGroup);
+  assert.equal(
+    previewGroup(previewEvent('edited', { bodyChange: true }), 1),
+    buildGroup
+  );
+  assert.notEqual(
+    previewGroup({ ...previewEvent('synchronize'), number: 8122 }, 1),
+    buildGroup
+  );
+});
+
 const capabilities = [
   'ACTIONS_ID_TOKEN_REQUEST_URL',
   'ACTIONS_ID_TOKEN_REQUEST_TOKEN',
