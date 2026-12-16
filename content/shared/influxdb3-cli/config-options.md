@@ -2872,61 +2872,73 @@ Blocks plugin installation from any other source.
 
 ***
 
-#### plugin-package-allowlist {#plugin-package-allowlist metadata="v3.12.3+"}
+#### plugin-package-allowlist {#plugin-package-allowlist metadata="v3.13+"}
 
 Specifies a pip requirements file that limits which Python packages
 [`influxdb3 install package`](/influxdb3/enterprise/reference/cli/influxdb3/install/package/)
 and the package install APIs can add to the Processing Engine virtual environment.
-The server checks each install request against the file, including the
+The server checks each install request against the allowlist, including the
 dependencies that the request brings in.
 A node without this option doesn't check installs.
 
-The file must name where packages come from: `--index-url`, or `--no-index`
-with `--find-links`.
+To set where packages come from, use `--index-url`, or `--no-index` with
+`--find-links`.
+Without an index option, pip uses its default index, which is usually
+[PyPI](https://pypi.org).
+
 Each entry names a package from that source.
-Other content, such as `-r`, `-c`, `-e`, or an entry that is a URL or a path,
-stops the node at startup.
+List every package that an install can bring in, including dependencies.
+Other content, such as `-r`, `-c`, `-e`, or an entry with a URL, a path, extras,
+or an environment marker, stops the scheduler node at startup.
 
 - In _version-range mode_, each entry names a package with an optional
   version range, and a bare name allows any version.
 - In _hash mode_, which applies when any entry has a `--hash` option or the
-  file sets `--require-hashes`, every entry is `name==version` with at least
-  one hash, and the file lists every package an install can bring in,
-  including dependencies.
+  file sets `--require-hashes`, every entry must have at least one hash.
+  Pin each entry to one version (`name==version`).
 
 ```text
 --index-url https://pypi.org/simple
 --only-binary :all:
-numpy>=1.26,<3
-pandas==2.2.*
-requests
+requests>=2.32,<3
+certifi
+charset-normalizer
+idna
+urllib3
 ```
 
-Every node that runs the Processing Engine reads its own copy of the file once
-at startup.
-Give every such node the same file, and restart the nodes after you change it.
-The node doesn't start if the file can't be read or parsed, if pip in the
-virtual environment doesn't run or is older than 26.1, or if you also set
-`--disable-package-management` or `--package-manager disabled`.
+The node that runs the Processing Engine scheduler (`pe-scheduler`, `process`,
+or `all` in its [`--mode`](#mode)) reads the file once at startup and publishes
+it to the object store.
+Every other Processing Engine node with this option enforces the published
+allowlist.
+On those nodes, the option needs a value, but the server doesn't read the file
+and the path doesn't have to exist.
+To change the allowlist, update the file on the scheduler node and restart that
+node.
+
+The scheduler node doesn't start if the file can't be read or parsed.
+No node starts if you set this option with `--disable-package-management` or
+`--package-manager disabled`.
+
+For setup steps, see [Limit packages with an allowlist](/influxdb3/enterprise/admin/processing-engine/manage-python-packages/#limit-packages-with-an-allowlist).
 
 With an allowlist, the server responds to install requests as follows:
 
 - `400 Bad Request`: The request names a URL, a path, or a pip option.
-- `403 Forbidden`: The request names a package or version that the file
-  doesn't list.
-  In hash mode, a request that would install a dependency that the file
-  doesn't list also returns `403`.
-- `409 Conflict`: The install would replace an installed package.
-- `500 Internal Server Error`: pip can't resolve the request within the file,
-  for example a version range outside the file, or in version-range mode a
-  dependency that doesn't resolve inside the file.
+- `403 Forbidden`: The install includes a package, dependency, or file hash that
+  the allowlist doesn't permit.
+  The response names each one.
+- `500 Internal Server Error`: pip can't resolve the request, for example
+  because it names a version outside the allowed range.
   The response includes pip's message.
+- `503 Service Unavailable`: The scheduler node hasn't published an allowlist,
+  or the node can't read the published allowlist.
 
-To change an installed package, uninstall it with
-[`influxdb3 uninstall package`](/influxdb3/enterprise/reference/cli/influxdb3/uninstall/package/)
-and then install it again.
-The allowlist doesn't affect packages that are already installed or limit
-uninstalls.
+An install can upgrade or downgrade an installed package to a version that the
+allowlist permits.
+The allowlist doesn't check or remove packages that are already installed, and it
+doesn't limit [uninstalls](/influxdb3/enterprise/reference/cli/influxdb3/uninstall/package/).
 
 | influxdb3 serve option       | Environment variable                 |
 | :--------------------------- | :----------------------------------- |
