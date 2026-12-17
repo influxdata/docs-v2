@@ -122,7 +122,7 @@ for Ingress NGINX to an Istio `Gateway` and associated `VirtualService` resource
 If you upgrade from an earlier release, prepare your ingress configuration
 before you apply this release or later.
 
-> [!Warning]
+> [!Important]
 > #### Check your ingress configuration before upgrading
 >
 > If you rely on the previous default, prepare Istio or explicitly select
