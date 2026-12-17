@@ -330,51 +330,37 @@ cluster to your prerequisites.
 
 #### Configure ingress
 
-To configure ingress, provide values for the following fields in your
-`values.yaml`:
+In `values.yaml`, set `ingress.hosts` to the hostnames clients use to reach InfluxDB.
+Point each hostname to your ingress endpoint.
 
-- **`ingress.hosts`: Cluster hostnames**
+The following example uses the default Istio Gateway on port 80 (plaintext).
+To enable HTTPS on port 443, [create the TLS secret](/influxdb3/clustered/install/secure-cluster/tls/#set-up-ingress-tls)
+and uncomment `tlsSecretName`.
 
-  Provide the hostnames that Kubernetes should use to expose the InfluxDB API
-  endpoints--for example: `{{< influxdb/host >}}`.
+```yaml { callout="ingress-tls|cluster-host\\.com" callout-color="green" }
+ingress:
+  hosts:
+    - {{< influxdb/host >}}
+  # tlsSecretName: ingress-tls
+```
 
-  _You can provide multiple hostnames. The ingress layer accepts incoming
-  requests for all listed hostnames. This can be useful if you want to have
-  distinct paths for your internal and external traffic._
+When you configure ingress, review the following fields:
 
-  > [!Note]
-  > You are responsible for configuring and managing DNS. Options include:
-  > 
-  > - Manually managing DNS records
-  > - Using [external-dns](https://github.com/kubernetes-sigs/external-dns) to
-  >   synchronize exposed Kubernetes services and ingresses with DNS providers.
+- **`ingress.hosts`** — List the hostnames that the ingress accepts.
+  Manage DNS records manually or use a tool such as
+  [external-dns](https://github.com/kubernetes-sigs/external-dns).
 
-- **`ingress.tlsSecretName`: TLS certificate secret name**
+- **`ingress.tlsSecretName`** (optional) — Specify the secret that contains your certificate and key.
+  For Istio, create the secret in the namespace of the ingress gateway pods.
+  For Ingress NGINX, use the AppInstance namespace.
+  Enable TLS before sending credentials over an untrusted network.
 
-  (Optional): Provide the name of the secret that contains your TLS certificate
-  and key. The examples in this guide use the name `ingress-tls`.
-  For Istio Gateway, omitting this field creates plaintext listeners on port 80.
-  Setting it creates HTTPS listeners on port 443.
-  Create the secret in the namespace of the Istio ingress gateway deployment.
-  For Ingress NGINX, create the secret in the InfluxDB namespace.
-  See [Set up ingress TLS](/influxdb3/clustered/install/secure-cluster/tls/#set-up-ingress-tls).
+- **`ingress.template`** (optional) — Starting with release `20261030-2076753`,
+  omit the template to use the default Istio `Gateway` and associated `VirtualService` resources.
+  [Install Istio with an ingress gateway](/influxdb3/clustered/install/set-up-cluster/prerequisites/#set-up-a-kubernetes-ingress-controller) first.
 
-  _The `tlsSecretName` field is optional. You may want to use it if you already
-  have a TLS certificate for your DNS name._
-
-  > [!Note]
-  > Writing to and querying data from InfluxDB does not require TLS.
-  > For simplicity, you can wait to enable TLS before moving into production.
-  > For more information, see Phase 4 of the InfluxDB Clustered installation
-  > process, [Secure your cluster](/influxdb3/clustered/install/secure-cluster/).
-
-- **`ingress.template`: Ingress type**
-
-  (Optional): Specify the type of ingress resource to create.
-  By default, InfluxDB Clustered creates an Istio `Gateway`
-  (`apiVersion: networking.istio.io/v1beta1`) and the associated
-  `VirtualService`, so you must have Istio installed in your cluster.
-  To use Ingress NGINX (deprecated) instead, set `kind` to `Ingress`:
+  To keep using Ingress NGINX (deprecated), merge the following template into your existing ingress configuration.
+  An ingress class alone does not select `Ingress`.
 
   ```yaml
   ingress:
@@ -383,12 +369,11 @@ To configure ingress, provide values for the following fields in your
       kind: 'Ingress'
   ```
 
-  For Istio, `ingress.template.selector` is optional.
-  If you omit it or provide an empty map, InfluxDB Clustered omits the generated
-  `Gateway` selector, so Istio applies the configuration to all gateway workloads
-  within its configured namespace scope.
-  To select a specific ingress gateway deployment, provide labels that match its pods.
-  For example, if your gateway pods have the label `istio: ingressgateway`, use:
+  If you omit `selector` or leave it empty, all Istio gateway pods in the cluster
+  handle traffic for the Gateway.
+  To target one gateway deployment, use labels unique to its pods.
+  Include both `apiVersion` and `kind` when specifying a selector or annotations.
+  For example, if your gateway pods have the label `istio: ingressgateway`, use the following template.
 
   ```yaml
   ingress:
@@ -399,26 +384,9 @@ To configure ingress, provide values for the following fields in your
         istio: ingressgateway
   ```
 
-  By default, Istio can select workloads across namespaces.
-  If `PILOT_SCOPE_GATEWAY_TO_NAMESPACE` is `true` in istiod, the gateway pods
-  must be in the same namespace as the generated `Gateway` resource.
   See the [Istio Gateway selector reference](https://istio.io/latest/docs/reference/config/networking/gateway/#Gateway).
 
-  > [!Important]
-  > #### Breaking change
-  >
-  > Release `20261030-2076753` changed the default ingress type from `Ingress`
-  > to Istio `Gateway`.
-  > Your cluster stops working after you upgrade unless you install Istio or
-  > explicitly configure the `Ingress` template to keep using Ingress NGINX.
-  > See [Ingress changes in release 20261030-2076753](/influxdb3/clustered/admin/upgrade/#ingress-changes-in-release-20261030-2076753).
-
-```yaml { callout="ingress-tls|cluster-host\\.com" callout-color="green" }
-ingress:
-  hosts:
-    - {{< influxdb/host >}}
-  tlsSecretName: ingress-tls
-```
+Before upgrading, review the [ingress changes](/influxdb3/clustered/admin/upgrade/#ingress-changes-in-release-20261030-2076753).
 
 #### Configure the object store
 

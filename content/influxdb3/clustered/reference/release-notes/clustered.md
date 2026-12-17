@@ -76,25 +76,19 @@ spec:
 
 ### Highlights
 
-This release contains a breaking change to the ingress subsystem that requires manual
-intervention. The default ingress type has changed from Ingress (ingress-nginx) to
-Istio Gateway. See the Upgrade Notes for more details.
-
 > [!Warning]
 > #### Breaking change: default ingress uses Istio Gateway
 >
-> Before upgrading from an earlier release, install Istio with an ingress gateway,
-> or explicitly configure `ingress.template` with
-> `apiVersion: networking.k8s.io/v1` and `kind: Ingress` to keep using Ingress NGINX.
-> Without either change, an existing NGINX-based installation loses ingress access.
+> If you rely on the previous Ingress NGINX default, install Istio with an ingress gateway
+> or explicitly select `Ingress` before upgrading to avoid losing external access.
+> If you already set `ingress.template`, verify its `apiVersion` and `kind`.
 > For more information, see
 > [Ingress changes in release 20261030-2076753](/influxdb3/clustered/admin/upgrade/#ingress-changes-in-release-20261030-2076753).
 
 ### Upgrade notes
 
-If you intend on using Istio Gateway, ensure that you have Istio Gateway installed into
-your cluster before upgrading. Since the default ingress is now Istio Gateway, only the
-ingress `host` field is required:
+Install Istio with an ingress gateway before switching to the new default.
+The following example sets `ingress.hosts` without TLS or a gateway selector.
 
 ```yaml
 spec:
@@ -105,8 +99,8 @@ spec:
           - <cluster domain name>
 ```
 
-Otherwise, if you want to keep using ingress-nginx, set the ingress `template` in your
-cluster configuration:
+To keep using Ingress NGINX (deprecated), set both `apiVersion` and `kind` in `ingress.template`.
+The following example shows the AppInstance configuration.
 
 ```yaml
 spec:
