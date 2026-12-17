@@ -2,6 +2,7 @@ import process from 'node:process';
 import { defineConfig, devices } from '@playwright/test';
 
 const hugoPort = 1315;
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${hugoPort}`;
 const hugoServerCommand = [
   'npx hugo server --environment testing',
   `--port ${hugoPort} --noHTTPCache --disableFastRender`,
@@ -12,18 +13,21 @@ export default defineConfig({
   testDir: 'playwright/e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   expect: { timeout: 10000 },
   use: {
-    baseURL: `http://localhost:${hugoPort}`,
+    baseURL,
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: hugoServerCommand,
-    url: `http://localhost:${hugoPort}/`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 300000,
-  },
+  webServer: process.env.PLAYWRIGHT_BASE_URL
+    ? undefined
+    : {
+        command: hugoServerCommand,
+        url: `${baseURL}/`,
+        reuseExistingServer: !process.env.CI,
+        timeout: 300000,
+      },
   projects: [
     {
       name: 'chromium',
