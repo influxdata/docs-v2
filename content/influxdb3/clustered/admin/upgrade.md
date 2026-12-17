@@ -14,11 +14,9 @@ related:
   - /influxdb3/clustered/install/set-up-cluster/deploy/
 ---
 
-Use Kubernetes to upgrade your InfluxDB Clustered version.
-The upgrade is carried out using in-place updates, ensuring minimal downtime.
-InfluxDB Clustered versioning is defined in the `AppInstance`
-`CustomResourceDefinition` (CRD) in your
-[`myinfluxdb.yml`](/influxdb3/clustered/install/set-up-cluster/configure-cluster/).
+Use Kubernetes to upgrade your InfluxDB Clustered installation in place.
+The `spec.package.image` field in the `AppInstance` resource specifies the InfluxDB Clustered package version.
+Use the same deployment method you used to install InfluxDB Clustered.
 
 > [!Important]
 > InfluxDB Clustered does not support downgrading.
@@ -42,10 +40,11 @@ similar to the following:
 
 1. [Identify your current InfluxDB Clustered package version](#identify-your-current-influxdb-clustered-package-version)
 2. [Identify the version to upgrade to](#identify-the-version-to-upgrade-to)
-3. [Prepare for ingress changes](#ingress-changes-in-release-20261030-2076753)
-   when upgrading from a release earlier than `20261030-2076753` to that release or later.
+3. If you upgrade from a release earlier than `20261030-2076753` to that release or later,
+   [prepare for ingress changes](#ingress-changes-in-release-20261030-2076753).
 4. [Update your image to use a new package version](#update-your-image-to-use-a-new-package-version)
 5. [Apply the updated image](#apply-the-updated-image)
+6. [Verify client access](#verify-client-access)
 
 ### Identify your current InfluxDB Clustered package version
 
@@ -116,37 +115,47 @@ upgrade to a checkpoint before upgrading beyond it.
 {{% /expand %}}
 {{< /expand-wrapper >}}
 
-#### Ingress changes in release 20261030-2076753
+### Ingress changes in release 20261030-2076753
 
-Release `20261030-2076753` changed the default ingress type from Ingress
-(Ingress NGINX) to Istio Gateway.
+Release `20261030-2076753` changed the default from Kubernetes `Ingress` resources
+for Ingress NGINX to an Istio `Gateway` and associated `VirtualService` resources.
 If you upgrade from an earlier release, prepare your ingress configuration
 before you apply this release or later.
 
 > [!Warning]
-> #### Breaking change: complete one of these steps before you upgrade
+> #### Check your ingress configuration before upgrading
 >
-> This is a breaking change.
-> Your cluster stops working after the upgrade unless you either install Istio
-> or explicitly select the `Ingress` template to keep using Ingress NGINX.
-> After the upgrade, InfluxDB Clustered creates an Istio `Gateway` instead of
-> an `Ingress` resource unless you explicitly select the `Ingress` template.
-> Without Istio or the `Ingress` template, your cluster loses ingress access.
+> If you rely on the previous default, prepare Istio or explicitly select
+> `Ingress` before upgrading to avoid losing external access.
+> If you already set `ingress.template`, verify that its `apiVersion` and
+> `kind` match the ingress type you intend to use.
 
-Choose one of the following:
+If you use Ingress NGINX, choose one of the following options.
 
 - **Use Istio Gateway (default):**
   [Install Istio](https://istio.io/latest/docs/setup/) with an ingress gateway
   in your cluster before you upgrade.
-  Then, make sure `spec.package.spec.ingress.hosts` is set.
-  You don't need to set `ingress.template` to select Istio.
-  If your existing configuration explicitly selects `Ingress`, update it to
-  `apiVersion: networking.istio.io/v1beta1` and `kind: Gateway`.
-  Set a gateway pod selector if needed for your deployment, and check the
-  [TLS secret namespace](/influxdb3/clustered/install/secure-cluster/tls/#set-up-ingress-tls)
-  for your Istio deployment.
+  Check `spec.package.spec.ingress.hosts` in your AppInstance or `ingress.hosts` in Helm values.
+  The default needs no template.
+  If you replace an explicit `Ingress` template
+  or configure a selector or annotations, set `apiVersion: networking.istio.io/v1beta1`
+  and `kind: Gateway`.
+  If you use a selector, match the labels on the intended gateway pods.
+  Review controller-specific annotations and certificate automation.
+  For TLS, prepare the secret in the [gateway pod namespace](/influxdb3/clustered/install/secure-cluster/tls/#set-up-ingress-tls).
+
+  When you switch to Istio, expect the operator to remove the `Ingress` resources it manages.
+  The old controller may still be running.
+  Its presence alone does not mean the old routes still work.
+  Plan for a possible interruption to external access.
+
 - **Keep using Ingress NGINX (deprecated):**
-  Add the following `ingress.template` setting to your `myinfluxdb.yml`:
+  Keep the controller running.
+  An ingress class alone does not select `Ingress`.
+  Preserve your hosts, TLS settings, class names, and annotations.
+  If you use Helm, set `ingress.template.apiVersion` to `networking.k8s.io/v1`
+  and `ingress.template.kind` to `Ingress` in `values.yaml`.
+  If you manage the AppInstance directly, merge the following template into `myinfluxdb.yml`:
 
   ```yaml { placeholders="CLUSTER_HOSTNAME" }
   spec:
@@ -162,16 +171,28 @@ Choose one of the following:
 
   Replace {{% code-placeholder-key %}}`CLUSTER_HOSTNAME`{{% /code-placeholder-key %}}
   with your cluster hostname.
-  If you use Helm, set `ingress.template.apiVersion: networking.k8s.io/v1`
-  and `ingress.template.kind: Ingress` in your `values.yaml` before upgrading.
 
-For more information, see the
-[release notes](/influxdb3/clustered/reference/release-notes/clustered/#20261030-2076753)
-and [Configure ingress](/influxdb3/clustered/install/set-up-cluster/configure-cluster/directly/#configure-ingress).
+If you keep Ingress NGINX during the upgrade, you can switch to Istio later.
+Follow the Istio steps above, keep your current package and chart versions,
+[apply your changes](#apply-the-updated-image), and [verify client access](#verify-client-access).
+
+For configuration examples, see [AppInstance](/influxdb3/clustered/install/set-up-cluster/configure-cluster/directly/#configure-ingress)
+or [Helm](/influxdb3/clustered/install/set-up-cluster/configure-cluster/use-helm/#configure-ingress).
 
 ### Update your image to use a new package version
 
-In your `myinfluxdb.yml`, update the package version defined in
+**Helm** — Check the `appVersion` of the chart you intend to install.
+If your `values.yaml` sets `image.tag`, update it to the target package version or clear it to use `appVersion`.
+For a repository chart, replace {{% code-placeholder-key %}}`CHART_VERSION`{{% /code-placeholder-key %}}
+with the chart version you plan to use.
+
+```sh { placeholders="CHART_VERSION" }
+helm show chart influxdata/influxdb3-clustered --version CHART_VERSION
+```
+
+For an air-gapped installation, run `helm show chart` with the path to the local chart archive.
+
+**Direct configuration** — In your `myinfluxdb.yml`, update the package version defined in
 `spec.package.image` to the version you want to upgrade to.
 
 ```yml { placeholders="PACKAGE_VERSION" }
@@ -189,11 +210,31 @@ the version number to upgrade to.
 
 ### Apply the updated image
 
-Use the following command to apply the updated image configuration and upgrade
-your InfluxDB Cluster:
+**Helm** — Use your existing release name, namespace, and updated values.
+Follow the [standard](/influxdb3/clustered/install/set-up-cluster/deploy/#helm-standard-deployment-with-internet-access)
+or [air-gapped](/influxdb3/clustered/install/set-up-cluster/deploy/#helm-air-gapped-deployment)
+Helm upgrade instructions.
+For a repository chart, pass `--version CHART_VERSION`
+to `helm upgrade` to select the chart you checked.
+
+**Direct configuration** — Apply the updated AppInstance.
+The following example uses the `influxdb` namespace.
 
 ```sh
 kubectl apply \
   --filename myinfluxdb.yml \
   --namespace influxdb
 ```
+
+### Verify client access
+
+After the upgrade or a later ingress change, [check deployment status](/influxdb3/clustered/install/set-up-cluster/deploy/#check-deployment-status).
+Confirm that each hostname resolves to the intended ingress endpoint.
+Update DNS records if needed.
+If you use TLS, verify the certificate for each hostname.
+From a client, run [`influxctl database list`](/influxdb3/clustered/reference/cli/influxctl/database/list/)
+and confirm that you see the expected databases.
+Then [write and query test data](/influxdb3/clustered/install/set-up-cluster/test-cluster/).
+Confirm that the query returns the data you wrote.
+If a request fails, check the gateway endpoint, DNS records, and client TLS settings.
+Keep the old controller until you verify client access and confirm that no other applications use it.
