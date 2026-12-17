@@ -239,9 +239,10 @@ group to configure HTTP properties such as a bind address and the path to an HTT
 
 #### Transport Layer Security (TLS)
 
-When the `[tls]` options are not set, Kapacitor uses the TLS defaults of the Go
-version used to build it.
-In Kapacitor v1.8.9, those defaults allow TLS 1.2 and TLS 1.3.
+When the `[tls]` options are not set, Kapacitor sets the minimum TLS version to
+TLS 1.2 and enables every cipher suite it supports.
+The maximum TLS version comes from the Go version used to build Kapacitor.
+In Kapacitor v1.8.9, the defaults allow TLS 1.2 and TLS 1.3.
 
 We recommend TLS 1.3 when all clients support it.
 The following example restricts the server to TLS 1.3, following the protocol
@@ -264,17 +265,30 @@ Specifies the enabled cipher suites for TLS 1.2 and earlier.
 Go does not support configuring TLS 1.3 cipher suites.
 If the list contains only TLS 1.3 suite names, TLS 1.2 connections fail.
 
-Default is not set. Kapacitor uses Go's default cipher suites.
+Default is not set. Kapacitor then enables every TLS 1.2 cipher suite it
+supports, not Go's default list.
+This includes the `TLS_RSA_WITH_*` suites, which use RSA key exchange and are
+not in Go's default list.
+To allow only ECDHE suites, list them:
+
+```toml
+[tls]
+  ciphers = [
+    "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+    "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+    "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+    "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+    "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305",
+    "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305"
+  ]
+```
 
 ##### min-version
 
 Minimum version of the TLS protocol that will be negotiated.
 Valid values are `tls1.1`, `tls1.2`, and `tls1.3`.
 
-Default is not set. Kapacitor uses Go's default minimum version, which is TLS 1.2
-in Kapacitor v1.8.9.
-Kapacitor v1.8.9 is built with Go 1.26.10;
-see [Go 1.26.10 `Config.MinVersion`](https://pkg.go.dev/crypto/tls@go1.26.10#Config.MinVersion).
+Default is not set. Kapacitor then sets the minimum version to TLS 1.2.
 
 TLS 1.1 is deprecated and has serious security weaknesses.
 Only enable it when unavoidable legacy interoperability requires accepting these
