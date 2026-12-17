@@ -123,6 +123,27 @@ For more information about the upgraded storage engine, see
    influxdb3 remove node --node-id NODE_ID
    ```
 
+## If the node can't read a WAL file
+
+On the upgraded storage engine in v3.12.4 and later (and v3.11.11 and later in
+3.11), a node refuses to start if it can't read a WAL file that it needs to
+replay.
+Skipping the file would lose the acknowledged writes in it.
+The startup error names the file and the cause:
+
+- **`WAL recovery cannot read WAL file`**: the object store request failed after
+  retries.
+  Restore access to the object store, and then restart the node.
+  The named file might not exist, because the node also checks for files after the
+  newest one.
+- **`WAL recovery cannot parse WAL file`**: the file is corrupt.
+  Restore the file from a copy, and then restart the node.
+
+> [!Warning]
+> If you can't restore a corrupt file, you can move it out of the `pt_wal/`
+> prefix and restart the node.
+> The node then starts without the file, and the writes in it are lost.
+
 ## If the node cannot be brought back
 
 If the node cannot be restarted (for example, its data is

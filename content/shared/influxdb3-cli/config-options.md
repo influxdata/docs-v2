@@ -1871,6 +1871,7 @@ This option applies to the upgraded storage engine only.
 - [compaction-check-interval](#compaction-check-interval)
 - [compacted-data-load-concurrency-limit](#compacted-data-load-concurrency-limit)
 - [compacted-data-skip-file-index](#compacted-data-skip-file-index)
+- [compacted-data-max-generation-detail-size](#compacted-data-max-generation-detail-size)
 
 > \[!Note]
 > The following distributed-compaction and orphan-sweep options apply to
@@ -2034,6 +2035,42 @@ option or environment variable.
 | influxdb3 serve option             | Environment variable                                   |
 | :--------------------------------- | :----------------------------------------------------- |
 | `--compacted-data-skip-file-index` | `INFLUXDB3_COMPACTED_DATA_SKIP_FILE_INDEX`<br>`INFLUXDB3_ENTERPRISE_COMPACTED_DATA_SKIP_FILE_INDEX` ([pre-3.11 name](#name-changes-in-3-11)) |
+
+***
+
+#### compacted-data-max-generation-detail-size {#compacted-data-max-generation-detail-size metadata="v3.12.4+"}
+
+Limits which compacted generations load a file index into memory.
+If the stored detail of a generation (its file list and file index) is larger
+than this size, the node loads the file list without the file index.
+
+Use this option to limit the memory that file indexes use without losing index
+pruning for every table, as
+[`--compacted-data-skip-file-index`](#compacted-data-skip-file-index) does.
+For a generation over the limit, queries return the same results but scan all of
+its files in the queried time range.
+
+To choose a size, query the `generation_detail_size_bytes` column of the
+`system.compacted_data` table.
+Queries to this table must filter on `table_name`:
+
+```sql
+SELECT DISTINCT generation_id, generation_level, generation_detail_size_bytes
+FROM system.compacted_data
+WHERE table_name = 'TABLE_NAME'
+ORDER BY generation_detail_size_bytes DESC
+```
+
+The value requires a unit suffix (`b`, `kb`, `mb`, `gb`, or `tb`)--for example,
+`256mb`--and must be greater than zero.
+The option has no effect on nodes that don't load the file index: nodes without
+query mode enabled and nodes that set `--compacted-data-skip-file-index`.
+
+**Default:** No limit
+
+| influxdb3 serve option                        | Environment variable                                  |
+| :-------------------------------------------- | :---------------------------------------------------- |
+| `--compacted-data-max-generation-detail-size` | `INFLUXDB3_COMPACTED_DATA_MAX_GENERATION_DETAIL_SIZE` |
 
 ***
 
