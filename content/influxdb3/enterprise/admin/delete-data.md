@@ -79,7 +79,10 @@ before the compactor applies it.
 
 > [!Note]
 > {{% product-name %}} allows at most **1000 pending delete requests** across the
-> cluster.
+> cluster, counted from the oldest request that's still pending.
+> In versions earlier than v3.12.4 (or earlier than v3.11.11 in 3.11), completed
+> requests also count, so the cluster refuses every request after its 1000th.
+> To fix this, upgrade every node in the cluster.
 
 ## Monitor row deletes
 
