@@ -108,7 +108,7 @@ kapacitord config
 A sample configuration file is also available in the Kapacitor code base.
 The most current version can be accessed on [Github](https://github.com/influxdata/kapacitor/blob/master/etc/kapacitor/kapacitor.conf).
 
-Use the Kapacitor HTTP API to get current configuration settings and values that can be changed while the Kapacitor service is running. See [Retrieving the current configuration](/kapacitor/v1/working/api/#retrieving-the-current-configuration).
+Use the Kapacitor HTTP API to get current configuration settings and values that can be changed while the Kapacitor service is running. See [Retrieving the current configuration](/kapacitor/v1/working/api/#retrieve-the-current-configuration).
 
 ### TOML
 
@@ -1085,6 +1085,6 @@ curl --request POST 'http://localhost:9092/kapacitor/v1/config/smtp' \
 ```
 
 For detailed information about how to override configurations with the Kapacitor API, see
-[Overriding configurations](/kapacitor/v1/working/api/#overriding-configurations).
+[Overriding configurations](/kapacitor/v1/working/api/#override-kapacitor-configurations).
 
 {{< influxdbu title="Configuring Kapacitor" summary="Learn how to dynamically configure Kapacitor via API with this **free** InfluxDB University course." action="Take the course" link="https://university.influxdata.com/courses/configuring-kapacitor-tutorial/" >}}
