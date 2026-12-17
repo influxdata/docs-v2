@@ -76,7 +76,7 @@ spec:
 
 ### Highlights
 
-> [!Warning]
+> [!Important]
 > #### Breaking change: default ingress uses Istio Gateway
 >
 > If you rely on the previous Ingress NGINX default, install Istio with an ingress gateway
