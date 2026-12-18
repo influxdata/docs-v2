@@ -2040,9 +2040,11 @@ option or environment variable.
 
 #### compacted-data-max-generation-detail-size {#compacted-data-max-generation-detail-size metadata="v3.12.4+"}
 
-Limits which compacted generations load a file index into memory.
-If the stored detail of a generation (its file list and file index) is larger
-than this size, the node loads the file list without the file index.
+Sets the maximum stored generation detail size at which a node loads the file
+index into memory.
+A generation's stored detail includes its file list and file index.
+If the stored detail exceeds this limit, the node loads the file list without
+the file index.
 
 Use this option to limit the memory that file indexes use without losing index
 pruning for every table, as
@@ -2052,7 +2054,9 @@ its files in the queried time range.
 
 To choose a size, query the `generation_detail_size_bytes` column of the
 `system.compacted_data` table.
-Queries to this table must filter on `table_name`:
+Queries to this table must filter on `table_name`.
+In the following query, replace `TABLE_NAME` with the name of the table you
+want to inspect:
 
 ```sql
 SELECT DISTINCT generation_id, generation_level, generation_detail_size_bytes

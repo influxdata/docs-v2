@@ -129,20 +129,43 @@ On the upgraded storage engine in v3.12.4 and later (and v3.11.11 and later in
 3.11), a node refuses to start if it can't read a WAL file that it needs to
 replay.
 Skipping the file would lose the acknowledged writes in it.
-The startup error names the file and the cause:
+The startup error names the file and the cause.
+Follow the steps for the error you see.
 
-- **`WAL recovery cannot read WAL file`**: the object store request failed after
-  retries.
-  Restore access to the object store, and then restart the node.
-  The named file might not exist, because the node also checks for files after the
-  newest one.
-- **`WAL recovery cannot parse WAL file`**: the file is corrupt.
-  Restore the file from a copy, and then restart the node.
+### `WAL recovery cannot read WAL file`
+
+The object store request failed after retries.
+The named file might not exist because the node also checks for files after the
+newest one.
+
+To restart the node after an object store access failure:
+
+1. Restore access to the object store.
+2. Restart the node.
+
+### `WAL recovery cannot parse WAL file`
+
+The file is corrupt.
+
+If you have a copy of the corrupt file, use it to recover the node:
+
+1. Restore the file from the copy.
+2. Restart the node.
 
 > [!Warning]
-> If you can't restore a corrupt file, you can move it out of the `pt_wal/`
-> prefix and restart the node.
-> The node then starts without the file, and the writes in it are lost.
+> Moving a corrupt file out of the `pt_wal/` prefix and restarting the node
+> loses the writes in that file.
+> If you can't restore the file, you can move it out of the prefix and restart
+> the node.
+> The node starts without the file.
+
+### Resume node recovery
+
+After the node starts successfully, continue with step 2 of
+[Recover the node](#recover-the-node).
+
+<!-- Confirm with the page owner how to verify WAL recovery after restart
+     and whether readers should resume at step 2 for each path above. -->
 
 ## If the node cannot be brought back
 
