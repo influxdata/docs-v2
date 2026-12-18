@@ -456,10 +456,11 @@ influxdb3 serve \
   --final-compaction-age 48h
 ```
 
-### Deferred snapshot recovery
+### Deferred snapshot query behavior
 
 When a snapshot fails to compact, the compactor defers it and records it in
 `system.pt_compaction_deferred_snapshots`.
+
 In v3.12.4 and later (and v3.11.11 and later in 3.11), query nodes load the rows
 of deferred snapshots at startup, so the rows stay queryable after a restart.
 A `--mode all` node keeps the rows queryable until it restarts or its buffer
@@ -469,6 +470,11 @@ fills.
 > Until a deferred snapshot is compacted, its rows take precedence over compacted
 > data and row deletes don't apply to them.
 > Queries can return an older value or a deleted row from the snapshot.
+
+### Deferred snapshot recovery
+
+For how deferred snapshots affect query results, see
+[Deferred snapshot query behavior](#deferred-snapshot-query-behavior).
 
 `--recover-deferred-snapshots` returns deferred snapshots to compaction, but
 only while every ingest node has fewer snapshots in flight than the recovery

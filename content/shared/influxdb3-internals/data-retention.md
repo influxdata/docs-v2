@@ -7,11 +7,14 @@ are filtered out of query results, even though the data may still exist in stora
 
 {{% show-in "enterprise" %}}
 {{< product-name >}} uses database and table retention periods to determine
-when data expires. Query visibility and physical deletion are separate:
-queries exclude expired rows, even though the data may still exist in storage.
-With the Parquet storage engine, this requires v3.12.4 or later, or v3.11.11 or
-later in 3.11. In earlier versions, queries can return expired rows from files
-that span the retention cutoff.
+when data expires.
+Query visibility and physical deletion are separate.
+Queries exclude expired rows, even though the rows can still exist in storage.
+
+With the Parquet storage engine, queries exclude expired rows in v3.12.4 and
+later, and in v3.11.11 and later on the 3.11 release line.
+In earlier versions, queries can return expired rows from files that span the
+retention cutoff.
 {{% /show-in %}}
 
 - [Database retention period](#database-retention-period)
@@ -411,8 +414,9 @@ The timing of physical deletion depends on:
 
 > [!Important]
 > If you use the Parquet storage engine with a version earlier than v3.12.4 (or
-> earlier than v3.11.11 in 3.11), queries can return expired rows. To exclude
-> them, upgrade, or add a lower bound on `time` that matches the effective
-> retention cutoff for the table. This filter affects query results only. It
-> doesn't delete data.
+> earlier than v3.11.11 in 3.11), queries can return expired rows.
+> To exclude them, upgrade to a version that filters expired rows or add a lower
+> bound on `time` that matches the effective retention cutoff for the table.
+> This filter affects query results only.
+> It doesn't delete data.
 {{% /show-in %}}
