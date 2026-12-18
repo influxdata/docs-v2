@@ -61,7 +61,7 @@
 
 ## v3.11.11 {date="2026-12-17"}
 
-<!-- Written from the influxdb_pro v3.11.11 tag (1a13934215), compared with v3.11.10 (92dcd2745f). Core v3.11.11 is the influxdb tag at 52182ea6ee. -->
+<!-- Written from the influxdb_pro v3.11.11 tag (36dfdcc25c), compared with v3.11.10 (92dcd2745f). Core v3.11.11 is the influxdb tag at 52182ea6ee. -->
 
 ### Core
 
@@ -99,6 +99,8 @@
 - **Compaction retried forever when its input exceeded the file cache (upgraded storage engine)**: A merge whose input is larger than the compactor's entire [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size) budget now fails with an error that reports both sizes, and any snapshots in it are deferred.
   Increase the budget, and then [recover the deferred snapshots](/influxdb3/enterprise/reference/storage-engine-config-options/#deferred-snapshot-recovery).
   Previously, the compactor retried the merge indefinitely, which could block other compaction in the same time window.
+- **File cache evicted the data queries read most (upgraded storage engine)**: A full file cache now evicts the least recently read entries first, and stops once it frees enough room.
+  Previously, it evicted the earliest-loaded entries first, and queries could fail with `file access cache budget exhausted` while another eviction was running.
 - Other bug fixes and performance improvements
 
 ## v3.12.3 {date="2026-11-20"}
