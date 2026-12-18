@@ -18,7 +18,7 @@ InfluxDB Clustered requires the following prerequisite external dependencies:
 - **kubectl command line tool**
 - **Kubernetes cluster**
 - **kubecfg kubit operator**
-- **Kubernetes ingress controller**
+- **Ingress for client connections**
 - **Object storage**: AWS S3 or S3-compatible storage (including Google Cloud Storage
   or Azure Blob Storage) to store the InfluxDB Parquet files.  
 - **PostgreSQL-compatible database** _(AWS Aurora, hosted PostgreSQL, etc.)_:
@@ -74,11 +74,9 @@ Follow instructions to install `kubectl` on your local machine:
     kubectl create namespace kubit
     ```
 
-4.  Install an [ingress controller](https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/)
-    in the cluster and a mechanism to obtain a valid TLS certificate
-    (for example: [cert-manager](https://cert-manager.io/) or provide the
-    certificate PEM manually out of band).
-    To use the InfluxDB-specific ingress controller, install [Ingress NGINX](https://github.com/kubernetes/ingress-nginx).
+4.  [Choose an ingress option](#set-up-a-kubernetes-ingress-controller).
+    For the default configuration, install Istio with an ingress gateway.
+    If you plan to enable TLS, prepare a certificate for your cluster hostname.
 
 5.  Ensure your Kubernetes cluster can access the InfluxDB container registry,
     or, if running in an air-gapped environment, a local container registry to
@@ -199,12 +197,29 @@ kubectl apply -k 'https://github.com/kubecfg/kubit//kustomize/global?ref=v0.0.22
 
 ### Set up a Kubernetes ingress controller
 
-[Kubernetes ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/)
-routes HTTP/S requests to services within the cluster and requires deploying an
-[ingress controller](https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/).
-You can provide your own ingress or you can install
-[Nginx Ingress Controller](https://github.com/kubernetes/ingress-nginx) to use
-the InfluxDB-defined ingress.
+For InfluxDB-defined ingress, choose one of these options before deploying:
+
+- **Istio (default starting with `20261030-2076753`)** — Install
+  [Istio](https://istio.io/latest/docs/setup/) with an ingress gateway.
+  In the configurations shown in this guide, InfluxDB Clustered creates `Gateway` and
+  `VirtualService` resources in the AppInstance namespace (`influxdb`).
+  To check that Kubernetes serves both resource types at `networking.istio.io/v1beta1`,
+  run the following command and look for `gateways` and `virtualservices` in the output.
+
+  ```sh
+  kubectl get --raw /apis/networking.istio.io/v1beta1
+  ```
+
+  If either resource type is missing, check your Istio installation before deploying InfluxDB Clustered.
+
+- **Ingress NGINX (deprecated)** — Install or retain your Ingress NGINX controller.
+  Set `ingress.template.apiVersion` to `networking.k8s.io/v1` and
+  `ingress.template.kind` to `Ingress`.
+
+Configure ingress [directly](/influxdb3/clustered/install/set-up-cluster/configure-cluster/directly/#configure-ingress)
+or [with Helm](/influxdb3/clustered/install/set-up-cluster/configure-cluster/use-helm/#configure-ingress).
+Before upgrading an existing installation, review the
+[ingress changes](/influxdb3/clustered/admin/upgrade/#ingress-changes-in-release-20261030-2076753).
 
 > [!Important]
 > #### Allow gRPC/HTTP2
