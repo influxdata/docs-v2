@@ -14,4 +14,7 @@ There are multiple ways to execute queries with InfluxDB. Choose from the follow
 
 {{< children >}}
 
+## Related resources
 
+- [Query data with Flux](/influxdb/v2/query-data/flux/)
+- [Common queries](/influxdb/v2/query-data/common-queries/)
