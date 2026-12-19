@@ -8,7 +8,12 @@ menu:
     parent: Troubleshoot
 aliases:
   - /chronograf/latest/guides/transition-web-admin-interface/
+  - /chronograf/v1/guides/transition-web-admin-interface/
 ---
+
+## Where can I find the guide to switching from the InfluxDB web admin interface?
+
+See [Transitioning from the InfluxDB Web Admin Interface](https://archive.docs.influxdata.com/chronograf/v1.5/administration/transition-web-admin-interface/) in the InfluxData documentation archive.
 
 ## How do I connect Chronograf to an InfluxDB Enterprise cluster?
 
