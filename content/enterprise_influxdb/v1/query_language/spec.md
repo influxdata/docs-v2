@@ -304,9 +304,14 @@ statement           = alter_retention_policy_stmt |
 
 ### ALTER RETENTION POLICY
 
+In InfluxDB Enterprise v1.12.3 and later, you can also change `PAST LIMIT` and
+`FUTURE LIMIT` with `ALTER RETENTION POLICY`.
+
 ```
 alter_retention_policy_stmt  = "ALTER RETENTION POLICY" policy_name on_clause
                                retention_policy_option
+                               [ retention_policy_option ]
+                               [ retention_policy_option ]
                                [ retention_policy_option ]
                                [ retention_policy_option ]
                                [ retention_policy_option ] .
@@ -1333,6 +1338,8 @@ retention_policy = identifier .
 retention_policy_option      = retention_policy_duration |
                                retention_policy_replication |
                                retention_policy_shard_group_duration |
+                               retention_past_limit |
+                               retention_future_limit |
                                "DEFAULT" .
 
 retention_policy_duration    = "DURATION" duration_lit .
@@ -1340,6 +1347,10 @@ retention_policy_duration    = "DURATION" duration_lit .
 retention_policy_replication = "REPLICATION" int_lit .
 
 retention_policy_shard_group_duration = "SHARD DURATION" duration_lit .
+
+retention_past_limit         = "PAST LIMIT" duration_lit .
+
+retention_future_limit       = "FUTURE LIMIT" duration_lit .
 
 retention_policy_name = "NAME" identifier .
 
