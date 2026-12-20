@@ -45,7 +45,7 @@ The following example sends an HTTP `POST` request with parameters in a JSON pay
 
 ```bash
 curl {{< influxdb/host-url >}}/api/v3/query_sql \
-  --header "Authorization: Bearer AUTH_TOKEN" 
+  --header "Authorization: Bearer AUTH_TOKEN" \
   --json '{"db": "server", "q": "select * from cpu limit 5"}'
 ```
 
