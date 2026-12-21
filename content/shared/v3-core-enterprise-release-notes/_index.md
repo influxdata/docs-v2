@@ -99,8 +99,9 @@
 - **Compaction retried forever when its input exceeded the file cache (upgraded storage engine)**: A merge whose input is larger than the compactor's entire [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size) budget now fails with an error that reports both sizes, and any snapshots in it are deferred.
   Increase the budget, and then [recover the deferred snapshots](/influxdb3/enterprise/reference/storage-engine-config-options/#deferred-snapshot-recovery).
   Previously, the compactor retried the merge indefinitely, which could block other compaction in the same time window.
-- **File cache evicted the data queries read most (upgraded storage engine)**: A full file cache now evicts the least recently read entries first, and stops once it frees enough room.
-  Previously, it evicted the earliest-loaded entries first, and queries could fail with `file access cache budget exhausted` while another eviction was running.
+- **File cache eviction during queries (upgraded storage engine)**: When a query needs space in a full file cache, it now waits for any eviction in progress.
+  The cache evicts the least recently read entries first and stops when it frees enough space.
+  Previously, the cache evicted the earliest-loaded entries first, and queries could fail with `file access cache budget exhausted` while another eviction was running.
 - Other bug fixes and performance improvements
 
 ## v3.12.3 {date="2026-11-20"}
