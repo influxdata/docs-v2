@@ -290,8 +290,8 @@ cp -r $DATA_DIR/${NODE_ID}/dbs "$BACKUP_DIR/"
 cp -r $DATA_DIR/${NODE_ID}/wal "$BACKUP_DIR/"
 cp -r $DATA_DIR/${NODE_ID}/catalog "$BACKUP_DIR/"
 # Present only on installations that started before 3.4
-if [ -f $DATA_DIR/${NODE_ID}/_catalog_checkpoint ]; then
-  cp $DATA_DIR/${NODE_ID}/_catalog_checkpoint \
+if [ -f "$DATA_DIR/${NODE_ID}/_catalog_checkpoint" ]; then
+  cp "$DATA_DIR/${NODE_ID}/_catalog_checkpoint" \
     "$BACKUP_DIR/"
 fi
 
@@ -462,8 +462,8 @@ echo "Backing up cluster catalog..."
 mkdir -p "$BACKUP_DIR/${CLUSTER_ID}"
 cp -r $DATA_DIR/${CLUSTER_ID}/catalog "$BACKUP_DIR/${CLUSTER_ID}/"
 # Present only on installations that started before 3.4
-if [ -f $DATA_DIR/${CLUSTER_ID}/_catalog_checkpoint ]; then
-  cp $DATA_DIR/${CLUSTER_ID}/_catalog_checkpoint \
+if [ -f "$DATA_DIR/${CLUSTER_ID}/_catalog_checkpoint" ]; then
+  cp "$DATA_DIR/${CLUSTER_ID}/_catalog_checkpoint" \
     "$BACKUP_DIR/${CLUSTER_ID}/"
 fi
 cp $DATA_DIR/${CLUSTER_ID}/enterprise "$BACKUP_DIR/${CLUSTER_ID}/"
@@ -523,9 +523,9 @@ rm -rf ${DATA_DIR}/${NODE_ID}/*
 # 3. Restore in reverse order of backup
 mkdir -p ${DATA_DIR}/${NODE_ID}
 # Present only on installations that started before 3.4
-if [ -f ${BACKUP_DIR}/_catalog_checkpoint ]; then
-  cp ${BACKUP_DIR}/_catalog_checkpoint \
-    ${DATA_DIR}/${NODE_ID}/
+if [ -f "${BACKUP_DIR}/_catalog_checkpoint" ]; then
+  cp "${BACKUP_DIR}/_catalog_checkpoint" \
+    "${DATA_DIR}/${NODE_ID}/"
 fi
 cp -r ${BACKUP_DIR}/catalog ${DATA_DIR}/${NODE_ID}/
 cp -r ${BACKUP_DIR}/wal ${DATA_DIR}/${NODE_ID}/
@@ -658,9 +658,9 @@ rm -rf ${DATA_DIR}/${CLUSTER_ID}/*
 # 3. Restore cluster catalog and license
 mkdir -p ${DATA_DIR}/${CLUSTER_ID}
 # Present only on installations that started before 3.4
-if [ -f ${BACKUP_DIR}/${CLUSTER_ID}/_catalog_checkpoint ]; then
-  cp ${BACKUP_DIR}/${CLUSTER_ID}/_catalog_checkpoint \
-    ${DATA_DIR}/${CLUSTER_ID}/
+if [ -f "${BACKUP_DIR}/${CLUSTER_ID}/_catalog_checkpoint" ]; then
+  cp "${BACKUP_DIR}/${CLUSTER_ID}/_catalog_checkpoint" \
+    "${DATA_DIR}/${CLUSTER_ID}/"
 fi
 cp -r ${BACKUP_DIR}/${CLUSTER_ID}/catalog ${DATA_DIR}/${CLUSTER_ID}/
 cp ${BACKUP_DIR}/${CLUSTER_ID}/enterprise ${DATA_DIR}/${CLUSTER_ID}/
