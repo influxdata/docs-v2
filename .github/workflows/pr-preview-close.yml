@@ -1,0 +1,97 @@
+# Requires a pr-preview Environment restricted to the master branch.
+# Set its AWS_PR_PREVIEW_ROLE_ARN and AWS_ACCOUNT_ID variables for the staging role.
+name: Remove Closed PR Preview
+
+on:
+  # Only closed, same-repository master PRs; never check out PR code.
+  # The trusted controller rechecks the numeric PR identity and closed state.
+  # Enforced by test-preview-lifecycle.js.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [closed]
+    branches: [master]
+
+permissions: {}
+
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/master' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: pr-preview
+    concurrency:
+      group: preview-write-${{ github.event.number }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    outputs:
+      removed: ${{ steps.cleanup.outputs.removed }}
+    env:
+      PR_NUMBER: ${{ github.event.number }}
+      STAGING_BUCKET: ${{ secrets.STAGING_BUCKET }}
+      CF_DISTRIBUTION_ID: ${{ secrets.STAGING_CF_DISTRIBUTION_ID }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - name: Checkout trusted cleanup instructions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/preview-lifecycle.js
+            .github/scripts/preview-comment.js
+            package.json
+          sparse-checkout-cone-mode: false
+      - name: Validate AWS account configuration
+        env:
+          EXPECTED_AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+        run: |
+          if ! [[ "$EXPECTED_AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]; then
+            echo "Set the pr-preview Environment variable AWS_ACCOUNT_ID to the expected 12-digit account ID." >&2
+            exit 1
+          fi
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_PR_PREVIEW_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          role-duration-seconds: 900
+          role-session-name: preview-close-${{ github.run_id }}-${{ github.run_attempt }}
+          unset-current-credentials: true
+      - name: Remove only a confirmed closed preview
+        id: cleanup
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { cleanupPreview } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            core.setOutput('removed', await cleanupPreview(github, context, process.env) ? 'true' : 'false');
+
+  comment:
+    needs: cleanup
+    if: needs.cleanup.outputs.removed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ github.event.number }}
+    steps:
+      - name: Checkout trusted comment helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/preview-lifecycle.js
+            .github/scripts/preview-comment.js
+            package.json
+          sparse-checkout-cone-mode: false
+      - name: Remove closed preview bot comments
+        id: comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { removeClosedPreviewComments } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            await removeClosedPreviewComments(github, context, process.env);
