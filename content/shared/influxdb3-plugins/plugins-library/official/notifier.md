@@ -1,5 +1,5 @@
 <!-- BEGIN GENERATED PLUGIN CONTENT -->
-<!-- vale off -->
+<!-- prose-lint off -->
 The Notifier Plugin provides multi-channel notification capabilities for {{% product-name %}}, enabling real-time alert delivery through various communication channels. Send notifications via Slack, Discord, HTTP webhooks, SMS, or WhatsApp based on incoming HTTP requests. Acts as a centralized notification dispatcher that receives data from other plugins or external systems and routes notifications to the appropriate channels.
 
 ## Configuration
@@ -113,10 +113,10 @@ influxdb3 enable trigger --database mydb notification_trigger
 Send a notification to Slack:
 
 ```bash
-curl -X POST http://localhost:8181/api/v3/engine/notify \
-  -H "Authorization: Bearer $INFLUXDB3_AUTH_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
+curl --request POST http://localhost:8181/api/v3/engine/notify \
+  --header "Authorization: Bearer $INFLUXDB3_AUTH_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
     "notification_text": "Alert: High CPU usage detected on server1",
     "senders_config": {
       "slack": {
@@ -136,10 +136,10 @@ Notification sent to Slack channel with message: "Alert: High CPU usage detected
 Send an SMS via Twilio:
 
 ```bash
-curl -X POST http://localhost:8181/api/v3/engine/notify \
-  -H "Authorization: Bearer $INFLUXDB3_AUTH_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
+curl --request POST http://localhost:8181/api/v3/engine/notify \
+  --header "Authorization: Bearer $INFLUXDB3_AUTH_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
     "notification_text": "Critical alert: System down",
     "senders_config": {
       "sms": {
@@ -156,10 +156,10 @@ Set `TWILIO_FROM_NUMBER` and `TWILIO_TO_NUMBER` to your phone numbers. Twilio cr
 Send notifications via multiple channels simultaneously:
 
 ```bash
-curl -X POST http://localhost:8181/api/v3/engine/notify \
-  -H "Authorization: Bearer $INFLUXDB3_AUTH_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
+curl --request POST http://localhost:8181/api/v3/engine/notify \
+  --header "Authorization: Bearer $INFLUXDB3_AUTH_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
     "notification_text": "Performance warning: Memory usage above threshold",
     "senders_config": {
       "slack": {
@@ -239,5 +239,5 @@ For plugin issues, see the Plugins repository [issues page](https://github.com/i
 
 The [InfluxDB Discord server](https://discord.gg/9zaNCW2PRT) is the best place to find support for InfluxDB 3 Core and InfluxDB 3 Enterprise.
 For other InfluxDB versions, see the [Support and feedback](#bug-reports-and-feedback) options.
-<!-- vale on -->
+<!-- prose-lint on -->
 <!-- END GENERATED PLUGIN CONTENT -->

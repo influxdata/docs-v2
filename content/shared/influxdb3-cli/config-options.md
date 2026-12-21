@@ -70,18 +70,36 @@ influxdb3 --num-io-threads=4 serve \
 
 ##### Example environment variables
 
+{{% show-in "core" %}}
+
 <!--pytest.mark.skip-->
 
 ```sh
-{{% show-in "enterprise" %}}export INFLUXDB3_LICENSE_EMAIL=example@email.com
-export INFLUXDB3_CLUSTER_ID=cluster0
-{{% /show-in %}}export INFLUXDB3_NODE_ID=my-node
+export INFLUXDB3_NODE_ID=my-node
 export INFLUXDB3_OBJECT_STORE=file
 export INFLUXDB3_DATA_DIR=~/.influxdb3
 export INFLUXDB3_LOG_FILTER=info
 
 influxdb3 serve
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!--pytest.mark.skip-->
+
+```sh
+export INFLUXDB3_LICENSE_EMAIL=example@email.com
+export INFLUXDB3_CLUSTER_ID=cluster0
+export INFLUXDB3_NODE_ID=my-node
+export INFLUXDB3_OBJECT_STORE=file
+export INFLUXDB3_DATA_DIR=~/.influxdb3
+export INFLUXDB3_LOG_FILTER=info
+
+influxdb3 serve
+```
+
+{{% /show-in %}}
 
 ### Deprecated names
 
@@ -121,13 +139,31 @@ The following options apply to the `influxdb3` CLI globally and must be specifie
 
 Sets the number of threads allocated to the IO runtime thread pool. IO threads handle HTTP request serving, line protocol parsing, and file operations.
 
+{{% show-in "core" %}}
 > \[!Important]
 > `--num-io-threads` is a **global option** that must be specified before the `serve` command.
+{{% /show-in %}}
 
 {{% show-in "enterprise" %}}
-**Default:** `2` on Parquet-engine clusters; the licensed core count on
-clusters running the upgraded storage engine (the default for new clusters).
-Values above the licensed core count are capped with a startup warning.
+`--num-io-threads` is a global option.
+You can specify it before or after the `serve` command.
+If you specify it in both places, the value after `serve` takes precedence.
+
+**Default:**
+
+- Clusters running the upgraded storage engine (the default for new clusters):
+  the licensed core count.
+  Values above the licensed core count are capped with a startup warning.
+- Parquet-engine clusters: `1` on nodes with 3 or fewer cores, otherwise `2`
+
+> \[!Important]
+> On the upgraded storage engine, leave both `--num-io-threads` and
+> [`--num-datafusion-threads`](#num-datafusion-threads) unset.
+> If a value must stay set, set both to the node's licensed core count.
+> Lower values can limit ingest and compaction throughput.
+> If your cluster was upgraded from the Parquet engine, check that thread
+> counts from your Parquet configuration haven't carried over.
+> See [Reset thread counts before you upgrade](/influxdb3/enterprise/reference/internals/storage-engine/#reset-thread-counts-before-you-upgrade).
 {{% /show-in %}}
 
 ```bash
@@ -142,6 +178,10 @@ For detailed information about thread allocation, see the [Resource Limits](#res
 | influxdb3 option   | Environment variable       |
 | :----------------- | :------------------------- |
 | `--num-io-threads` | `INFLUXDB3_NUM_IO_THREADS` |
+| `--num-threads` (deprecated alias) | `INFLUXDB3_NUM_THREADS` (deprecated alias) |
+
+A deprecated environment variable applies only when the current environment
+variable is unset, and the server logs a deprecation warning when it uses one.
 
 ***
 
@@ -241,6 +281,15 @@ This value must be different than the [`--node-id`](#node-id) value.
 For the `file` object store, defines the location {{< product-name >}} uses to store files locally.
 Required when using the `file` [object store](#object-store).
 
+Use a separate `--data-dir` for each `influxdb3 serve` process.
+
+{{% show-in "enterprise" %}}
+
+A multi-node cluster requires a shared object store such as Amazon S3; don't use the `file` object store.
+See [Create a multi-node cluster](/influxdb3/enterprise/get-started/multi-server/#create-an-object-store).
+
+{{% /show-in %}}
+
 | influxdb3 serve option | Environment variables |
 | :--------------------- | :-------------------- |
 | `--data-dir`           | `INFLUXDB3_DATA_DIR`<br>`INFLUXDB3_DB_DIR` ([pre-3.11 name](#name-changes-in-3-11)) |
@@ -259,7 +308,7 @@ This option supports the following values:
 - `ingest`: Enables only data ingest capabilities
 - `query`: Enables only query capabilities
 - `compact`: Enables only compaction processes
-- `process`: Activates the [Processing Engine](/influxdb3/enterprise/reference/processing-engine/) so the node can execute trigger plugins. `process` has no API surface of its own — it doesn't accept writes or serve queries. Setting [`--plugin-dir`](#plugin-dir) implicitly adds `process` mode regardless of `--mode`. Conversely, `--mode=process` requires `--plugin-dir`. In a multi-node cluster, combine `process` with another mode (typically `query`) so plugins can call `influxdb3_local.query()` locally.
+- `process`: Runs the [Processing Engine](/influxdb3/enterprise/reference/processing-engine/). A node running only `process` mode doesn't store writes or answer data queries. Requires [`--plugin-dir`](#plugin-dir). In a cluster, we recommend a [standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/). Start it with `--mode=process` and `--plugin-dir`. Setting `--plugin-dir` enables `process` mode on any node, even if `--mode` doesn't list `process`. Don't set `--plugin-dir` on nodes that shouldn't run plugins.
 - `webui` *(3.11+)*: Serves the [InfluxDB 3 Explorer](/influxdb3/enterprise/admin/explorer-ui/) web UI from the server process as a WebAssembly (WASM) guest. `all` doesn't include `webui`, so name `webui` explicitly--for example, `--mode all,webui`. `webui` mode requires [`--webui-session-secret`](#webui-session-secret). Set [`--plugin-dir`](#plugin-dir) as well to use the plugin features in Explorer.
 
 You can specify multiple modes using a comma-delimited list (for example, `ingest,query`).
@@ -267,30 +316,40 @@ You can specify multiple modes using a comma-delimited list (for example, `inges
 **Default:** `all`
 
 > \[!Important]
-> **Thread allocation for different modes:**
+> #### Thread allocation on the upgraded storage engine
 >
-> - **Ingest mode**: Benefits from additional IO threads for line protocol parsing. For high-throughput
->   scenarios with multiple concurrent writers, consider increasing [`--num-io-threads`](#num-io-threads) (global option)
->   to 8-16+ to optimize performance. DataFusion threads are still needed for snapshot operations.
->
-> - **Query mode**: Benefits from maximizing DataFusion threads. Use most available cores for DataFusion
->   with minimal IO threads (2-4).
->
-> - **Compact mode**: Primarily uses DataFusion threads for sort/dedupe operations.
->
-> - **All mode**: Requires balanced thread allocation based on your workload mix.
+> On the [upgraded storage engine](/influxdb3/enterprise/reference/internals/storage-engine/)
+> (the default for new clusters), leave [`--num-io-threads`](#num-io-threads)
+> and [`--num-datafusion-threads`](#num-datafusion-threads) unset.
+> Both runtimes default to the licensed core count.
+> If a value must stay set, set both to the node's licensed core count.
+> The Parquet-engine guidance and examples below don't apply.
+> See [Storage engine configuration](/influxdb3/enterprise/reference/storage-engine-config-options/).
 
-**Example configurations:**
+**Thread allocation for different modes on the Parquet storage engine:**
+
+- **Ingest mode**: Benefits from additional IO threads for line protocol parsing. For high-throughput
+  scenarios with multiple concurrent writers, consider increasing [`--num-io-threads`](#num-io-threads)
+  to 8-16+ to optimize performance. DataFusion threads are still needed for snapshot operations.
+
+- **Query mode**: Benefits from maximizing DataFusion threads. Use most available cores for DataFusion
+  with minimal IO threads (2-4).
+
+- **Compact mode**: Primarily uses DataFusion threads for sort/dedupe operations.
+
+- **All mode**: Requires balanced thread allocation based on your workload mix.
+
+**Example configurations (Parquet storage engine):**
 
 ```bash
 # High-throughput ingest node (32 cores)
-influxdb3 --num-io-threads=12 serve --mode=ingest --datafusion-num-threads=20
+influxdb3 --num-io-threads=12 serve --mode=ingest --num-datafusion-threads=20
 
 # Query-optimized node (32 cores)
-influxdb3 --num-io-threads=4 serve --mode=query --datafusion-num-threads=28
+influxdb3 --num-io-threads=4 serve --mode=query --num-datafusion-threads=28
 
 # Balanced all-in-one (32 cores)
-influxdb3 --num-io-threads=6 serve --mode=all --datafusion-num-threads=26
+influxdb3 --num-io-threads=6 serve --mode=all --num-datafusion-threads=26
 ```
 
 | influxdb3 serve option | Environment variables |
@@ -352,6 +411,7 @@ export DATABASE_NODE=node0 && influxdb3 serve \
 #### object-store
 
 Specifies which object storage to use to store Parquet files.
+If you omit this option, {{< product-name >}} uses the `file` object store.
 This option supports the following values:
 
 - `memory`: Effectively no object persistence
@@ -826,16 +886,21 @@ OAuth scopes to request during device-code login (comma-separated).
 
 #### rbac-authoring-disabled {#rbac-authoring-disabled metadata="v3.10+"}
 
-Disables RBAC authoring (creating or modifying custom roles).
+Disables RBAC authoring endpoints and CLI commands.
+When `true`, {{% product-name %}} doesn't expose endpoints or commands that
+create roles, change role permissions, look up roles by name, or read role
+permissions.
+Listing roles and assigning roles to users remain available.
 Accepts `true` or `false`.
 
-<!-- TODO: Confirm the environment variable name and default value.
-This flag is recognized by the server but is not listed in
-`influxdb3 serve --help-all` (verified against 3.10.0-0.rc.2). -->
+This option has no effect when user authentication is disabled
+(see [`--user-auth-type`](#user-auth-type)).
 
-| influxdb3 serve option      | Environment variable |
-| :-------------------------- | :------------------- |
-| `--rbac-authoring-disabled` |                      |
+**Default:** `true`
+
+| influxdb3 serve option      | Environment variable                |
+| :-------------------------- | :---------------------------------- |
+| `--rbac-authoring-disabled` | `INFLUXDB3_RBAC_AUTHORING_DISABLED` |
 
 ***
 
@@ -1406,7 +1471,7 @@ Specifies the maximum number of messages sent to a Jaeger service per second.
 
 ### DataFusion
 
-- [datafusion-num-threads](#datafusion-num-threads)
+- [num-datafusion-threads](#num-datafusion-threads)
 - [datafusion-max-parquet-fanout](#datafusion-max-parquet-fanout)
 - [datafusion-use-cached-parquet-loader](#datafusion-use-cached-parquet-loader)
 - [datafusion-config](#datafusion-config)
@@ -1422,15 +1487,9 @@ Specifies the maximum number of messages sent to a Jaeger service per second.
 --datafusion-runtime-thread-priority: development-only Tokio runtime configuration
 -->
 
-#### datafusion-num-threads
-
-Sets the maximum number of DataFusion runtime threads to use.
-
-| influxdb3 serve option     | Environment variable               |
-| :------------------------- | :--------------------------------- |
-| `--datafusion-num-threads` | `INFLUXDB3_DATAFUSION_NUM_THREADS` |
-
-***
+For the DataFusion thread count, see
+[`--num-datafusion-threads`](#num-datafusion-threads) in
+[Resource Limits](#resource-limits).
 
 #### datafusion-max-parquet-fanout
 
@@ -1812,6 +1871,7 @@ This option applies to the upgraded storage engine only.
 - [compaction-check-interval](#compaction-check-interval)
 - [compacted-data-load-concurrency-limit](#compacted-data-load-concurrency-limit)
 - [compacted-data-skip-file-index](#compacted-data-skip-file-index)
+- [compacted-data-max-generation-detail-size](#compacted-data-max-generation-detail-size)
 
 > \[!Note]
 > The following distributed-compaction and orphan-sweep options apply to
@@ -1895,8 +1955,10 @@ compaction levels. The first element specifies the duration of the first level
 
 Specifies the amount of time that the compactor waits after finishing a compaction run
 to delete files marked as needing deletion during that compaction run.
+On the legacy Parquet storage engine, compaction doesn't mark Gen1 files for
+deletion; see [Gen1 file cleanup](/influxdb3/enterprise/admin/gen1-file-cleanup/).
 
-**Default:** `10m`
+**Default:** `1h`
 
 | influxdb3 serve option      | Environment variable                           |
 | :-------------------------- | :--------------------------------------------- |
@@ -1957,6 +2019,13 @@ full indexes to the object store for other nodes to use.
 Starting in v3.11.5, nodes that run only in ingest mode (`--mode ingest`) skip
 the index regardless of this option, because they don't prune files at query
 time.
+In v3.12.1 and later, only nodes with query mode enabled load the index.
+This includes nodes started with `--mode query` or `--mode all`.
+Other nodes skip the index regardless of this option and log the following message at startup:
+
+```text
+compacted-data file index not loaded
+```
 
 This option isn't supported in the TOML configuration file; use the command
 option or environment variable.
@@ -1966,6 +2035,46 @@ option or environment variable.
 | influxdb3 serve option             | Environment variable                                   |
 | :--------------------------------- | :----------------------------------------------------- |
 | `--compacted-data-skip-file-index` | `INFLUXDB3_COMPACTED_DATA_SKIP_FILE_INDEX`<br>`INFLUXDB3_ENTERPRISE_COMPACTED_DATA_SKIP_FILE_INDEX` ([pre-3.11 name](#name-changes-in-3-11)) |
+
+***
+
+#### compacted-data-max-generation-detail-size {#compacted-data-max-generation-detail-size metadata="v3.12.4+"}
+
+Sets the maximum stored generation detail size at which a node loads the file
+index into memory.
+A generation's stored detail includes its file list and file index.
+If the stored detail exceeds this limit, the node loads the file list without
+the file index.
+
+Use this option to limit the memory that file indexes use without losing index
+pruning for every table, as
+[`--compacted-data-skip-file-index`](#compacted-data-skip-file-index) does.
+For a generation over the limit, queries return the same results but scan all of
+its files in the queried time range.
+
+To choose a size, query the `generation_detail_size_bytes` column of the
+`system.compacted_data` table.
+Queries to this table must filter on `table_name`.
+In the following query, replace `TABLE_NAME` with the name of the table you
+want to inspect:
+
+```sql
+SELECT DISTINCT generation_id, generation_level, generation_detail_size_bytes
+FROM system.compacted_data
+WHERE table_name = 'TABLE_NAME'
+ORDER BY generation_detail_size_bytes DESC
+```
+
+The value requires a unit suffix (`b`, `kb`, `mb`, `gb`, or `tb`)--for example,
+`256mb`--and must be greater than zero.
+The option has no effect on nodes that don't load the file index: nodes without
+query mode enabled and nodes that set `--compacted-data-skip-file-index`.
+
+**Default:** No limit
+
+| influxdb3 serve option                        | Environment variable                                  |
+| :-------------------------------------------- | :---------------------------------------------------- |
+| `--compacted-data-max-generation-detail-size` | `INFLUXDB3_COMPACTED_DATA_MAX_GENERATION_DETAIL_SIZE` |
 
 ***
 
@@ -2184,25 +2293,110 @@ is split 50/50 between the hybrid-query Parquet cache and the upgraded
 engine's file cache; otherwise, the single active cache receives the full
 budget.
 
-> \[!Note]
-> #### In v3.12+: hard limit on the upgraded storage engine
->
-> On the upgraded storage engine, `--file-cache-size` is a hard limit: the
-> budget also counts bytes held by data files that running queries
-> currently have open, not just cached files.
-> When a query's file access would exceed the budget, {{% product-name %}}
-> fails the query instead of exceeding the cache size, with
-> `file access cache budget exhausted: ...` if the budget is already fully
-> in use, or `file larger than the file access cache budget: ...` if a
-> single file is larger than the entire cache.
-> The HTTP API returns a `429` response; Flight (gRPC) clients see a
-> `RESOURCE_EXHAUSTED` error.
-> Retry the query after other queries finish.
-> Size the cache for your largest concurrent query workload, not just your
-> working set.
+> [!Note]
+> In v3.11.6 and later, the upgraded storage engine enforces a hard cache limit.
+> The budget includes cached files and files open in running queries.
+
+When file access would exceed the budget, {{% product-name %}} fails the query.
+The error identifies whether the budget is exhausted or a file exceeds the total budget:
+
+```text
+file access cache budget exhausted:
+```
+
+```text
+file larger than the file access cache budget:
+```
+
+Flight (gRPC) clients receive a `RESOURCE_EXHAUSTED` error.
+For HTTP queries in CSV, JSON, or JSON Lines format:
+
+- Before v3.12.1, the response returns HTTP 200 and ends early.
+- In v3.12.1 and later, a failure before the first row returns HTTP 429.
+  A failure after the response starts still ends the response early.
+
+Retry the query after other queries finish.
+Set the cache size to accommodate the files accessed by concurrent queries.
+
+##### Adjusting the file cache size
+
+Because the cache limit is a hard limit, a cache that's too small causes
+failures even when the node has free memory.
+
+This can look like:
+
+- On query nodes, queries fail with `file access cache budget exhausted`.
+- On compactor nodes, compaction falls behind.
+
+If queries fail with cache budget errors, address in the following
+order:
+
+1. **Check compactor health.**
+   When compaction falls behind, queries read more uncompacted files, which
+   uses more of the query node cache.
+   Signs that compaction is falling behind include the following:
+
+   - Compactor logs contain `File cache budget exhausted` or
+     `non-admitting run set index read failure, skipping plan this pass`.
+   - The number of L1 run sets in `system.pt_compaction_run_sets` keeps
+     growing.
+   - `deferred_snapshot_count` in `system.pt_compaction_ingest_nodes` is
+     greater than zero.
+
+   ```sql
+   SELECT level, count(*) AS run_sets
+   FROM system.pt_compaction_run_sets
+   GROUP BY level
+   ORDER BY level
+   ```
+
+   For more information, see
+   [Query storage engine tables](/influxdb3/enterprise/admin/query-system-data/#query-storage-engine-tables).
+
+2. **If compaction is falling behind, increase the compactor cache.**
+   Increase `--file-cache-size` on the compactor node, and consider adding
+   memory to the compactor node.
+
+3. **If compaction keeps up and queries still fail, increase the query node
+   cache.**
+   Increase `--file-cache-size` on query nodes only after compaction keeps
+   up with ingest and has no backlog.
+   Query nodes reserve memory for three budgets:
+
+   - [`--exec-mem-pool-size`](#exec-mem-pool-size) (default `20%`)
+   - `--file-cache-size` (default `30%` to `60%`, depending on the node's
+     memory)
+   - [`--replica-max-buffer-size`](/influxdb3/enterprise/reference/storage-engine-config-options/#replica-buffer-size)
+     (default 50%)
+
+   When you increase `--file-cache-size`, lower `--exec-mem-pool-size` or
+   `--replica-max-buffer-size` by the same amount to keep the total
+   unchanged.
 {{% /show-in %}}
 
+{{% show-in "core" %}}
+
 **Default:** `20%`
+
+{{% /show-in %}}
+
+{{% show-in "enterprise" %}}
+
+**Default:**
+
+- Parquet engine: `20%`
+- Upgraded storage engine (v3.12.3+): depends on the node's memory
+
+  | Node memory                  | Default |
+  | :--------------------------- | :------ |
+  | Less than 128 GiB            | `30%`   |
+  | 128 GiB to less than 384 GiB | `40%`   |
+  | 384 GiB to less than 768 GiB | `50%`   |
+  | 768 GiB or more              | `60%`   |
+
+  Before v3.12.3, the default was `20%`.
+
+{{% /show-in %}}
 
 > \[!Note]
 > `--file-cache-size` was [renamed in 3.11](#name-changes-in-3-11)
@@ -2425,12 +2619,18 @@ the following side-effects:
 - [trigger-work-silence-timeout](#trigger-work-silence-timeout)
 - [processing-engine-restart-state-snapshot-interval](#processing-engine-restart-state-snapshot-interval)
 - [plugin-dir-only](#plugin-dir-only)
+- [plugin-package-allowlist](#plugin-package-allowlist)
 
 {{% /show-in %}}
 
 #### plugin-dir
 
 Specifies the local directory that contains Python plugins and their test files.
+
+{{% show-in "enterprise" %}}
+Setting `--plugin-dir` or `INFLUXDB3_PLUGIN_DIR` enables [`process` mode](#mode) on any node, even if `--mode` doesn't list `process`.
+Don't set it on nodes that shouldn't run plugins.
+{{% /show-in %}}
 
 | influxdb3 serve option | Environment variable   |
 | :--------------------- | :--------------------- |
@@ -2455,12 +2655,13 @@ To disable the Processing Engine, ensure `plugin-dir` is not configured.
 {{% show-in "enterprise" %}}
 **Docker:** Use `INFLUXDB3_UNSET_VARS` to unset default environment variables that are preconfigured in the container image.
 
-`INFLUXDB3_UNSET_VARS` accepts a comma-separated list of environment variable names to unset in the container entrypoint before {{< product-name >}} starts.
+`INFLUXDB3_UNSET_VARS` accepts a space-separated list of environment variable names to unset in the container entrypoint before {{< product-name >}} starts.
 This lets you disable or override image defaults (for example, `INFLUXDB3_PLUGIN_DIR`, logging, or other configuration variables) without modifying the container image itself.
 
 To disable the default plugin directory, unset `INFLUXDB3_PLUGIN_DIR`:
 ```bash
-docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise
+docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise \
+  influxdb3 serve --cluster-id cluster0 --node-id node0 --object-store memory
 ```
 {{% /show-in %}}
 
@@ -2468,7 +2669,7 @@ docker run -e INFLUXDB3_UNSET_VARS="INFLUXDB3_PLUGIN_DIR" influxdb:3-enterprise
 **Docker:** Use a custom entrypoint:
 
 ```bash
-docker run --entrypoint /bin/sh influxdb:3-core -c 'unset INFLUXDB3_PLUGIN_DIR && exec influxdb3 serve --object-store memory'
+docker run --entrypoint /bin/sh influxdb:3-core -c 'unset INFLUXDB3_PLUGIN_DIR && exec influxdb3 serve --node-id node0 --object-store memory'
 ```
 {{% /show-in %}}
 
@@ -2501,6 +2702,7 @@ When the Processing Engine is disabled:
 Specifies the base URL of the remote repository used when referencing plugins with the `gh:` prefix.
 When you create a trigger with a plugin filename starting with `gh:`, InfluxDB fetches
 the plugin code from this repository URL.
+For more information, see [Configure a plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/).
 
 The URL construction automatically handles trailing slashes—both formats work identically:
 
@@ -2515,21 +2717,57 @@ The URL construction automatically handles trailing slashes—both formats work 
 
 ##### Example usage
 
-```bash
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID" }
 # Use a custom organization repository
 influxdb3 serve \
+  --node-id NODE_ID \
   --plugin-dir ~/.plugins \
   --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
 
 # Use an internal mirror
 influxdb3 serve \
+  --node-id NODE_ID \
   --plugin-dir ~/.plugins \
   --plugin-repo "https://internal.company.com/influxdb-plugins/"
 
 # Set via environment variable
 export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
-influxdb3 serve --plugin-dir ~/.plugins
+influxdb3 serve --node-id NODE_ID --plugin-dir ~/.plugins
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Use a custom organization repository
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --plugin-dir ~/.plugins \
+  --plugin-repo "https://raw.githubusercontent.com/myorg/influxdb-plugins/main/"
+
+# Use an internal mirror
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --plugin-dir ~/.plugins \
+  --plugin-repo "https://internal.company.com/influxdb-plugins/"
+
+# Set via environment variable
+export INFLUXDB3_PLUGIN_REPO="https://custom-repo.example.com/plugins/"
+influxdb3 serve --node-id NODE_ID --cluster-id CLUSTER_ID --plugin-dir ~/.plugins
+```
+
+{{% /show-in %}}
+
+Replace the following in the examples on this page:
+
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+{{% /show-in %}}
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
 
 ***
 
@@ -2672,6 +2910,68 @@ Blocks plugin installation from any other source.
 | influxdb3 serve option | Environment variable        |
 | :--------------------- | :-------------------------- |
 | `--plugin-dir-only`    | `INFLUXDB3_PLUGIN_DIR_ONLY` |
+
+***
+
+#### plugin-package-allowlist {#plugin-package-allowlist metadata="v3.12.3+"}
+
+Specifies a pip requirements file that limits which Python packages
+[`influxdb3 install package`](/influxdb3/enterprise/reference/cli/influxdb3/install/package/)
+and the package install APIs can add to the Processing Engine virtual environment.
+The server checks each install request against the file, including the
+dependencies that the request brings in.
+A node without this option doesn't check installs.
+
+The file must name where packages come from: `--index-url`, or `--no-index`
+with `--find-links`.
+Each entry names a package from that source.
+Other content, such as `-r`, `-c`, `-e`, or an entry that is a URL or a path,
+stops the node at startup.
+
+- In _version-range mode_, each entry names a package with an optional
+  version range, and a bare name allows any version.
+- In _hash mode_, which applies when any entry has a `--hash` option or the
+  file sets `--require-hashes`, every entry is `name==version` with at least
+  one hash, and the file lists every package an install can bring in,
+  including dependencies.
+
+```text
+--index-url https://pypi.org/simple
+--only-binary :all:
+numpy>=1.26,<3
+pandas==2.2.*
+requests
+```
+
+Every node that runs the Processing Engine reads its own copy of the file once
+at startup.
+Give every such node the same file, and restart the nodes after you change it.
+The node doesn't start if the file can't be read or parsed, if pip in the
+virtual environment doesn't run or is older than 26.1, or if you also set
+`--disable-package-management` or `--package-manager disabled`.
+
+With an allowlist, the server responds to install requests as follows:
+
+- `400 Bad Request`: The request names a URL, a path, or a pip option.
+- `403 Forbidden`: The request names a package or version that the file
+  doesn't list.
+  In hash mode, a request that would install a dependency that the file
+  doesn't list also returns `403`.
+- `409 Conflict`: The install would replace an installed package.
+- `500 Internal Server Error`: pip can't resolve the request within the file,
+  for example a version range outside the file, or in version-range mode a
+  dependency that doesn't resolve inside the file.
+  The response includes pip's message.
+
+To change an installed package, uninstall it with
+[`influxdb3 uninstall package`](/influxdb3/enterprise/reference/cli/influxdb3/uninstall/package/)
+and then install it again.
+The allowlist doesn't affect packages that are already installed or limit
+uninstalls.
+
+| influxdb3 serve option       | Environment variable                 |
+| :--------------------------- | :----------------------------------- |
+| `--plugin-package-allowlist` | `INFLUXDB3_PLUGIN_PACKAGE_ALLOWLIST` |
 
 {{% /show-in %}}
 
@@ -2856,7 +3156,7 @@ Chat prompts, and any query results included with them, go to this endpoint.
 - [num-cores](#num-cores)
   {{% /show-in %}}
 - [max-concurrent-queries](#max-concurrent-queries)
-- [datafusion-num-threads](#datafusion-num-threads)
+- [num-datafusion-threads](#num-datafusion-threads)
 - *[num-io-threads](#num-io-threads) - See [Global configuration options](#global-configuration-options)*
   {{% show-in "enterprise" %}}
 - [num-database-limit](#num-database-limit)
@@ -2883,11 +3183,11 @@ When specified, InfluxDB automatically assigns the number of DataFusion threads 
 - **3 cores**: 1 IO thread, 2 DataFusion threads
 - **4+ cores**: 2 IO threads, (n-2) DataFusion threads
 
-This automatic allocation applies when you don't explicitly set [`--num-io-threads`](#num-io-threads) and [`--datafusion-num-threads`](#datafusion-num-threads).
+This automatic allocation applies when you don't explicitly set [`--num-io-threads`](#num-io-threads) and [`--num-datafusion-threads`](#num-datafusion-threads).
 
 > \[!Note]
 > You can override the automatic thread assignment by explicitly setting [`--num-io-threads`](#num-io-threads)
-> and [`--datafusion-num-threads`](#datafusion-num-threads).
+> and [`--num-datafusion-threads`](#num-datafusion-threads).
 > This is particularly important for specialized
 > workloads like [ingest mode](#mode) where you may need more IO threads than the default allocation.
 
@@ -2909,7 +3209,7 @@ This automatic allocation applies when you don't explicitly set [`--num-io-threa
 
 - Must be at least 2
 - Cannot exceed the number of cores available on the system
-- Total thread count from `--num-io-threads` (global option) and `--datafusion-num-threads` cannot exceed the `num-cores` value
+- Total thread count from `--num-io-threads` (global option) and `--num-datafusion-threads` cannot exceed the `num-cores` value
 
 | influxdb3 serve option | Environment variable             |
 | :--------------------- | :------------------------------- |
@@ -2936,7 +3236,7 @@ request to `/api/v3/configure/query_concurrency_limit`.
 **Default:** `max(50, 4 x P)`, where `P` is the effective query
 parallelism: the smaller of the number of CPU cores
 {{% show-in "enterprise" %}}(the licensed core count on {{% product-name %}}){{% /show-in %}}
-and [`--datafusion-num-threads`](#datafusion-num-threads).
+and [`--num-datafusion-threads`](#num-datafusion-threads).
 
 > \[!Note]
 > #### In v3.12+: finite default, and queuing
@@ -2957,7 +3257,9 @@ against a live 3.11.2-enterprise instance (2026-08-26). -->
 
 ***
 
-#### datafusion-num-threads
+#### num-datafusion-threads
+
+<span id="datafusion-num-threads"></span>
 
 Sets the number of threads allocated to the DataFusion runtime thread pool.
 DataFusion threads handle:
@@ -2968,11 +3270,11 @@ DataFusion threads handle:
 - Parquet file generation
 
 {{% show-in "core" %}}
-**Default:** All available cores minus IO threads
+**Default:** All available CPU cores
 
 > \[!Note]
 > DataFusion threads are used for both query processing and snapshot operations.
-> {{% /show-in %}}
+{{% /show-in %}}
 
 {{% show-in "enterprise" %}}
 **Default:**
@@ -2982,16 +3284,23 @@ DataFusion threads handle:
 - Parquet-engine clusters, if `--num-cores` is set: automatically determined based on core count (see [`--num-cores`](#num-cores))
 
 > \[!Note]
-> DataFusion threads are used for both query processing and snapshot operations.
-> Even ingest-only nodes use DataFusion threads during WAL snapshot creation.
+> On Parquet-engine clusters, DataFusion threads are used for both query
+> processing and snapshot operations, and even ingest-only nodes use
+> DataFusion threads during WAL snapshot creation.
+> On the upgraded storage engine, leave both thread options unset.
+> See [`--num-io-threads`](#num-io-threads).
 
-**Constraints:** On Parquet-engine clusters, when used with `--num-cores`, the sum of `--num-io-threads` and `--datafusion-num-threads` cannot exceed the `num-cores` value.
+**Constraints:** On Parquet-engine clusters, when used with `--num-cores`, the sum of `--num-io-threads` and `--num-datafusion-threads` cannot exceed the `num-cores` value.
 On clusters running the upgraded storage engine, values above the licensed core count are capped with a startup warning.
 {{% /show-in %}}
 
 | influxdb3 serve option     | Environment variable               |
 | :------------------------- | :--------------------------------- |
-| `--datafusion-num-threads` | `INFLUXDB3_DATAFUSION_NUM_THREADS` |
+| `--num-datafusion-threads` | `INFLUXDB3_NUM_DATAFUSION_THREADS` |
+| `--datafusion-num-threads` (deprecated alias) | `INFLUXDB3_DATAFUSION_NUM_THREADS` (deprecated alias) |
+
+A deprecated environment variable applies only when the current environment
+variable is unset, and the server logs a deprecation warning when it uses one.
 
 > \[!Note]
 > [`--num-io-threads`](#num-io-threads) is a [global configuration option](#global-configuration-options).

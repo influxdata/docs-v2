@@ -1,13 +1,17 @@
 <!-- BEGIN GENERATED PLUGIN CONTENT -->
-<!-- vale off -->
-> **Note:** This plugin requires {{% product-name %}}.8.2 or later.
+<!-- prose-lint off -->
+> [!Note]
+> This plugin requires {{% product-name %}} 3.8.2 or later.
 
 
-The AMQP Subscriber Plugin enables real-time ingestion of AMQP messages (RabbitMQ and other AMQP-compatible brokers) into {{% product-name %}}. Subscribe to queues and automatically transform messages into time-series data with support for JSON, Line Protocol, and custom text formats. The plugin provides flexible message acknowledgement policies and comprehensive error tracking with statistics.
+The AMQP Subscriber Plugin enables real-time ingestion of AMQP messages (RabbitMQ and other AMQP-compatible brokers) into InfluxDB 3. Subscribe to queues and automatically transform messages into time-series data with support for JSON, Line Protocol, and custom text formats. The plugin provides flexible message acknowledgement policies and comprehensive error tracking with statistics.
 
 ## Configuration
 
-Plugin parameters may be specified as key-value pairs in the `--trigger-arguments` flag (CLI) or in the `trigger_arguments` field (API) when creating a trigger. This plugin supports TOML configuration files for complex mapping scenarios, which can be specified using the `config_file_path` parameter.
+When you create a trigger with the CLI, pass plugin settings as comma-separated `key=value` pairs to `--trigger-arguments`.
+The CLI splits the list at every comma, so a value can't contain one.
+For the HTTP API, use the `trigger_arguments` field.
+This plugin supports TOML configuration files for complex mapping scenarios, which can be specified using the `config_file_path` parameter.
 
 ### Plugin metadata
 
@@ -37,6 +41,12 @@ This plugin includes a JSON metadata schema in its docstring that defines suppor
 | `username`       | string | none    | AMQP broker username. Required when `auth_mechanism` is `plain`   |
 | `password`       | string | none    | AMQP broker password. Required when `auth_mechanism` is `plain`   |
 
+With the default `auth_mechanism=plain`, provide both `username` and `password`.
+Use dedicated broker credentials for this plugin.
+Trigger arguments, including `password`, are readable from the `system.processing_engine_trigger_arguments` table.
+To keep the password out of trigger arguments, use a TOML configuration file (`config_file_path`).
+The plugin then reads all settings from the file, so put `username` and `password` in its `[amqp]` section.
+
 **Authentication mechanisms:**
 - `plain` - Username/password authentication (SASL PLAIN). Both `username` and `password` are required; the plugin no longer falls back to the RabbitMQ default `guest`/`guest` credentials.
 - `external` - Client TLS certificate authentication (SASL EXTERNAL). Requires `ssl_ca_cert`, `ssl_client_cert`, and `ssl_client_key`. `username`/`password` are ignored.
@@ -49,7 +59,14 @@ This plugin includes a JSON metadata schema in its docstring that defines suppor
 | `ssl_client_cert` | `[amqp.ssl]` `client_cert` | string | none    | Path to client certificate for mutual TLS                        |
 | `ssl_client_key`  | `[amqp.ssl]` `client_key`  | string | none    | Path to client private key for mutual TLS                        |
 
-**Note:** For mutual TLS, both `ssl_client_cert` and `ssl_client_key` must be provided together. SSL is automatically enabled when `ssl_ca_cert` is provided.
+For mutual TLS, provide `ssl_ca_cert`, `ssl_client_cert`, and `ssl_client_key`.
+The plugin enables SSL only when you provide `ssl_ca_cert`.
+With `auth_mechanism=plain` and no `ssl_ca_cert`, the plugin ignores `ssl_client_cert` and `ssl_client_key`; `auth_mechanism=external` without `ssl_ca_cert` is refused.
+
+These paths refer to files on the server running InfluxDB, not the computer running the CLI.
+For a container deployment, make the files available inside the container.
+Passing a path as a trigger argument doesn't upload the file.
+In an {{% product-name %}} Enterprise cluster, make the files available on every process node.
 
 ### Message handling parameters
 
@@ -132,9 +149,10 @@ The timestamp field format differs between JSON and Text formats:
 All file paths in the plugin (configuration file, TLS certificates) follow the same resolution logic:
 
 - **Absolute paths** (for example, `/etc/amqp/config.toml`) are used as-is
-- **Relative paths** (for example, `config.toml`, `certs/ca.crt`) are resolved from `PLUGIN_DIR` environment variable
+- **Relative paths** (for example, `config.toml`, `certs/ca.crt`) are resolved against the plugin directory, taken from `PLUGIN_DIR`, then `INFLUXDB3_PLUGIN_DIR`, then the parent of `VIRTUAL_ENV`
 
-If a relative path is specified and `PLUGIN_DIR` is not set, the plugin will return an error.
+If `PLUGIN_DIR` is set, the plugin uses it without checking the other directories.
+If `PLUGIN_DIR` isn't set and the file isn't found in `INFLUXDB3_PLUGIN_DIR` or the parent of `VIRTUAL_ENV`, the plugin returns an error.
 
 #### Example TOML configuration
 
@@ -180,14 +198,11 @@ The plugin automatically creates the target measurement table on first write. Fi
 Recommended for production use with complex mappings:
 
 ```bash
-# 1. Set PLUGIN_DIR environment variable
-export PLUGIN_DIR=~/.plugins
-
-# 2. Copy and edit configuration file
-cp amqp_config_example.toml $PLUGIN_DIR/my_amqp_config.toml
+# 1. Copy and edit the configuration file in the server's plugin directory (--plugin-dir)
+cp amqp_config_example.toml ~/.plugins/my_amqp_config.toml
 # Edit my_amqp_config.toml with your broker and mapping settings
 
-# 3. Create the trigger
+# 2. Create the trigger
 influxdb3 create trigger \
   --database mydb \
   --plugin-filename gh:influxdata/amqp_subscriber/amqp_subscriber.py \
@@ -422,13 +437,12 @@ influxdb3 install package pika
 ```
 #### "Configuration file not found"
 
-- For relative paths, ensure `PLUGIN_DIR` environment variable is set
-- For absolute paths, verify the file exists at the specified location
+- For relative paths, verify the file exists in the server's plugin directory (`PLUGIN_DIR` if it's set in the server environment, otherwise the `--plugin-dir` directory)
+- For absolute paths, verify the file exists at the specified location on the server
 
 ```bash
-# For relative paths
-export PLUGIN_DIR=~/.plugins
-ls $PLUGIN_DIR/my_amqp_config.toml
+# For relative paths, check the plugin directory (here, --plugin-dir ~/.plugins)
+ls ~/.plugins/my_amqp_config.toml
 
 # Or use absolute path
 ls /etc/amqp/my_amqp_config.toml
@@ -443,7 +457,8 @@ ls /etc/amqp/my_amqp_config.toml
 
 #### "Both ssl_client_cert and ssl_client_key must be provided for mutual TLS"
 
-For mutual TLS authentication, both client certificate and key are required.
+For mutual TLS, provide `ssl_ca_cert`, `ssl_client_cert`, and `ssl_client_key`.
+With `auth_mechanism=plain` and no `ssl_ca_cert`, the plugin doesn't use TLS and ignores `ssl_client_cert` and `ssl_client_key`.
 
 #### "No fields were mapped from JSON data"
 
@@ -496,5 +511,5 @@ For plugin issues, see the Plugins repository [issues page](https://github.com/i
 
 The [InfluxDB Discord server](https://discord.gg/9zaNCW2PRT) is the best place to find support for InfluxDB 3 Core and InfluxDB 3 Enterprise.
 For other InfluxDB versions, see the [Support and feedback](#bug-reports-and-feedback) options.
-<!-- vale on -->
+<!-- prose-lint on -->
 <!-- END GENERATED PLUGIN CONTENT -->

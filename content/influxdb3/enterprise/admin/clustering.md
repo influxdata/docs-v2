@@ -30,22 +30,6 @@ by configuring specialized nodes in distributed deployments.
 Assign specific modes and thread allocations to nodes to maximize
 cluster efficiency.
 
-- [Specialize nodes for specific workloads](#specialize-nodes-for-specific-workloads)
-- [Configure node modes](#configure-node-modes)
-- [Allocate threads by node type](#allocate-threads-by-node-type)
-- [Configure ingest nodes](#configure-ingest-nodes)
-- [Configure query nodes](#configure-query-nodes)
-- [Configure compactor nodes](#configure-compactor-nodes)
-- [Configure process-capable nodes](#configure-process-capable-nodes)
-- [Multi-mode configurations](#multi-mode-configurations)
-- [Cluster architecture examples](#cluster-architecture-examples)
-- [Scale your cluster](#scale-your-cluster)
-- [Monitor performance](#monitor-performance)
-- [Troubleshoot node configurations](#troubleshoot-node-configurations)
-- [Best practices](#best-practices)
-- [Migrate to specialized nodes](#migrate-to-specialized-nodes)
-- [Manage configurations](#manage-configurations)
-
 ## Specialize nodes for specific workloads
 
 In an {{% product-name %}} cluster, you can dedicate nodes to specific tasks:
@@ -53,23 +37,36 @@ In an {{% product-name %}} cluster, you can dedicate nodes to specific tasks:
 - **Ingest nodes**: Optimized for high-throughput data ingestion
 - **Query nodes**: Maximized for complex analytical queries
 - **Compactor nodes**: Dedicated to data compaction and optimization
-- **Process-capable nodes**: Any node with `--plugin-dir` configured runs the Processing Engine and follows every ingest node's WAL through object storage. Use [`--node-spec`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/#options) when creating a trigger to control which process nodes' schedulers own it, see [Run the Processing Engine in a cluster](/influxdb3/enterprise/admin/processing-engine-cluster/).
-- **All-in-one nodes**: Balanced for mixed workloads (single-node deployments only)
+- **Process nodes**: Run Processing Engine plugins.
+  We recommend a standalone process node.
+  See [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
+
+> [!Note]
+> #### Single-node deployments don't use specialized nodes
+>
+> A single-node deployment runs every mode on one node with `--mode=all`, the default.
+> To set up a single node, see [Set up {{% product-name %}}](/influxdb3/enterprise/get-started/setup/).
+> To grow a single node into a cluster, see [From single-node to specialized cluster](#from-single-node-to-specialized-cluster).
 
 ## Configure node modes
 
 Pass the `--mode` parameter when starting the node to specify its capabilities:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
 # Single mode
-influxdb3 serve --mode=ingest
+influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID --mode=ingest
 
 # Multiple modes
-influxdb3 serve --mode=ingest,query
+influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID --mode=ingest,query
 
 # All modes (default, for single-node Enterprise only)
-influxdb3 serve --mode=all
+influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID --mode=all
 ```
+
+Replace the following in the examples on this page:
+
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
 
 Available modes:
 
@@ -77,7 +74,12 @@ Available modes:
 - `ingest`: Data ingestion and line protocol parsing
 - `query`: Query execution and data retrieval
 - `compact`: Background compaction and optimization
-- `process`: Activates the Processing Engine. `process` has no API surface of its own, it activates the Python virtual machine that runs trigger plugins and makes the node follow every ingest node's WAL through object storage. Setting [`--plugin-dir`](/influxdb3/enterprise/reference/config-options/#plugin-dir) implies `process` mode, so you rarely need to set `process` explicitly. In a multi-node cluster, combine `process` with another mode (typically `query`, so plugins can call `influxdb3_local.query()` against the local engine) and set `--internode-bind-addr` so other process nodes' schedulers can place runs on it, see [Configure process-capable nodes](#configure-process-capable-nodes).
+- `process`: Runs Processing Engine plugins in response to triggers.
+  Requires [`--plugin-dir`](/influxdb3/enterprise/reference/config-options/#plugin-dir).
+  In a cluster, we recommend a [standalone process node](#standalone-process-node-recommended).
+  Start it with `--mode=process` and `--plugin-dir`.
+  Setting `--plugin-dir` enables `process` mode on any node, even if `--mode` doesn't list `process`.
+  Don't set `--plugin-dir` on nodes that shouldn't run plugins.
 
 > [!Note]
 > #### Nodes without query mode refuse data queries (Parquet engine)
@@ -99,10 +101,11 @@ Available modes:
 
 > [!Important]
 > With the [upgraded storage engine](/influxdb3/enterprise/reference/internals/storage-engine/)
-> (the default for new clusters starting on 3.11+), ingest and compaction run on the
-> IO thread pool instead of the DataFusion thread pool. Follow the
-> [storage engine configuration reference](/influxdb3/enterprise/reference/storage-engine-config-options/)
-> instead of the guidance in this section.
+> (the default for new clusters starting on 3.11+), leave both thread options
+> unset: the IO and DataFusion runtimes each default to the licensed core count.
+> The thread allocation guidance in this section applies only to the Parquet
+> storage engine.
+> See the [storage engine configuration reference](/influxdb3/enterprise/reference/storage-engine-config-options/).
 
 ### Critical concept: Thread pools
 
@@ -127,7 +130,7 @@ influxdb3 \
   --num-io-threads=12 \
   serve \
   --num-cores=32 \
-  --datafusion-num-threads=20 \
+  --num-datafusion-threads=20 \
   --exec-mem-pool-size=60% \
   --mode=ingest \
   --node-id=ingester-01
@@ -182,7 +185,7 @@ influxdb3 \
   --num-io-threads=4 \
   serve \
   --num-cores=64 \
-  --datafusion-num-threads=60 \
+  --num-datafusion-threads=60 \
   --exec-mem-pool-size=90% \
   --file-cache-size=8GB \
   --mode=query \
@@ -204,7 +207,7 @@ influxdb3 \
   --num-io-threads=6 \
   serve \
   --num-cores=32 \
-  --datafusion-num-threads=26 \
+  --num-datafusion-threads=26 \
   --exec-mem-pool-size=80% \
   --file-cache-size=4GB \
   --mode=query \
@@ -215,8 +218,9 @@ influxdb3 \
 
 You can configure `datafusion` properties for additional tuning of query nodes:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
 influxdb3 serve \
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --datafusion-config "datafusion.execution.batch_size:16384,datafusion.execution.target_partitions:60" \
   --mode=query
 ```
@@ -232,12 +236,20 @@ Compactor nodes optimize stored data through background compaction processes.
 
 ### Dedicated compactor (32 cores)
 
+> [!Important]
+> This example applies only to the Parquet storage engine.
+> On the [upgraded storage engine](/influxdb3/enterprise/reference/internals/storage-engine/)
+> (the default for new clusters starting on 3.11+), leave both thread options unset.
+> A compactor configured with these thread counts falls behind on the
+> upgraded storage engine.
+> See [Dedicated compactor on the upgraded storage engine](#dedicated-compactor-on-the-upgraded-storage-engine).
+
 ```bash
 influxdb3 \
   --num-io-threads=2 \
   serve \
   --num-cores=32 \
-  --datafusion-num-threads=30 \
+  --num-datafusion-threads=30 \
   --compaction-gen2-duration=24h \
   --compaction-check-interval=5m \
   --mode=compact \
@@ -249,11 +261,35 @@ influxdb3 \
 # --compaction-row-limit=2000000 \
 ```
 
-**Configuration rationale:**
+**Configuration rationale (Parquet storage engine):**
 
-- **2 IO threads**: Minimal, compaction is DataFusion-intensive
+- **2 IO threads**: Minimal
 - **30 DataFusion threads**: Maximum threads for sort/merge operations
 - **24h gen2 duration**: Time-based compaction strategy
+
+### Dedicated compactor on the upgraded storage engine
+
+On the upgraded storage engine, leave both thread options unset on compact nodes.
+The IO and DataFusion runtimes each default to the licensed core count:
+
+```bash
+influxdb3 serve \
+  --mode=compact \
+  --node-id=compactor-01 \
+  --cluster-id=prod-cluster
+```
+
+If a thread option must stay set, set both `--num-io-threads` and
+`--num-datafusion-threads` to the node's licensed core count, which equals the
+default.
+Lower values can leave the compactor using fewer cores than the node is
+licensed for.
+If your cluster was upgraded from the Parquet engine, check that thread options
+from your Parquet configuration haven't carried over.
+See [Reset thread counts before you upgrade](/influxdb3/enterprise/reference/internals/storage-engine/#reset-thread-counts-before-you-upgrade).
+
+For other compactor options, see
+[Storage engine configuration](/influxdb3/enterprise/reference/storage-engine-config-options/#compactor).
 
 ### Tune compaction parameters
 
@@ -262,8 +298,7 @@ You can adjust compaction strategies to balance performance and resource usage:
 ```bash
 # Configure compaction strategy
 --compaction-multipliers=4,8,16 \
---compaction-max-num-files-per-plan=100 \
---compaction-cleanup-wait=10m
+--compaction-max-num-files-per-plan=100
 ```
 
 ### Distributed compaction
@@ -271,60 +306,91 @@ You can adjust compaction strategies to balance performance and resource usage:
 On the upgraded storage engine, you can spread compaction work across every compact node in the cluster instead of running it only on the lease holder.
 For setup and tuning guidance, see [Distributed compaction](/influxdb3/enterprise/admin/distributed-compaction/).
 
-## Configure process-capable nodes
+## Configure a process node
 
-Any node with [`--plugin-dir`](/influxdb3/enterprise/reference/config-options/#plugin-dir) configured runs the Processing Engine: it follows every ingest node's WAL through object storage and can serve as a scheduler or a worker for triggers.
-Setting `--plugin-dir` implicitly adds `process` mode regardless of the node's other modes; explicit `--mode=process` requires `--plugin-dir` to be set.
+A _process node_ is a node that runs the Processing Engine (`process` mode).
+It runs plugins in response to triggers.
+You can run the Processing Engine in one of two architectures:
+
+| Architecture                                                        | Process node `--mode`                              | Recommendation      |
+| :------------------------------------------------------------------ | :------------------------------------------------- | :------------------ |
+| [Standalone process node](#standalone-process-node-recommended)     | `process`                                          | **Recommended**     |
+| [Mixed process node](#mixed-process-node-not-recommended)           | `process` and one or more of `ingest`, `query`, `compact` | Not recommended |
 
 > [!Important]
-> #### Configure `--plugin-dir` and `--internode-bind-addr` on every process node
+> #### Use a standalone process node
 >
-> A trigger's [`--node-spec`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/#options) selects which process nodes' schedulers own it.
-> Each owning scheduler spreads runs across itself and the other running process nodes that advertise an internode address, and a node that doesn't have the trigger's plugin file in its `--plugin-dir` declines the run.
->
-> Configure `--plugin-dir` on every process node and make the same plugin files available to each one (for example, by mounting a shared directory in your container or pod spec), and set `--internode-bind-addr` on each so schedulers can place runs on one another.
-> Only nodes that run Processing Engine plugins need `--plugin-dir`; an ingest-only or compact-only node doesn't need it.
-> For the full trigger execution model, see [Run the Processing Engine in a cluster](/influxdb3/enterprise/admin/processing-engine-cluster/).
+> We recommend a standalone process node for every cluster.
+> A standalone process node runs only the Processing Engine, so plugins don't compete with ingest, query, or compaction for CPU and memory.
+> You can also restart the process node, or limit its resources, without affecting the other nodes.
 
-### Enable the Processing Engine on any node
+- [Requirements for every process node](#requirements-for-every-process-node)
+- [Standalone process node (recommended)](#standalone-process-node-recommended)
+- [Mixed process node (not recommended)](#mixed-process-node-not-recommended)
+
+### Requirements for every process node
+
+The following rules apply to every architecture:
+
+- **Set `--plugin-dir` on the process node**:
+  `--mode` with `process` and no [`--plugin-dir`](/influxdb3/enterprise/reference/config-options/#plugin-dir) fails at startup.
+  Put your plugin files in that directory.
+- **Don't set `--plugin-dir` on other nodes**:
+  Setting `--plugin-dir` or `INFLUXDB3_PLUGIN_DIR` adds `process` mode to a node, regardless of its `--mode` setting.
+  The official Docker image sets `INFLUXDB3_PLUGIN_DIR=/plugins`; on containers that shouldn't run the Processing Engine, unset it with `-e INFLUXDB3_UNSET_VARS=INFLUXDB3_PLUGIN_DIR`.
+- **Don't use `all` mode**: In a cluster, list the process node's modes explicitly.
+- **Set `--internode-bind-addr` on the nodes that plugins reach**:
+  A plugin's `influxdb3_local.query()` call runs on a node with `query` mode.
+  Its `influxdb3_local.write()` calls and log messages go to a node with `ingest` mode.
+  If the process node doesn't run one of those modes itself, it reaches another node over the internode protocol, and every node with that mode needs `--internode-bind-addr`.
+  If a node binds to a wildcard address such as `0.0.0.0`, set [`--conn-info`](/influxdb3/enterprise/reference/config-options/#conn-info) to an address that the process node can reach.
+- **Create triggers on the process node and pin them to it**:
+  Set `--node-spec nodes:<process-node-id>` on every trigger.
+- **Send Processing Engine requests to the process node**:
+  Send trigger creation, package installation, and request trigger calls (`/api/v3/engine/<path>`) to the process node.
+  Other nodes return `405 Current node mode does not use the processing engine`.
+
+### Standalone process node (recommended)
+
+A standalone process node runs only in `process` mode.
+It doesn't store writes or answer data queries.
+We recommend this architecture for clusters.
+
+- Start the process node with `--mode=process` and `--plugin-dir`.
+- Start every ingest node and every query node with `--internode-bind-addr`.
+- Use {{% product-name %}} 3.12.0 or later. On earlier versions, WAL triggers on a standalone process node never run.
 
 ```bash
-influxdb3 \
-  --num-io-threads=4 \
-  serve \
-  --num-cores=16 \
-  --datafusion-num-threads=12 \
+influxdb3 serve \
   --plugin-dir=/path/to/plugins \
-  --internode-bind-addr=0.0.0.0:8083 \
-  --node-id=hybrid-01 \
+  --mode=process \
+  --node-id=process0 \
   --cluster-id=prod-cluster
 ```
 
-### Process + query node (16 cores)
+For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
-The recommended pattern for a node that hosts schedule plugins.
-Combining `process` with `query` lets plugins call `influxdb3_local.query()` against the local engine without an extra network hop:
+### Mixed process node (not recommended)
 
-```bash
-influxdb3 \
-  --num-io-threads=4 \
-  serve \
-  --num-cores=16 \
-  --datafusion-num-threads=12 \
-  --plugin-dir=/path/to/plugins \
-  --internode-bind-addr=0.0.0.0:8083 \
-  --mode=process,query \
-  --node-id=processor-01 \
-  --cluster-id=prod-cluster
-```
+A mixed process node runs `process` mode together with one or more of `ingest`, `query`, or `compact`.
 
-A node in `process,query` mode doesn't accept writes locally.
-Schedule plugins running on it that need to write results back to the cluster must POST line protocol to an ingest node.
-
-> [!Note]
-> #### Cross-node write-back example
+> [!Warning]
+> #### Use a standalone process node instead
 >
-> The [`influxdb3-ref-network-telemetry`](https://github.com/influxdata/influxdb3-ref-network-telemetry) reference architecture's [`plugins/_writeback.py`](https://github.com/influxdata/influxdb3-ref-network-telemetry/blob/main/plugins/_writeback.py) helper round-robins writes across configured ingest URLs with one fallback hop on connection error.
+> On a mixed process node, plugins compete with ingest, query, or compaction for CPU and memory.
+> Restarting the node interrupts all of these workloads.
+> We recommend a standalone process node unless you can't add a node to the cluster.
+> See [Standalone process node](#standalone-process-node-recommended).
+
+If you run a mixed process node, follow the [requirements for every process node](#requirements-for-every-process-node), and:
+
+1. Add `process` to the node's `--mode` list and set `--plugin-dir`.
+2. If the node doesn't run `query`, restart every query node with `--internode-bind-addr`.
+3. If the node doesn't run `ingest`, restart every ingest node with `--internode-bind-addr`.
+4. Create each trigger on the mixed process node with `--node-spec nodes:PROCESS_NODE_ID`.
+   Replace `PROCESS_NODE_ID` with the mixed process node's ID.
+
+For an example of writing plugin results to ingest nodes over HTTP, see the reference architecture's [`plugins/_writeback.py` helper](https://github.com/influxdata/influxdb3-ref-network-telemetry/blob/main/plugins/_writeback.py).
 
 ## Multi-mode configurations
 
@@ -337,7 +403,7 @@ influxdb3 \
   --num-io-threads=12 \
   serve \
   --num-cores=48 \
-  --datafusion-num-threads=36 \
+  --num-datafusion-threads=36 \
   --exec-mem-pool-size=75% \
   --mode=ingest,query \
   --node-id=hybrid-01
@@ -350,7 +416,7 @@ influxdb3 \
   --num-io-threads=4 \
   serve \
   --num-cores=32 \
-  --datafusion-num-threads=28 \
+  --num-datafusion-threads=28 \
   --mode=query,compact \
   --node-id=qc-01
 ```
@@ -411,7 +477,7 @@ io_threads: 4
 datafusion_threads: 28
 ```
 
-### Large cluster (12+ nodes)
+### Large cluster (10+ nodes)
 
 ```yaml
 # Nodes 1-4: High-throughput ingesters
@@ -432,7 +498,7 @@ cores: 32
 io_threads: 2
 datafusion_threads: 30
 ---
-# Nodes 10-12: Process nodes
+# Node 10: Process node
 mode: process
 cores: 32
 io_threads: 6
@@ -461,7 +527,7 @@ for i in {1..10}; do
     --num-io-threads=4 \
     serve \
     --num-cores=32 \
-    --datafusion-num-threads=28 \
+    --num-datafusion-threads=28 \
     --mode=query \
     --node-id=query-$i &
 done
@@ -486,6 +552,12 @@ FROM system.parquet_files
 WHERE max_time > extract(epoch from now() - INTERVAL '5 minutes') * 1000000000
 GROUP BY table_name;
 ```
+
+> [!Note]
+> On the legacy Parquet storage engine, `system.parquet_files` lists only Gen1
+> files, including compacted Gen1 files that haven't been cleaned up.
+> It doesn't list compacted generations.
+> For more information, see [Gen1 file cleanup](/influxdb3/enterprise/admin/gen1-file-cleanup/).
 
 #### Query nodes
 
@@ -626,7 +698,7 @@ GROUP BY event_type;
 
 **Solution:** For nodes using the Parquet-backed storage engine, increase DataFusion threads on your single compactor node (see [Compactor node issues](#compactor-node-issues)).
 
-The upgraded storage engine does not use DataFusion for compaction—refer to the [storage engine configuration reference](/influxdb3/enterprise/reference/storage-engine-config-options/) for tuning guidance.
+On the upgraded storage engine, check that neither thread option is set below the compact node's licensed core count (see [Compactor node issues](#compactor-node-issues)), and refer to the [storage engine configuration reference](/influxdb3/enterprise/reference/storage-engine-config-options/) for other tuning guidance.
 
 ## Troubleshoot node configurations
 
@@ -647,7 +719,7 @@ top -H -p $(pgrep influxdb3)
 ```bash
 # Check: DataFusion threads at 100% during data snapshots to Parquet
 # Solution: Reserve more DataFusion threads for snapshot operations
---datafusion-num-threads=40
+--num-datafusion-threads=40
 ```
 
 ### Query node issues
@@ -673,10 +745,26 @@ free -h
 
 **Problem**: Compaction falling behind
 
+On the upgraded storage engine, if the compactor falls behind while CPU
+utilization on the compact node stays low, check whether either thread option
+is set below the licensed core count:
+
+```bash
+# Check: Are only 1-2 cores busy on the compact node?
+top -H -p $(pgrep influxdb3)
+
+# Solution: Remove both thread settings so they default to the licensed core
+# count, or set both to the licensed core count (for example, on a 4-core node)
+--num-io-threads=4
+--num-datafusion-threads=4
+```
+
+On Parquet-engine clusters, compaction runs on DataFusion threads:
+
 ```bash
 # Check: Compaction queue length
 # Solution: Increase threads on the single compactor node (only one compactor is allowed per cluster)
---datafusion-num-threads=30
+--num-datafusion-threads=30
 ```
 
 ## Best practices
@@ -755,7 +843,7 @@ cluster-id = "prod"
 mode = "ingest"
 num-cores = 96
 num-io-threads = 20
-datafusion-num-threads = 76
+num-datafusion-threads = 76
 
 # query.toml
 node-id = "query-01"
@@ -763,7 +851,7 @@ cluster-id = "prod"
 mode = "query"
 num-cores = 64
 num-io-threads = 4
-datafusion-num-threads = 60
+num-datafusion-threads = 60
 ```
 
 Launch with configuration:
@@ -778,7 +866,7 @@ influxdb3 serve --config ingester.toml
 # Set environment variables for node type
 export INFLUXDB3_MODE=ingest
 export INFLUXDB3_NUM_IO_THREADS=20
-export INFLUXDB3_DATAFUSION_NUM_THREADS=76
+export INFLUXDB3_NUM_DATAFUSION_THREADS=76
 
 influxdb3 serve --node-id=$HOSTNAME --cluster-id=prod
 ```

@@ -3,7 +3,7 @@
   description: Enables real-time ingestion of AMQP messages into InfluxDB 3. Subscribe to queues and transform messages into time-series data with support for JSON, Line Protocol, and custom text formats.
   tags:
     - scheduled
-  introduced: v0.2.0
+  introduced: v0.2.1
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/amqp_subscriber
 - name: basic_transformation
@@ -12,7 +12,7 @@
   tags:
     - data-write
     - scheduled
-  introduced: v1.1.0
+  introduced: v1.1.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/basic_transformation
 - name: bird_data_simulator
@@ -25,11 +25,11 @@
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/bird_data_simulator
 - name: chronos_forecasting
   id: chronos-forecasting
-  description: Enables zero-shot time-series forecasting with Amazon Chronos models from HuggingFace, supporting scheduled batch forecasts and on-demand HTTP forecasts.
+  description: 'Zero-shot forecasting with Amazon Chronos models: on-demand HTTP and scheduled forecasts of a measurement field or any SQL query, per series, with prediction intervals.'
   tags:
     - scheduled
     - HTTP request
-  introduced: v0.1.0
+  introduced: v1.2.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/chronos_forecasting
 - name: downsampler
@@ -38,7 +38,7 @@
   tags:
     - scheduled
     - HTTP request
-  introduced: v1.4.0
+  introduced: v1.4.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/downsampler
 - name: earthquake_sampler
@@ -80,7 +80,7 @@
   description: Enables seamless data import from InfluxDB v1, v2, or v3 instances to InfluxDB 3 Core/Enterprise
   tags:
     - HTTP request
-  introduced: v0.3.0
+  introduced: v0.5.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/import
 - name: influxdb_to_iceberg
@@ -97,9 +97,18 @@
   description: Ingests Kafka messages into InfluxDB 3 with JSON, Line Protocol, text, Avro, JSON Schema, and Protobuf decoding, plus Schema Registry and local schema support.
   tags:
     - scheduled
-  introduced: v0.4.0
+  introduced: v0.4.1
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/kafka_subscriber
+- name: llm_usage_collector
+  id: llm-usage-collector
+  description: Collects organization-wide LLM usage and cost from Anthropic, OpenAI, AWS Bedrock, Azure OpenAI / Microsoft Foundry and Google Vertex AI / Gemini API into InfluxDB 3
+  tags:
+    - scheduled
+    - HTTP request
+  introduced: v0.1.0
+  database_version: '>=3.8.2'
+  repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/llm_usage_collector
 - name: mad_check
   id: mad-anomaly-detection
   description: Provides Median Absolute Deviation (MAD)-based anomaly detection using data writes trigger. Maintains in-memory deques for efficient computation and supports count-based and duration-based thresholds.
@@ -108,23 +117,32 @@
   introduced: v1.3.0
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/mad_check
+- name: mqtt_publisher
+  id: mqtt-publisher
+  description: Publishes InfluxDB 3 rows to an MQTT broker on write, on a schedule, or over HTTP for a backfill. JSON, line protocol or template payloads; per-row, per-field or batch; filtering, TLS, buffered queue.
+  tags:
+    - data-write
+    - scheduled
+    - HTTP request
+  introduced: v0.1.0
+  database_version: '>=3.8.2'
+  repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/mqtt_publisher
+- name: mqtt_sparkplug_publisher
+  id: mqtt-sparkplug-publisher
+  description: 'Publishes InfluxDB 3 rows to an MQTT broker as a Sparkplug B Edge Node on write: spBv1.0 topics, Protobuf payloads, NBIRTH/NDATA/NDEATH, bdSeq/seq, aliases, rebirth, STATE and store-and-forward.'
+  tags:
+    - data-write
+  introduced: v0.1.0
+  database_version: '>=3.8.2'
+  repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/mqtt_sparkplug_publisher
 - name: mqtt_subscriber
   id: mqtt-subscriber
   description: Enables real-time ingestion of MQTT messages into InfluxDB 3. Subscribe to MQTT topics and transform messages into time-series data with support for JSON, Line Protocol, and custom text formats.
   tags:
     - scheduled
-  introduced: v0.2.1
+  introduced: v0.2.2
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/mqtt_subscriber
-- name: nori_regression
-  id: nori-regression
-  description: Predict a numeric InfluxDB 3 field from other columns with Synthefy's Nori in-context tabular regression model, via the Synthefy inference gateway. Imputes rows where the target field is null.
-  tags:
-    - scheduled
-    - HTTP request
-  introduced: v0.1.1
-  database_version: '>=3.8.2'
-  repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/nori_regression
 - name: notifier
   id: notifier
   description: Notification dispatcher that sends notifications through various channels (Slack, Discord, HTTP, SMS, WhatsApp) based on incoming HTTP requests. Features retry logic and environment variable support.
@@ -138,7 +156,7 @@
   description: Provides real-time weather data from the National Weather Service API for demonstration and sample data purposes. Fetches live observations from multiple weather stations across the United States.
   tags:
     - scheduled
-  introduced: v1.0.0
+  introduced: v1.0.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/nws_weather
 - name: opcua
@@ -146,17 +164,17 @@
   description: Enables periodic ingestion of OPC UA node values into InfluxDB 3. Connect to OPC UA servers and read current values with auto-discovery browse mode, data type detection, and namespace resolution.
   tags:
     - scheduled
-  introduced: v0.3.0
+  introduced: v0.4.1
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/opcua
 - name: prophet_forecasting
   id: prophet-forecasting
-  description: Provides time series forecasting capabilities for InfluxDB 3 data using the Prophet library.
+  description: 'Time series forecasting with Prophet: on-demand HTTP and scheduled forecasts of a measurement field or any SQL query, per series, with prediction intervals and optional validation.'
   tags:
     - scheduled
     - HTTP request
-  introduced: v1.6.0
-  database_version: '>=3.0.0'
+  introduced: v2.0.0
+  database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/prophet_forecasting
 - name: resampler
   id: resampler
@@ -171,7 +189,7 @@
   description: Detects time-series anomalies on writes using River ML models, combining rolling statistics with HalfSpaceTrees for per-series anomaly scoring and optional auto-tuning from River Auto Profiler output.
   tags:
     - data-write
-  introduced: v0.2.0
+  introduced: v0.3.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/river_anomaly_detector
 - name: river_auto_profiler
@@ -198,12 +216,21 @@
   introduced: v0.3.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/sagemaker
+- name: scheduled_sql
+  id: scheduled-sql
+  description: Runs a SQL query over consecutive time windows on a schedule or on request and writes the result rows to a table
+  tags:
+    - scheduled
+    - HTTP request
+  introduced: v0.1.0
+  database_version: '>=3.8.2'
+  repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/scheduled_sql
 - name: schema_validator
   id: schema-validator
   description: Validates incoming line protocol data against a JSON schema.
   tags:
     - data-write
-  introduced: v0.3.0
+  introduced: v0.4.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/schema_validator
 - name: signal_filter
@@ -219,7 +246,7 @@
   description: Generates scheduled, configurable waveform time-series data for demos, testing, dashboards, alerts, and plugin validation without external sources. Simulates outage gaps by default.
   tags:
     - scheduled
-  introduced: v0.3.0
+  introduced: v0.4.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/signal_generator
 - name: simple_data_replicator
@@ -264,6 +291,15 @@
   introduced: v0.2.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/synthefy_forecasting
+- name: synthefy_nori_regression
+  id: synthefy-nori-regression
+  description: Predict a numeric InfluxDB 3 field from other columns with Synthefy's Nori in-context tabular regression model, via the Synthefy inference gateway. Imputes rows where the target field is null.
+  tags:
+    - scheduled
+    - HTTP request
+  introduced: v0.1.1
+  database_version: '>=3.8.2'
+  repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/synthefy_nori_regression
 - name: system_metrics
   id: system-metrics
   description: Collects system-level metrics (CPU, memory, disk, and network) using psutil and writes them to InfluxDB. Designed to run on a schedule and provide observability into host-level performance.

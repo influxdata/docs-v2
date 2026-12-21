@@ -31,7 +31,7 @@ Once you have all the prerequisites in place, follow these steps to implement th
 - [Manage plugin dependencies](#manage-plugin-dependencies)
 - [Plugin security](#plugin-security)
 {{% show-in "enterprise" %}}
-- [Distributed cluster considerations](#distributed-cluster-considerations)
+- [Run plugins in a cluster](#run-plugins-in-a-cluster)
 {{% /show-in %}}
 
 ## Set up the Processing Engine
@@ -39,6 +39,8 @@ Once you have all the prerequisites in place, follow these steps to implement th
 The Processing Engine activates when `--plugin-dir` or `INFLUXDB3_PLUGIN_DIR` is configured.
 {{% show-in "enterprise" %}}
 In a cluster, this automatically adds `process` mode to the node.
+We recommend running the Processing Engine on a standalone process node.
+See [Run plugins in a cluster](#run-plugins-in-a-cluster).
 {{% /show-in %}}
 
 ### Default behavior by deployment type
@@ -50,7 +52,7 @@ In a cluster, this automatically adds `process` mode to the node.
 | Binary/source | Disabled | No `plugin-dir` configured |
 
 If you installed {{% product-name %}} using Docker or a DEB/RPM package, the Processing Engine is already enabled—skip to [Add a Processing Engine plugin](#add-a-processing-engine-plugin).
-To disable the Processing Engine, see [Enable and disable the Processing Engine](/influxdb3/version/reference/processing-engine/#enable-and-disable-the-processing-engine).
+To disable the Processing Engine, see [Enable or disable the Processing Engine](/influxdb3/version/admin/processing-engine/enable-disable/).
 
 ### Enable the Processing Engine manually
 
@@ -69,15 +71,33 @@ To activate the Processing Engine when running from a binary or source build, st
 >
 > Add the parent directory to your PATH; do not move the binary out of this directory.
 
+{{% show-in "core" %}}
+
 ```bash {placeholders="NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
 influxdb3 serve \
-  --NODE_ID \
+  --node-id NODE_ID \
   --object-store OBJECT_STORE_TYPE \
   --plugin-dir PLUGIN_DIR
 ```
 
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash {placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store OBJECT_STORE_TYPE \
+  --plugin-dir PLUGIN_DIR
+```
+
+{{% /show-in %}}
+
 In the example above, replace the following:
 
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: ID of your cluster
+{{% /show-in %}}
 - {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: Unique identifier for your instance
 - {{% code-placeholder-key %}}`OBJECT_STORE_TYPE`{{% /code-placeholder-key %}}: Type of object store (for example, file or s3)
 - {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}: Absolute path to the directory where plugin files are stored. Store all plugin files in this directory or its subdirectories.
@@ -88,27 +108,13 @@ In the example above, replace the following:
 > By default, plugins referenced with the `gh:` prefix are fetched from the official
 > [influxdata/influxdb3_plugins](https://github.com/influxdata/influxdb3_plugins) repository.
 > To use a custom repository, add the `--plugin-repo` flag when starting the server.
-> See [Use a custom plugin repository](#option-3-use-a-custom-plugin-repository) for details.
-
-### Configure distributed environments
-
-When running {{% product-name %}} in a distributed setup, follow these steps to configure the Processing Engine:
-
-1. Decide where each plugin should run
-   - Data processing plugins, such as WAL plugins, run on ingester nodes
-   - HTTP-triggered plugins run on nodes handling API requests
-   - Scheduled plugins can run on any configured node
-2. Enable plugins on the correct instance
-3. Maintain identical plugin files across all instances where plugins run
-   - Use shared storage or file synchronization tools to keep plugins consistent
-
-> [!Note]
-> #### Provide plugins to nodes that run them
->
-> Configure your plugin directory on the same system as the nodes that run the triggers and plugins.
+> See [Use a custom plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/#use-a-custom-plugin-repository) for details.
 
 {{% show-in "enterprise" %}}
-For more information about configuring distributed environments, see the [Distributed cluster considerations](#distributed-cluster-considerations) section.
+### Configure a cluster
+
+In a cluster, run the Processing Engine on a standalone process node.
+See [Run plugins in a cluster](#run-plugins-in-a-cluster).
 {{% /show-in %}}
 
 ## Add a Processing Engine plugin
@@ -139,7 +145,7 @@ For community contributions, see the [influxdb3_plugins repository](https://gith
 
 #### Add example plugins
 
-You have two options for using plugins from the repository:
+You have three options for using plugins from the repository:
 
 ##### Option 1: Copy plugins locally
 
@@ -172,77 +178,15 @@ This approach:
 - Simplifies updates and maintenance
 - Reduces local storage requirements
 
-**Syntax:**
-
-```
-gh:<path-to-plugin-file>
-```
-
-The path after `gh:` is appended to the configured `--plugin-repo`.
-
-> [!Note]
-> #### The gh: prefix isn't GitHub-specific
->
-> Despite the name, `gh:` doesn't require GitHub or a Git repository. `--plugin-repo` accepts any HTTP/HTTPS URL that serves raw plugin files--for example, an internal static file host or object storage endpoint. `gh:` just tells {{% product-name %}} to fetch the plugin remotely from that URL instead of reading it from the local `--plugin-dir`.
-
-By default, `gh:`-prefixed plugins resolve against the official [`influxdata/influxdb3_plugins`](https://github.com/influxdata/influxdb3_plugins) repository at `https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/`.
-For example, `gh:examples/wal_plugin/wal_plugin.py` resolves to:
-
-```
-https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/examples/wal_plugin/wal_plugin.py
-```
-
-**How `gh:` plugin resolution works:**
-
-1. {{% product-name %}} detects the `gh:` prefix in the plugin path.
-2. It strips the prefix and appends the remaining path to the configured plugin repository URL.
-3. An HTTP `GET` request fetches the plugin source code.
-4. If the fetch succeeds (HTTP 2xx), {{% product-name %}} validates the plugin and creates the trigger.
-5. If the fetch fails, the command returns an error with the HTTP status code and URL--for example:
-
-   ```
-   error fetching plugin from repository: 404 Not Found https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/not_found.py
-   ```
-
-{{% product-name %}} fetches the plugin at trigger creation time (to validate it), and again each time the trigger starts--for example, on server startup or when you re-enable a disabled trigger.
-Unlike local plugins, GitHub plugins aren't automatically reloaded when the source changes--disable and re-enable the trigger to fetch updates.
-Only single-file plugins are supported through the `gh:` prefix; multi-file plugin directories must be uploaded locally (see [Upload plugins from local machine](#upload-plugins-from-local-machine)).
+For how `gh:` paths resolve, how to reload a changed plugin, and the single-file limit, see [Configure a plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/).
 
 ##### Option 3: Use a custom plugin repository
 
-For organizations that maintain their own plugin repositories or need to use private/internal plugins,
-configure a custom plugin repository URL:
+To fetch `gh:` plugins from your own plugin repository instead of the official one--for example, to host private plugins or to use an internal mirror in an air-gapped environment--start the server with the `--plugin-repo` option.
+To configure one, see [Use a custom plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/#use-a-custom-plugin-repository).
 
-```bash
-# Start the server with a custom plugin repository
-influxdb3 serve \
-  --node-id node0 \
-  --object-store file \
-  --data-dir ~/.influxdb3 \
-  --plugin-dir ~/.plugins \
-  --plugin-repo "https://internal.company.com/influxdb-plugins/"
-```
-
-Then reference plugins from your custom repository using the `gh:` prefix:
-
-```bash
-# Fetches from: https://internal.company.com/influxdb-plugins/myorg/custom_plugin.py
-influxdb3 create trigger \
-  --trigger-spec "every:5m" \
-  --path "gh:myorg/custom_plugin.py" \
-  --database my_database \
-  custom_trigger
-```
-
-**Use cases for custom repositories:**
-
-- **Private plugins**: Host proprietary plugins not suitable for public repositories
-- **Air-gapped environments**: Use internal mirrors when external internet access is restricted
-- **Development and staging**: Test plugins from development branches before production deployment
-- **Compliance requirements**: Meet data governance policies requiring internal hosting
-
-The `--plugin-repo` option accepts any HTTP/HTTPS URL that serves raw plugin files. You can also set it with the `INFLUXDB3_PLUGIN_REPO` environment variable.
-See the [plugin-repo configuration option](/influxdb3/version/reference/config-options/#plugin-repo) for more details.
+Then create triggers with `gh:` paths as in Option 2.
+The server appends each path to your repository URL.
 
 Plugins have various functions such as: 
 
@@ -493,6 +437,13 @@ Modify plugin code for running triggers without recreating them. This allows you
 - [Update a plugin using the influxdb3 CLI](#update-a-plugin-using-the-influxdb3-cli)
 - [Update a plugin using the HTTP API](#update-a-plugin-using-the-http-api)
 
+> [!Important]
+> Uploading plugin code doesn't update triggers that reference plugins using the `gh:` prefix.
+> To fetch updated code for a `gh:` trigger in v3.12.3 and later, pass the trigger's `gh:` path to
+> [`influxdb3 update trigger --path`](/influxdb3/version/reference/cli/influxdb3/update/trigger/#update-a-gh-trigger),
+> or send `POST /api/v3/configure/processing_engine_trigger/refresh`.
+> In earlier versions, disable and re-enable the trigger with [`influxdb3 disable trigger`](/influxdb3/version/reference/cli/influxdb3/disable/trigger/) and [`influxdb3 enable trigger`](/influxdb3/version/reference/cli/influxdb3/enable/trigger/).
+
 #### Update a plugin using the influxdb3 CLI
 
 Use the `influxdb3 update trigger` command:
@@ -671,10 +622,11 @@ Include the following in your request:
   - `trigger_name` _(string, required)_: Trigger name
   - `plugin_filename` _(string, required)_: Plugin filename relative to the plugin directory
   - `trigger_specification` _(string, required)_: When the plugin runs (see [trigger types](#understand-trigger-types))
-  - `trigger_settings` _(object, required)_: Configuration for error handling and execution
+  - `trigger_settings` _(object, optional)_: Configuration for error handling and execution.
+    If you omit `trigger_settings` or any of its fields, each omitted field uses its default.
     - `run_async` _(boolean)_: Whether to run asynchronously (default: `false`)
-    - `error_behavior` _(string)_: How to handle errors: `Log`, `Retry`, or `Disable` (default: `Log`)
-  - `disabled` _(boolean, required)_: Whether the trigger is disabled
+    - `error_behavior` _(string)_: How to handle errors: `log`, `retry`, or `disable` (default: `log`)
+  - `disabled` _(boolean, optional)_: Whether the trigger is disabled (default: `false`)
   - `trigger_arguments` _(object, optional)_: Arguments passed to the plugin
 
 ```bash {placeholders="DATABASE_NAME|PLUGIN_FILE|TRIGGER_NAME|TRIGGER_SPEC|AUTH_TOKEN"}
@@ -689,7 +641,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/processing_engine_trigg
     "trigger_specification": "TRIGGER_SPEC",
     "trigger_settings": {
       "run_async": false,
-      "error_behavior": "Log"
+      "error_behavior": "log"
     },
     "disabled": false
   }'
@@ -749,7 +701,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/processing_engine_trigg
     "trigger_specification": "table:sensor_data",
     "trigger_settings": {
       "run_async": false,
-      "error_behavior": "Log"
+      "error_behavior": "log"
     },
     "disabled": false
   }'
@@ -765,7 +717,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/processing_engine_trigg
     "trigger_specification": "all_tables",
     "trigger_settings": {
       "run_async": false,
-      "error_behavior": "Log"
+      "error_behavior": "log"
     },
     "disabled": false
   }'
@@ -869,7 +821,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/processing_engine_trigg
     "trigger_specification": "every:5m",
     "trigger_settings": {
       "run_async": false,
-      "error_behavior": "Log"
+      "error_behavior": "log"
     },
     "disabled": false
   }'
@@ -886,7 +838,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/processing_engine_trigg
     "trigger_specification": "cron:0 0 8 * * *",
     "trigger_settings": {
       "run_async": false,
-      "error_behavior": "Log"
+      "error_behavior": "log"
     },
     "disabled": false
   }'
@@ -935,7 +887,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/processing_engine_trigg
     "trigger_specification": "request:webhook",
     "trigger_settings": {
       "run_async": false,
-      "error_behavior": "Log"
+      "error_behavior": "log"
     },
     "disabled": false
   }'
@@ -1004,7 +956,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/processing_engine_trigg
     "trigger_specification": "every:1h",
     "trigger_settings": {
       "run_async": false,
-      "error_behavior": "Log"
+      "error_behavior": "log"
     },
     "trigger_arguments": {
       "threshold": "90",
@@ -1072,7 +1024,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/processing_engine_trigg
     "trigger_specification": "table:metrics",
     "trigger_settings": {
       "run_async": true,
-      "error_behavior": "Log"
+      "error_behavior": "log"
     },
     "disabled": false
   }'
@@ -1136,7 +1088,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/processing_engine_trigg
     "trigger_specification": "table:important_data",
     "trigger_settings": {
       "run_async": false,
-      "error_behavior": "Retry"
+      "error_behavior": "retry"
     },
     "disabled": false
   }'
@@ -1152,7 +1104,7 @@ curl -X POST "{{< influxdb/host-url >}}/api/v3/configure/processing_engine_trigg
     "trigger_specification": "request:webhook",
     "trigger_settings": {
       "run_async": false,
-      "error_behavior": "Disable"
+      "error_behavior": "disable"
     },
     "disabled": false
   }'
@@ -1228,7 +1180,7 @@ These examples install the specified Python packages (for example, pandas) into 
 
 > [!Important]
 > #### Use bundled Python for plugins
-> When you start the server with the `--plugin-dir` option, InfluxDB 3 creates a Python virtual environment (`<PLUGIN_DIR>/venv`) for your plugins.
+> When you start the server with the `--plugin-dir` option, InfluxDB 3 creates a Python virtual environment (`<PLUGIN_DIR>/.venv`) for your plugins.
 > If you need to create a custom virtual environment, use the Python interpreter bundled with InfluxDB 3. Don't use the system Python.
 > Creating a virtual environment with the system Python (for example, using `python -m venv`) can lead to runtime errors and plugin failures.
 >
@@ -1242,14 +1194,31 @@ For air-gapped deployments or environments with strict security requirements, yo
 
 Start the server with `--package-manager disabled`:
 
-```bash
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID" }
 influxdb3 serve \
-  --node-id node0 \
+  --node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
   --package-manager disabled
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
+  --plugin-dir ~/.plugins \
+  --package-manager disabled
+```
+
+{{% /show-in %}}
 
 When package installation is disabled:
 - The Processing Engine continues to function normally for triggers
@@ -1261,15 +1230,39 @@ When package installation is disabled:
 
 Before disabling the package manager, install all required Python packages:
 
-```bash
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID" }
 # Install packages first
 influxdb3 install package pandas requests numpy
 
 # Then start with disabled package manager
 influxdb3 serve \
+  --node-id NODE_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
   --package-manager disabled
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Install packages first
+influxdb3 install package pandas requests numpy
+
+# Then start with disabled package manager
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
+  --plugin-dir ~/.plugins \
+  --package-manager disabled
+```
+
+{{% /show-in %}}
 
 **Use cases for disabled package management:**
 - Air-gapped environments without internet access
@@ -1347,78 +1340,47 @@ For more security configuration options, see [Configuration options](/influxdb3/
 
 {{% show-in "enterprise" %}}
 
-## Distributed cluster considerations
+## Run plugins in a cluster
 
-When you deploy {{% product-name %}} as a multi-node cluster, plugin execution depends on which nodes have `--plugin-dir` configured (process nodes), which process nodes the trigger pins to with `--node-spec`, and what each trigger type requires of the node that runs it.
+In a cluster, we recommend running the Processing Engine on a standalone process node: a node started with `--mode=process` and `--plugin-dir`.
+The process node doesn't store writes or answer data queries.
 
-> [!Note]
-> #### End-to-end cluster reference
->
-> For a complete worked example of the patterns described in this section, see [`influxdata/influxdb3-ref-network-telemetry`](https://github.com/influxdata/influxdb3-ref-network-telemetry), a 5-node Enterprise cluster that ships WAL-free schedule and request triggers with cross-node write-back.
+The process node starts each trigger type differently:
 
-### Configure `--plugin-dir` on every process node
+- **WAL triggers** (`table:` or `all_tables`): The process node reads each ingest node's WAL files from object storage and passes new rows to `process_writes()`.
+- **Schedule triggers** (`every:` or `cron:`): The process node calls `process_scheduled_call()` on the schedule.
+- **Request triggers** (`request:`): The process node serves `/api/v3/engine/<path>` and calls `process_request()` for each request.
 
-Each process node follows every ingest node's WAL through object storage, and a trigger's `--node-spec` selects which process nodes' schedulers own it, by default `all`, every process node.
-Each owning scheduler spreads its runs across itself and the other running process nodes that advertise an internode address (`--internode-bind-addr`).
-A candidate node that doesn't have the trigger's plugin file in its own `--plugin-dir` declines the run, and the scheduler tries another node.
+For every trigger type, plugins reach data through other nodes over the internode protocol:
+`influxdb3_local.query()` runs on a query node, and `influxdb3_local.write()` and plugin log messages go to an ingest node.
+Start every ingest node and every query node with `--internode-bind-addr`.
 
-Configure `--plugin-dir` on every process node and make the same plugin files available to each one (for example, by mounting a shared directory in your container or pod spec), so any of them can pick up a run.
-Use `--node-spec` on each trigger to control which nodes' schedulers own it, see [Pin triggers to specific nodes](#pin-triggers-to-specific-nodes).
-For the full trigger execution model, including scheduler state persistence and restart behavior, see [Run the Processing Engine in a cluster](/influxdb3/enterprise/admin/processing-engine-cluster/).
+For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
-### Match plugin types to the correct node
+### Pin triggers to the process node
 
-| Plugin type   | Trigger spec             | Pin to                                            | Notes                                                                                          |
-|---------------|--------------------------|---------------------------------------------------|------------------------------------------------------------------------------------------------|
-| WAL rows      | `table:` or `all_tables` | A single process node                             | Every process node follows every ingester's WAL; pinning to one node avoids running once per process node for each WAL flush. |
-| Scheduled     | `every:` or `cron:`      | A node with `process` mode (typically `process,query`) | The plugin can call `influxdb3_local.query()` locally; `influxdb3_local.write()` goes over the internode protocol to an ingest node that sets `--internode-bind-addr`. |
-| HTTP request  | `request:`               | A node with `query` mode (the host-exposed port)  | The route exists only on the pinned node(s). Other process nodes return `404 not found`; nodes without a Processing Engine return `405 Method Not Allowed`. |
+Create each trigger on the process node with [`--node-spec nodes:PROCESS_NODE_ID`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/#options).
+Replace `PROCESS_NODE_ID` with the process node's ID:
 
-#### WAL triggers follow every ingester
-
-Every process node follows the WAL of every ingest node through object storage, starting from when it comes up, not from earlier history.
-A WAL trigger owned by more than one process node, the default `--node-spec all` on a cluster with more than one process node, fires once per owning node for each WAL flush.
-Pin the trigger to a single process node with `--node-spec nodes:<node-id>` to run it once per flush, or write the plugin so a repeated run is safe.
-
-Many production clusters avoid WAL triggers entirely and use the schedule + request pattern instead, where one node pulls aggregated state on a schedule and an HTTP endpoint serves point queries.
-
-#### Schedule triggers write back to an ingest node
-
-A schedule trigger pinned to a node without `ingest` mode can't write results locally.
-`influxdb3_local.write()` sends the write over the internode protocol to a running ingest node that advertises an internode address (`--internode-bind-addr`); if none is available, the call fails with `no remote write client found`.
-Alternatively, the plugin can POST line protocol via HTTP to an ingest node.
-For a worked example, see the reference architecture's [`plugins/_writeback.py`](https://github.com/influxdata/influxdb3-ref-network-telemetry/blob/main/plugins/_writeback.py) helper, which round-robins writes across configured ingest URLs with a fallback hop on connection error.
-
-#### Request triggers don't route across nodes
-
-The `/api/v3/engine/<trigger_name>` route exists only on the node(s) the trigger is pinned to.
-A client that hits a process node where the trigger isn't pinned receives `HTTP 404 {error: "not found"}`; a node without a Processing Engine returns `405 Method Not Allowed`.
-Pin request triggers to your query-serving node(s) and route external clients to those nodes.
-
-### Pin triggers to specific nodes
-
-Use [`--node-spec`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/#options) when creating a trigger to control which node(s) execute it:
-
-```bash { placeholders="AUTH_TOKEN|DATABASE_NAME|NODE_ID" }
+```bash { placeholders="PROCESS_HOST|AUTH_TOKEN|DATABASE_NAME|PROCESS_NODE_ID" }
 influxdb3 create trigger \
-  --database DATABASE_NAME \
+  --host http://PROCESS_HOST:8181 \
   --token AUTH_TOKEN \
+  --database DATABASE_NAME \
   --path schedule_rollup.py \
   --trigger-spec "every:5s" \
-  --node-spec "nodes:NODE_ID" \
+  --node-spec "nodes:PROCESS_NODE_ID" \
   hourly_rollup
 ```
 
-The default is `--node-spec all`, which makes every process node's scheduler own the trigger and schedule it independently, appropriate for single-node deployments, but causes duplicate execution for schedule and WAL triggers in a cluster with more than one process node.
+The default `--node-spec all` selects every process node.
+If you select multiple process nodes, WAL and schedule triggers can run more than once for the same event.
 
-### Route third-party clients to query nodes
+### Route requests to the right node
 
-External tools — such as Grafana, custom dashboards, or REST clients — must connect to query nodes in your InfluxDB Enterprise deployment.
-
-#### Examples
-
-- **Grafana**: When adding InfluxDB 3 as a Grafana data source, use a query node URL, such as:
-  `https://query.example.com:8086`
-- **REST clients**: Applications using `POST /api/v3/query/sql` or `POST /api/v3/engine/<trigger>` must target a query node.
+- Send `/api/v3/engine/<path>` requests for request triggers to the process node.
+  Other nodes return `404` or `405`.
+- Connect external query tools, such as Grafana, to query nodes, for example `https://query.example.com:8181`.
+- Send writes to ingest nodes.
 
 {{% /show-in %}}

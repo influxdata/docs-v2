@@ -22,11 +22,25 @@ the `docs` CLI or direct editing.
   person, long CLI options, and `python` rather than `py` fences.
 - Use `lp` for line protocol. Add `{lint="false"}` only to intentional invalid
   examples.
+- In commands, use placeholders for values that identify the reader's
+  resources, and include every required argument. Don't put `# ...` inside a
+  multi-line command. Don't use `show-in` or `hide-in` inside a code block;
+  write a separate, complete block for each product. See
+  [placeholders or literal values](../DOCS-SHORTCODES.md#placeholders-or-literal-values).
 - Do not hardcode production docs URLs when a relative link or `relref` works.
 - Shared files have no frontmatter. A stub's `source:` must begin `/shared/`.
-  Direct shared edits require touching every source stub; `docs edit` finds them.
+  Identify every consumer before editing shared content. When previewing changes
+  with a running `hugo server`, touch each consuming stub or restart the server
+  because the watcher doesn't rebuild consumers automatically after shared-source
+  changes. Fresh builds, including CI builds and checks, don't require touching
+  consumer stubs. Edit stub content only when its frontmatter needs to change.
 - Use resource-ownership language for import/write/load guidance and write
   recommendations in InfluxData's first-person plural voice.
+- For capability or lifecycle claims, check the exact offering with
+  [feature evidence](../.agents/skills/content-editing/references/fact-checking.md).
+- Preserve existing inbound fragments when changing headings. For FAQ titles
+  backed by YAML, set the existing `anchor` and verify the visible title and
+  FAQPage question agree. See [FAQ shortcode](../DOCS-SHORTCODES.md#faq).
 
 Run `yarn verify:changed -- <files>` to select manual checks. See
 [content/example.md](./example.md) for working shortcode examples.
@@ -37,6 +51,9 @@ Run `yarn verify:changed -- <files>` to select manual checks. See
 Review documentation changes against these rules.
 Only flag issues you are confident about.
 Reference the linked docs for detailed rules.
+
+Before publishing corrections or approving an existing PR, follow the
+[collaborative PR review skill](../.agents/skills/collaborative-pr-review/SKILL.md).
 
 ### Frontmatter
 
@@ -75,12 +92,19 @@ Rules: [DOCS-CONTRIBUTING.md](../DOCS-CONTRIBUTING.md)
 
 Products defined in [data/products.yml](../data/products.yml):
 
-- Use official names: "InfluxDB 3 Core", "InfluxDB 3 Enterprise",
-  "InfluxDB Cloud Serverless", "InfluxDB Cloud Dedicated"
-- Treat "Cloud" alone as ambiguous; require the exact product or edition rather
-  than inferring Cloud Dedicated
-- Don't mix v2/v3 terminology (e.g., "bucket" in v3 Core docs)
-- Version references match the content path
+- Write **InfluxDB Cloud Serverless**, **InfluxDB Cloud Dedicated**, and
+  **InfluxDB Clustered**. Use **InfluxDB 3** separately for their generation.
+- Use the exact cloud product name. Resolve bare "Cloud" or "InfluxDB Cloud"
+  from the docs path, hostname, or context. Ask which product the author means
+  if the context is inconclusive.
+- InfluxCloud and Cloud 1 mean **InfluxDB 1 Cloud**, based on InfluxDB 1
+  Enterprise. **InfluxDB Cloud (TSM)** means the managed InfluxDB 2 product.
+  Both services use TSM.
+- **InfluxDB 3 Cloud** is managed InfluxDB 3 Enterprise.
+  **InfluxDB Cloud Serverless** is the multi-tenant, self-service v3 offering.
+  See [InfluxDB cloud product names](../DOCS-CONTRIBUTING.md#influxdb-cloud-product-names)
+  for naming and documentation paths.
+- Match terminology and version references to the product and content path.
 
 ### Links
 
@@ -115,3 +139,10 @@ Products defined in [data/products.yml](../data/products.yml):
   `weight`, long CLI options not used
 - **INFO**: Suggestions, code block missing language identifier, opportunities
   to use shared content
+
+
+## Release updates
+
+For release notes, product patch versions, and notifications, use the
+[content-editing skill](../.agents/skills/content-editing/SKILL.md) and its
+[release-update workflow](../.agents/skills/content-editing/references/release-updates.md).

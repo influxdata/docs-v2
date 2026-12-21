@@ -15,6 +15,7 @@ related:
   - /influxdb3/core/reference/sql/functions/cache/#last_cache, last_cache SQL function
   - /influxdb3/explorer/manage-caches/last-value-caches/
 source: /shared/influxdb3-admin/last-value-cache/_index.md
+canonical: /influxdb3/enterprise/admin/last-value-cache/
 ---
 
 <!-- The content for this page is located at

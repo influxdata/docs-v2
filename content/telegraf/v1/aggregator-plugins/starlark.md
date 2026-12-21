@@ -122,21 +122,31 @@ the [Starlark specification](https://github.com/google/starlark-go/blob/d1966c6b
 
 ## Python Differences
 
-Refer to the section Python
-Differences of the
-documentation about the Starlark processor.
+Refer to the section [Python Differences](/telegraf/v1/plugins/#processor-starlark) of the documentation
+about the Starlark processor.
+
+[processor_pydiff]: /plugins/processors/starlark/README.md#python-differences
 
 ## Libraries available
 
-Refer to the section Libraries
-available of the
-documentation about the Starlark processor.
+Refer to the section [Libraries available](/telegraf/v1/plugins/#processor-starlark) of the documentation
+about the Starlark processor.
+
+[processor_libs]: /plugins/processors/starlark/README.md#libraries-available
+
+### State persistence
+
+Refer to the section [State persistence](/telegraf/v1/plugins/#processor-starlark) of the documentation
+about the Starlark processor.
+
+[processor_state]: /plugins/processors/starlark/README.md#state-persistence
 
 ## Common Questions
 
-Refer to the section Common
-Questions of the
-documentation about the Starlark processor.
+Refer to the section [Common Questions](/telegraf/v1/plugins/#processor-starlark) of the documentation
+about the Starlark processor.
+
+[processor_faq]: /plugins/processors/starlark/README.md#common-questions
 
 ## Examples
 

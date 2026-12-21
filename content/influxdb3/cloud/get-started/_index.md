@@ -1,8 +1,8 @@
 ---
 title: Get started with {{< product-name >}}
 description: >
-  {{< product-name >}} is the fully managed, cloud-hosted version of InfluxDB 3
-  Enterprise. Learn how to get started writing and querying time series data
+  {{< product-name >}} is a fully managed, single-tenant service, available
+  on Microsoft Azure and AWS. Learn how to write and query time series data
   with {{< product-name >}}.
 menu:
   influxdb3_cloud:
@@ -12,26 +12,37 @@ related:
   - /influxdb3/cloud/admin/
   - /influxdb3/cloud/write-data/
   - /influxdb3/cloud/query-data/
+  - /influxdb3/cloud/plugins/
 ---
 
 {{% product-name %}} is the fully managed, cloud-hosted version of
 [InfluxDB 3 Enterprise](/influxdb3/enterprise/).
 InfluxData provisions and operates the underlying infrastructure, so you can
 write and query time series data without running or scaling servers yourself.
+The service is available on Microsoft Azure and AWS.
+See [Supported regions](/influxdb3/cloud/reference/regions/) for deployment locations.
+
+If you already have an instance, [configure the CLI and connect](/influxdb3/cloud/get-started/setup/#configure-the-influxdb3-cli).
 
 This guide walks through the basic steps of getting started with
 {{% product-name %}}, including the following:
 
 {{< children type="ordered-list" >}}
 
-> [!Important]
-> #### InfluxDB 3 Cloud is in early access
+> [!Note]
+> #### Evaluate with a trial
 >
-> {{% product-name %}} is currently available to select customers through an
-> early access program and isn't yet generally available.
-> Early access provides a focused subset of InfluxDB 3 Enterprise
-> capabilities as a managed service.
-> Availability, features, and workflows may change before general availability.
+> [Sign up for a trial](https://www.influxdata.com/influxdb3-cloud-signup/), then check your signup email for instructions.
+> After you confirm that you want to start your trial, you're redirected to the Admin UI to log in.
+> Your instance can take up to one hour to provision after confirmation.
+> Once it's ready, follow this guide to create a database and resource token, write data, and run queries.
+> See [Set up InfluxDB](/influxdb3/cloud/get-started/setup/) for trial support and expiration details.
+
+## Run a plugin after setup
+
+Once you've created a database and configured the CLI, use
+[Plugins and triggers](/influxdb3/cloud/plugins/) to choose a preinstalled plugin,
+create a scheduled trigger, check its output, and manage its execution.
 
 ## Data model
 

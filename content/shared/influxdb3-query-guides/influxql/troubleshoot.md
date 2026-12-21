@@ -44,8 +44,8 @@ of the following:
   SHOW MEASUREMENTS ON DATABASE_NAME
   ```
 
-- If using the [InfluxDB v1 query API](/influxdb3/version/api/query-data/#operation/GetV1ExecuteQuery),
-  Include the `db` query parameter in your request:
+- If using the {{% hide-in "cloud" %}}[InfluxDB v1 query API](/influxdb3/version/api/query-data/#operation/GetV1ExecuteQuery){{% /hide-in %}}{{% show-in "cloud" %}}InfluxDB v1 query API{{% /show-in %}},
+  include the `db` query parameter in your request:
 
   ```sh { placeholders="DATABASE_(NAME|TOKEN)" }
   curl --get {{< influxdb/host-url >}}/query \
@@ -219,12 +219,12 @@ Date-time strings should be formatted as string literals and wrapped in single q
 For example:
 
 {{% influxdb/custom-timestamps %}}
-```sql
+```sql {lint="false"}
 SELECT temp
 FROM home
 WHERE
   time >= "2022-01-01T08:00:00Z"
-  AND time <= "2022-01-01T00:20:00Z"
+  AND time <= "2022-01-01T20:00:00Z"
 ```
 {{% /influxdb/custom-timestamps %}}
 
@@ -244,7 +244,7 @@ SELECT temp
 FROM home
 WHERE
   time >= '2022-01-01T08:00:00Z'
-  AND time <= '2022-01-01T00:20:00Z'
+  AND time <= '2022-01-01T20:00:00Z'
 ```
 {{% /influxdb/custom-timestamps %}}
 

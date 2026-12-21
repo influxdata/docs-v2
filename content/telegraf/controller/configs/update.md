@@ -20,9 +20,15 @@ options.
 2.  Click the name of the configuration you want to edit or click the
     **More button ({{% lucide "ellipsis-vertical" %}})** and select
     **{{% lucide "eye" %}} View/Edit**.
-3.  Update global settings, labels, parameters, and plugin settings as needed.
+3.  Update global settings, [labels](/telegraf/controller/labels/assign/), parameters, and plugin settings as needed.
 4.  Review the TOML preview and resolve any validation errors.
 5.  Click **Save**.
+
+**Save** appears when the configuration differs from the saved version,
+whether you edit in the Code Editor or the Telegraf Builder.
+If you leave the page with unsaved changes, the **Unsaved Changes** dialog
+opens: **Stay** keeps you on the page, and **Leave** discards the edits.
+Reloading or closing the browser tab also warns you.
 
 When you save changes to a configuration's TOML content, {{% product-name %}}
 records a new configuration version. Optionally describe your changes when
@@ -39,7 +45,14 @@ compare, roll back, or prune versions, see
     **{{% lucide "eye" %}} View/Edit**.
 3.  Under **Configuration Information**, click the text under **Name** or
     **Description**. The name or description will load into a form field.
+    The description field has **Write** and **Preview** tabs and supports
+    Markdown.
+    See [Format a description with Markdown](/telegraf/controller/configs/create/#format-a-description-with-markdown).
 4.  Provide a new name or description and click **{{% lucide "check" %}}**.
+    Names are unique among configurations and can be up to 255 characters.
+    If another configuration already has the new name, the field stays open
+    and shows `Configuration "<name>" already exists`.
+    Descriptions can be up to 1,000 characters.
 
 Name and description changes do not create a new configuration version.
 

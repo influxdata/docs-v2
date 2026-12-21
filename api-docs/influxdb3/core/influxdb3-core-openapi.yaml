@@ -1471,6 +1471,13 @@ paths:
         resolves the trigger's `plugin_filename` and overwrites that file
         with the provided `content`.
 
+        This endpoint does not update triggers whose `plugin_filename` uses
+        the `gh:` prefix. To fetch updated code from the configured plugin
+        source, disable the trigger with
+        `POST /api/v3/configure/processing_engine_trigger/disable`, then
+        re-enable it with
+        `POST /api/v3/configure/processing_engine_trigger/enable`.
+
         To upload a new plugin file before creating a trigger, use
         `POST /api/v3/plugins/files` instead. To update a multi-file
         plugin directory, use `PUT /api/v3/plugins/directory`.
@@ -2930,8 +2937,6 @@ components:
         trigger_name:
           type: string
         trigger_settings:
-          description: |
-            Configuration for trigger error handling and execution behavior.
           allOf:
             - $ref: "#/components/schemas/TriggerSettings"
         trigger_specification:
@@ -3045,18 +3050,18 @@ components:
         - trigger_specification
     TriggerSettings:
       type: object
-      description: |
-        Configuration settings for processing engine trigger error handling and execution behavior.
       properties:
         run_async:
           type: boolean
+          default: false
           description: |
             Whether invocations of the trigger can run concurrently.
             If `false`, invocations run serially--each invocation must finish before the next one starts.
             If `true`, invocations can run concurrently, up to the `--async-trigger-concurrency-limit`
-            server option (by default, unlimited).
+            server option (default: `8`).
         error_behavior:
           type: string
+          default: log
           enum:
             - log
             - retry
@@ -3070,9 +3075,6 @@ components:
             Errors identified as permanent aren't retried.
 
             - `disable`: Disable the trigger until you manually re-enable it.
-      required:
-        - run_async
-        - error_behavior
     WALPluginTestRequest:
       type: object
       description: |

@@ -33,9 +33,10 @@ send heartbeats to {{% product-name %}}.
 1.  Navigate to the **API Tokens** page.
 2.  Click **{{% lucide "plus" %}} Create API Token**.
 3.  Enter a description--for example, `Getting started agent token`.
-4.  Select a token **Expiration**.
+4.  _(Optional)_ Change the token **Expiration**.
+    The default is 30 days.
 5.  Select the permissions to assign to the token. For convenience, you can
-    select one of the available **Permission Presets**.
+    select a **Permissions Preset**.
     
     > [!Tip]
     > The **Telegraf Agent** preset includes all permissions a Telegraf agent
@@ -96,10 +97,13 @@ stdout and reports agent health back to {{% product-name %}}.
   url = "http://localhost:8000/agents/heartbeat"
   instance_id = "&{agent_id}"
   interval = "1m"
-  include = ["hostname", "statistics", "configs", "status"]
+  include = ["hostname", "statistics", "configs", "status", "logs"]
   # Include to authorize with Telegraf Controller
   # Note: If using Telegraf 1.38.x or earlier, use INFLUX_TOKEN
   token = "${TELEGRAF_CONTROLLER_TOKEN}"
+
+  [outputs.heartbeat.logs]
+    limit = 50
 
   [outputs.heartbeat.status]
     default = "ok"
@@ -127,10 +131,13 @@ stdout and reports agent health back to {{% product-name %}}.
   url = "http://localhost:8000/agents/heartbeat"
   instance_id = "&{agent_id}"
   interval = "1m"
-  include = ["hostname", "statistics", "configs", "status"]
+  include = ["hostname", "statistics", "configs", "status", "logs"]
   # Include to authorize with Telegraf Controller
   # Note: If using Telegraf 1.38.x or earlier, use INFLUX_TOKEN
   token = "${TELEGRAF_CONTROLLER_TOKEN}"
+
+  [outputs.heartbeat.logs]
+    limit = 50
 
   [outputs.heartbeat.status]
     default = "ok"

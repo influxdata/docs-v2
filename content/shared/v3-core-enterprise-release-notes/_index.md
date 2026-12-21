@@ -6,6 +6,398 @@
 > All updates to Core are automatically included in Enterprise.
 > The Enterprise sections below only list updates exclusive to Enterprise.
 
+## v3.12.4 {date="2026-12-17"}
+
+<!-- Written from the influxdb_pro v3.12.4 tag (8ddf93d3c1), compared with v3.12.3 (f1be18d166). Core v3.12.4 is the influxdb tag at 4f12e593bd. -->
+
+### Core
+
+#### Bug fixes
+
+- **Expired S3 credentials weren't reloaded for `HEAD` requests**: With [`--aws-credentials-file`](/influxdb3/version/reference/config-options/#aws-credentials-file), the server now reloads the file and retries once when S3 answers a `HEAD` request with `400`.
+  Previously, a `HEAD` request signed with an expired token failed without a reload, while `GET` and `PUT` requests recovered.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+#### Features
+
+- **Limit the memory that file indexes use (Parquet engine)**: The new [`--compacted-data-max-generation-detail-size`](/influxdb3/enterprise/reference/config-options/#compacted-data-max-generation-detail-size) option skips loading the [file index](/influxdb3/enterprise/admin/file-index/) of any compacted generation whose stored detail is larger than the size you set.
+  Query results don't change, but queries scan all of that generation's files in the queried time range.
+  The new `generation_detail_size_bytes` column in `system.compacted_data` shows the size of each generation.
+- **Less memory to apply compaction updates (Parquet engine)**: A node that loads a compaction update no longer copies a table's file index when none of the table's compacted generations changed.
+  Previously, every update copied the index, which briefly doubled the memory it used.
+
+#### Bug fixes
+
+- **Queries returned expired rows (Parquet engine)**: Table queries now exclude every row older than the [retention](/influxdb3/enterprise/reference/internals/data-retention/) cutoff, which fixes the v3.12.3 known issue.
+  Previously, if a Parquet file held rows on both sides of the cutoff, queries returned its expired rows too.
+- **Node started without WAL files it couldn't read (upgraded storage engine)**: An ingest node now [refuses to start](/influxdb3/enterprise/admin/recover-node/#if-the-node-cant-read-a-wal-file) if it can't read or parse a WAL file that it needs to replay.
+  The startup error names the file.
+  Previously, the node skipped the file, so its acknowledged writes were lost, and the node could overwrite it.
+- **WAL files could be overwritten (upgraded storage engine)**: A node now exits instead of overwriting a WAL file that it didn't write, such as one from another process running with the same `--node-id`.
+  Previously, the new file silently replaced the existing one, and the acknowledged writes in it could be lost.
+- **Row deletes refused after 1000 requests (upgraded storage engine)**: The limit of 1000 pending [row deletes](/influxdb3/enterprise/admin/delete-data/) now counts from the oldest request that's still pending.
+  Previously, completed requests also counted, so a cluster refused every request after its 1000th with `too many pending delete requests`.
+  Upgrade every node, not only the compactor.
+- **Queries missed rows from deferred snapshots (upgraded storage engine)**: A query node now loads the rows of [deferred snapshots](/influxdb3/enterprise/reference/storage-engine-config-options/#deferred-snapshot-recovery) at startup, and a `--mode all` node keeps them queryable until it restarts or its buffer fills.
+  Until a deferred snapshot is compacted, queries can return older or deleted values from it.
+  Previously, restarted query nodes and `--mode all` nodes omitted the rows.
+- **Restarted query node missed rows during a compaction backlog (upgraded storage engine)**: At startup, a query node now loads uncompacted snapshots up to a metadata budget: one-eighth of `--replica-max-buffer-size`, or 128 MiB times the number of ingest nodes if that's larger.
+  A large backlog makes startup slower.
+  Previously, it loaded only the newest 10,000 per ingest node, so queries missed older rows until compaction caught up.
+- **Compaction retried forever when its input exceeded the file cache (upgraded storage engine)**: A merge whose input is larger than the compactor's entire [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size) budget now fails with an error that reports both sizes, and any snapshots in it are deferred.
+  Increase the budget, and then [recover the deferred snapshots](/influxdb3/enterprise/reference/storage-engine-config-options/#deferred-snapshot-recovery).
+  Previously, the compactor retried the merge indefinitely, which could block other compaction in the same time window.
+- **Overwrites lost in a compactor's first read of a node (Parquet engine)**: The first time a compactor reads an ingest node's snapshots, it now loads them oldest first, so the latest write to a series and timestamp wins.
+  Previously, if the original and the overwrite were in different snapshots, compaction could keep the older value.
+- **Gen1 files skipped after failed compactions (Parquet engine)**: If failures end a compaction cycle before it reaches a table, the compactor now keeps track of that table's new Gen1 files.
+  Previously, it could skip them permanently, so their rows dropped out of query results after the table's next compaction, and [Gen1 file cleanup](/influxdb3/enterprise/admin/gen1-file-cleanup/) could then delete the files.
+- **Recent data stayed in L1 under steady writes (upgraded storage engine)**: The compactor now promotes L1 data to L2 when at least two L1 run sets are too large to merge further.
+  Previously, run sets just under the 1 GiB target could stay in L1 until final compaction, so queries read more files and could fail with `file access cache budget exhausted`.
+- **Query nodes cached files they no longer needed (upgraded storage engine)**: A query node now removes a snapshot's gen0 files from its file cache once the snapshot is compacted.
+  Previously, those files could hold cache space for up to 24 hours by default.
+- Other bug fixes and performance improvements
+
+## v3.11.11 {date="2026-12-17"}
+
+<!-- Written from the influxdb_pro v3.11.11 tag (1a13934215), compared with v3.11.10 (92dcd2745f). Core v3.11.11 is the influxdb tag at 52182ea6ee. -->
+
+### Core
+
+#### Bug fixes
+
+- **Expired S3 credentials weren't reloaded for `HEAD` requests**: With [`--aws-credentials-file`](/influxdb3/version/reference/config-options/#aws-credentials-file), the server now reloads the file and retries once when S3 answers a `HEAD` request with `400`.
+  Previously, a `HEAD` request signed with an expired token failed without a reload, while `GET` and `PUT` requests recovered.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+#### Features
+
+- **Less memory to apply compaction updates (Parquet engine)**: A node that loads a compaction update no longer copies a table's file index when none of the table's compacted generations changed.
+  Previously, every update copied the index, which briefly doubled the memory it used.
+
+#### Bug fixes
+
+- **Queries returned expired rows (Parquet engine)**: Table queries now exclude every row older than the [retention](/influxdb3/enterprise/reference/internals/data-retention/) cutoff.
+  Previously, if a Parquet file held rows on both sides of the cutoff, queries returned its expired rows too.
+- **Node started without WAL files it couldn't read (upgraded storage engine)**: An ingest node now [refuses to start](/influxdb3/enterprise/admin/recover-node/#if-the-node-cant-read-a-wal-file) if it can't read or parse a WAL file that it needs to replay.
+  The startup error names the file.
+  Previously, the node skipped the file, so its acknowledged writes were lost, and the node could overwrite it.
+- **WAL files could be overwritten (upgraded storage engine)**: A node now exits instead of overwriting a WAL file that it didn't write, such as one from another process running with the same `--node-id`.
+  Previously, the new file silently replaced the existing one, and the acknowledged writes in it could be lost.
+- **Row deletes refused after 1000 requests (upgraded storage engine)**: The limit of 1000 pending [row deletes](/influxdb3/enterprise/admin/delete-data/) now counts from the oldest request that's still pending.
+  Previously, completed requests also counted, so a cluster refused every request after its 1000th with `too many pending delete requests`.
+  Upgrade every node, not only the compactor.
+- **Queries missed rows from deferred snapshots (upgraded storage engine)**: A query node now loads the rows of [deferred snapshots](/influxdb3/enterprise/reference/storage-engine-config-options/#deferred-snapshot-recovery) at startup, and a `--mode all` node keeps them queryable until it restarts or its buffer fills.
+  Until a deferred snapshot is compacted, queries can return older or deleted values from it.
+  Previously, restarted query nodes and `--mode all` nodes omitted the rows.
+- **Restarted query node missed rows during a compaction backlog (upgraded storage engine)**: At startup, a query node now loads uncompacted snapshots up to a metadata budget: one-eighth of `--replica-max-buffer-size`, or 128 MiB times the number of ingest nodes if that's larger.
+  A large backlog makes startup slower.
+  Previously, it loaded only the newest 10,000 per ingest node, so queries missed older rows until compaction caught up.
+- **Compaction retried forever when its input exceeded the file cache (upgraded storage engine)**: A merge whose input is larger than the compactor's entire [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size) budget now fails with an error that reports both sizes, and any snapshots in it are deferred.
+  Increase the budget, and then [recover the deferred snapshots](/influxdb3/enterprise/reference/storage-engine-config-options/#deferred-snapshot-recovery).
+  Previously, the compactor retried the merge indefinitely, which could block other compaction in the same time window.
+- Other bug fixes and performance improvements
+
+## v3.12.3 {date="2026-11-20"}
+
+<!-- Written from the influxdb_pro v3.12.3 tag (f1be18d166), compared by tree with v3.12.2 (f1972a0ff7). Core v3.12.3 is the influxdb tag at 51f4ac865b. -->
+
+### Core
+
+#### Features
+
+- **`influxdb3 update trigger` re-fetches `gh:` plugins**: To load new code for a trigger whose plugin uses a `gh:` path, pass that path to [`influxdb3 update trigger --path`](/influxdb3/version/reference/cli/influxdb3/update/trigger/#update-a-gh-trigger), or use the new `POST /api/v3/configure/processing_engine_trigger/refresh` endpoint. The trigger runs the new code on its next run. Previously, the command failed with `Path does not exist`, and you had to disable and re-enable the trigger.
+
+#### Bug fixes
+
+- **Shutdown hung while a Processing Engine plugin was stuck**: The server now exits while a plugin is stuck in a blocking call, waiting at most 2 seconds for the plugin's thread and 5 seconds for query threads that don't stop. Previously, it waited forever for a stuck plugin and up to 5 minutes for query threads. Enterprise already didn't wait for plugin threads.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+All Core updates are included in Enterprise.
+Additional Enterprise-specific updates:
+
+#### Features
+
+- **Plugin package allowlist**: The new [`--plugin-package-allowlist`](/influxdb3/enterprise/reference/config-options/#plugin-package-allowlist) option takes a pip requirements file that limits what `influxdb3 install package` and the package install APIs can add to the Processing Engine environment, dependencies included. The server refuses installs that the file doesn't allow, and returns `409` for an install that would replace or upgrade an installed package. A node doesn't start if the file doesn't parse or its pip is older than 26.1.
+- **Uninstall Processing Engine packages**: The new [`influxdb3 uninstall package`](/influxdb3/enterprise/reference/cli/influxdb3/uninstall/package/) command and `POST /api/v3/configure/plugin_environment/uninstall_packages` endpoint remove packages from the Processing Engine environment on the node that receives the request. Dependencies stay installed, and you can't remove `pip`, `setuptools`, or `wheel`. Previously, you had to run pip in the virtual environment yourself.
+- **Pause, resume, and stop bulk imports (upgraded storage engine)**: The new `POST /api/v3/enterprise/import/pause`, `/resume`, and `/stop` endpoints hold or cancel [bulk imports](/influxdb3/enterprise/admin/import-data/) across the cluster, and `GET /api/v3/enterprise/import/status` reports the current state. A pause also holds a running storage engine upgrade. A stop discards every bulk import that isn't compacted yet, but not the upgrade, and leaves imports paused. Previously, you couldn't hold or cancel a staged import.
+- **Per-file bulk import status (upgraded storage engine)**: The new `system.import_files` table and `GET /api/v3/enterprise/import/files` endpoint report each imported file's state, attempts, row counts, and skip reason, and keep each file for 7 days after its import leaves `system.imports`. `system.imports` also gains `operation_id`, shared by the files of one request, and `pipeline_status`.
+- **Import one Parquet file from object storage (upgraded storage engine)**: [`influxdb3 import from-object-store`](/influxdb3/enterprise/reference/cli/influxdb3/import/from-object-store/) and `POST /api/v3/enterprise/import` now accept a source that names a single `.parquet` file. Previously, the source had to be a prefix, and naming a file returned `400`.
+- **Faster bulk imports (upgraded storage engine)**: Uploaded files are now picked up in parallel, an object-store import stages up to four files per CPU core (8 to 64) instead of 8, and more than one import batch runs at a time. The new [`--compactor-max-concurrent-conversions`](/influxdb3/enterprise/reference/storage-engine-config-options/#compactor) option sets how many conversion jobs run at once. The default stays `64`.
+- **Larger default bulk import batches (upgraded storage engine)**: [`--compactor-import-batch-size`](/influxdb3/enterprise/reference/storage-engine-config-options/#compactor) now defaults to `16gb`, still capped at one quarter of `--compactor-input-size-budget`. Previously, the default was `4gb`. To keep the previous batch size, set `--compactor-import-batch-size=4gb`.
+- **Default file cache size scales with memory (upgraded storage engine)**: Without [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size), a node now uses 30% of memory, rising to 40% from 128 GiB, 50% from 384 GiB, and 60% from 768 GiB. Previously, the default was 20%, which the Parquet engine keeps. To keep the previous size, set `--file-cache-size=20%`.
+- **Skip the file cache preload at startup (upgraded storage engine)**: On nodes that don't compact, [`--file-cache-preload skip-startup`](/influxdb3/enterprise/reference/storage-engine-config-options/#file-cache) lets a node serve queries as soon as it reads the latest compaction checkpoint. Queries read from object storage until the cache fills. Previously, a node that doesn't compact always preloaded recent compacted data before it served queries.
+- **Startup check for object stores that ignore conditional writes**: On S3, Google Cloud Storage, and Azure, the server now checks at startup that the object store rejects a second create-only write of the same object. If it doesn't, the server logs an error that points to `influxdb3 debug object-store-check` and keeps starting.
+- **`object-store-check` tests conditional updates**: [`influxdb3 debug object-store-check`](/influxdb3/enterprise/reference/cli/influxdb3/debug/object-store-check/) now also tests conditional updates. If an S3-compatible store rejects quoted ETags, the check fails and recommends `--aws-s3-custom-backend ceph`. Previously, it didn't test conditional updates and could pass on stores where the compactor can't start.
+- **New memory and backup metrics (upgraded storage engine)**: `influxdb3_file_cache_limit_bytes` reports the file cache budget, `influxdb3_buffer_limit_bytes` reports a query node's replica buffer limit, and `influxdb3_file_cache_evicted_bytes_total` counts bytes evicted from the file cache. On the compactor, `influxdb3_compactor_backup_deletes_held` is `1` while a backup pauses deletes, and `influxdb3_compactor_backup_holds_unreadable` is `1` while it can't read backup holds.
+- **Faster compaction planning for large backlogs (Parquet engine)**: The compactor now plans a table's re-compactions in one pass and keeps one shared list of its Gen1 files. Previously, planning time and memory grew with the number of Gen1 files times the number of compacted generations they overlapped.
+- **Explorer UI 1.12**: The [Explorer UI](/influxdb3/enterprise/admin/explorer-ui/) built into `influxdb3 serve` is updated from 1.11.0 to 1.12.0.
+
+#### Bug fixes
+
+- **Writes to a `file` object store could be lost on power failure**: Writes to a `file` object store now reach disk, along with the directories that hold them, before the write completes. Previously, only the contents of conditional updates were synced, so a host crash or power loss could lose recently written files.
+- **File cache evicted the data queries read most (upgraded storage engine)**: A full file cache now evicts the least recently read entries first, and stops once it frees enough room. Previously, it evicted the earliest-loaded entries first, and queries could fail with `file access cache budget exhausted` while another eviction was running.
+- **Backups failed when the compactor deleted files they were copying (upgraded storage engine)**: A running [backup](/influxdb3/enterprise/admin/backup-restore/) now pauses compactor file deletes until it ends. If the backup can't renew that pause for 4 minutes, it stops and fails. Previously, the compactor could delete a replaced file that a long backup still had to copy, and the backup failed.
+- **Compactor ran out of memory during a hard delete (upgraded storage engine)**: While a database or table hard delete is pending, the compactor now shares the input files that the delete doesn't change. Previously, it copied them for each compaction task, so the compactor could run out of memory on every restart.
+- **Processing Engine node aborted while saving trigger restart state**: A Processing Engine node now keeps running when a restart-state save conflicts with its own earlier save, such as one that returned an error but still succeeded. This fixes the v3.12.0 known issue in which a new Docker Desktop container with a bind-mounted data directory exited with code 133. Previously, the node treated the conflict as another node's write and aborted.
+- **Rows lost when importing a large Parquet file (upgraded storage engine)**: Bulk import now keeps every row of a file whose converted data passes 4 GiB, and fails the job instead of dropping rows if converted data exceeds a file format limit. Previously, the job could reach `compacted` with many of the file's rows missing.
+- **Storage engine upgrade kept a different value for duplicate points**: When two Parquet files hold the same series and timestamp, the upgrade now keeps the value that the Parquet engine returns. Previously, it could keep the other value, so queries returned a different value after the upgrade. An upgrade that started on an earlier release keeps its original order, so it can still keep the other value.
+- **Imported columns lost when the compactor's catalog lagged (upgraded storage engine)**: The compactor now converts an uploaded file only after its catalog includes the upload's table and columns. Previously, a file converted too early could lose new columns, merge series that differ only by a new tag, or be skipped as if its table had been deleted.
+- **Storage engine upgrade stalled after compactor failover**: When the compactor role moves to a compact node with a different node ID, the new compactor now resumes the upgrade with the original compactor's source files. Previously, it found no files to convert, and the upgrade never completed.
+- **Bulk import accepted uploads on the Parquet engine**: `POST /api/v3/enterprise/import` and `GET /api/v3/enterprise/import` now return `501 Not Implemented` on a server that runs the Parquet engine. Previously, the server accepted the upload and left it pending without an error.
+- Other bug fixes and performance improvements
+
+#### Known issues
+
+- **Parquet retention**: Queries can return rows older than the configured
+  retention period when a Parquet file spans the retention cutoff. To exclude
+  those rows from a query, add a lower bound on `time` that matches the retention
+  cutoff. This filter doesn't delete data. For more information, see
+  [Data retention in InfluxDB 3 Enterprise](/influxdb3/enterprise/reference/internals/data-retention/).
+  Fixed in v3.12.4 and v3.11.11.
+
+## v3.11.10 {date="2026-11-20"}
+
+<!-- Written from the influxdb_pro v3.11.10 tag (92dcd2745f), compared by tree with v3.11.9 (9ffe42535f). Core v3.11.10 is the influxdb tag at e90833cf28; Core had no v3.11.9, so Core changes are since v3.11.8. -->
+
+### Core
+
+#### Bug fixes
+
+- **Shutdown hung while a Processing Engine plugin was stuck**: The server now exits while a plugin is stuck in a blocking call, waiting at most 2 seconds for the plugin's thread and 5 seconds for query threads that don't stop. Previously, it waited forever for a stuck plugin and up to 5 minutes for query threads. Enterprise already didn't wait for plugin threads.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+All Core updates are included in Enterprise.
+Additional Enterprise-specific updates:
+
+#### Features
+
+- **Faster compaction planning for large backlogs (Parquet engine)**: The compactor now plans a table's re-compactions in one pass and keeps one shared list of its Gen1 files. Previously, planning time and memory grew with the number of Gen1 files times the number of compacted generations they overlapped.
+
+#### Bug fixes
+
+- **Compactor ran out of memory during a hard delete (upgraded storage engine)**: While a database or table hard delete is pending, the compactor now shares the input files that the delete doesn't change. Previously, it copied them for each compaction task, so the compactor could run out of memory on every restart.
+- **Schema changes lost when upgrading a Core node to Enterprise**: This release brings the v3.12.2 fix to Enterprise 3.11. [Upgrading from Core](/influxdb3/enterprise/admin/upgrade-from-core/) now promotes the node's live catalog. Previously, if the Core node had run a release before 3.10 and then upgraded to 3.10 or later, the upgrade promoted the stale pre-3.10 catalog, so schema changes made after that upgrade were missing.
+- Other bug fixes and performance improvements
+
+## v3.11.9 {date="2026-11-11"}
+
+<!-- Written from the influxdb_pro v3.11.9 tag (9ffe42535f), v3.11.8..v3.11.9. -->
+
+### Core
+
+No adjustments in this release.
+Core remains on v3.11.8.
+
+### Enterprise
+
+#### Bug fixes
+
+- **WAL plugins received values under the wrong column names**: This release brings the v3.12.2 fix to Enterprise 3.11. Rows passed to a WAL trigger's plugin now use the column names of their own record batch. Previously, when a flush held batches with the same columns in a different order, later batches used the first batch's column names.
+
+## v3.12.2 {date="2026-10-29"}
+
+<!-- Reviewed against influxdb_pro v3.12.2 at f1972a0ff7 (after v3.12.1). The final tag adds only the pulldown-cmark lockfile update to the selected release candidate 3aeb9c30e9. -->
+
+### Core
+
+#### Features
+
+- **`influxdb3 debug catalog repair`**: This offline command, added in v3.11.6, is now also available on 3.12.2. It repairs a catalog that fails to load because of a duplicate table name or a reused table or database ID. Stop every node before you run it with `--execute`.
+- **Processing engine Python updated to 3.13.18**: Picks up the security fixes released since 3.13.15.
+
+#### Bug fixes
+
+- **Queries that exceed memory limits returned `500`**: The HTTP query endpoints now return `429 Too Many Requests` when a query exhausts the DataFusion memory pool. Previously, they returned `500`. For CSV, JSON, and JSON Lines output, this applies when the query fails before it returns any rows. An error after the first rows still ends the HTTP `200` response early. Some Core queries still return `500`, such as a query on a table that runs out of memory while deduplicating data. Enterprise already mapped resource-exhaustion errors to `429`.
+- **Catalog deadlock when checking a deleted table**: Checking whether a table is deleted now takes the catalog lock once. Previously, a catalog change that arrived between its two reads could deadlock the catalog.
+- **WAL plugins received values under the wrong column names**: Rows passed to a WAL trigger's plugin now use the column names of their own record batch. Previously, when a flush held batches with the same columns in a different order, later batches used the first batch's column names.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+All Core updates are included in Enterprise.
+Additional Enterprise-specific updates:
+
+#### Features
+
+- **Faster [file index](/influxdb3/enterprise/admin/file-index/) loading (Parquet engine)**: Loading a table's file index, including during a storage engine upgrade, now sorts each posting list once. Previously, every generation re-sorted each list it touched, so a table with many generations loaded slowly and used more memory.
+- **Faster reads of compaction metadata (Parquet engine)**: Compaction and snapshot metadata files are now parsed in one pass, including during a storage engine upgrade. Previously, each was parsed twice.
+- **Table index cache starts once the server is ready (Parquet engine)**: On ingest nodes, the table index cache now starts its background work when the server reports ready, instead of at the beginning of startup.
+- **Fewer file downloads per query (upgraded storage engine)**: A query now downloads only the run set files whose key range covers the queried field family. Previously, it also downloaded files that held only the table's other field families.
+- **Faster merging of overlapping files (upgraded storage engine)**: When a query merges rows from several files, each output column is now built in one vectorized step instead of row by row.
+
+#### Bug fixes
+
+- **Storage engine upgrade completed with unconverted Parquet files**: If a Parquet file fails every conversion attempt, the ingest node now reports `failed` in `system.upgrade_parquet_node`. The `last_message` column identifies the file and its error. The cluster upgrade also fails. To resume the upgrade, follow the [retry procedure](/influxdb3/enterprise/reference/cli/influxdb3/manage/retry-upgrade-to-pacha-tree/#retry-after-an-ingest-conversion-failure). Previously, the node dropped the file and reported its upgrade as complete.
+- **Storage engine upgrade stalled after an ingest node was removed**: The upgrade now drops a removed ingest node from its roster once its Parquet files are converted or absorbed. Previously, a removed ingest node held the cluster at `upgrading` forever.
+- **Overwrites lost after a query node restart (upgraded storage engine)**: After a restart, a query node now reads gen0 files in the order they were written, so the latest write to a series and timestamp wins. Previously, a query could return the value from before an overwrite until compaction.
+- **Query node could miss writes from a stopping ingest node (upgraded storage engine)**: A query node now keeps following an ingest node that is [`stopping`](/influxdb3/enterprise/admin/node-lifecycle/) and fetches its remaining WAL files after it acknowledges the stop. Previously, the query node could stop fetching before the node flushed its last writes.
+- **Trailing WAL fetch could hang after an ingest node stopped (upgraded storage engine)**: A query node's fetch of a stopped ingest node's remaining WAL files now completes. Previously, it could wait forever on files its workers had already fetched.
+- **Nodes stopped applying compaction updates after falling behind (Parquet engine)**: A node that refreshes its view of compacted data no longer reads the detail of each generation the compaction removed. Previously, a node more than [`--compaction-cleanup-wait`](/influxdb3/enterprise/reference/config-options/#compaction-cleanup-wait) behind the compactor failed every refresh with `generation detail not found` until it restarted.
+- **Retention stopped after Gen1 file cleanup deleted a snapshot (Parquet engine)**: The table index cache now skips a snapshot that [Gen1 file cleanup](/influxdb3/enterprise/admin/gen1-file-cleanup/) already deleted. Previously, the missing snapshot failed the cache initialization, and retention didn't run until the next restart.
+- **Restarted node listed as stopped by its previous process**: A process that is shutting down no longer marks its node stopped once another process has registered under the same `--node-id`. Previously, a slow shutdown could mark the running replacement as stopped, and on the upgraded storage engine query nodes stopped following its WAL.
+- **Schema changes lost when upgrading a Core node to Enterprise**: [Upgrading from Core](/influxdb3/enterprise/admin/upgrade-from-core/) now promotes the node's live catalog. Previously, if the Core node had first run a release before 3.10, the upgrade promoted a stale catalog checkpoint, so schema changes made since then were missing.
+- Other bug fixes and performance improvements
+
+## v3.11.8 {date="2026-10-29"}
+
+<!-- Reviewed against the selected influxdb_pro release candidate 69f7263bcb (after v3.11.7). Confirm the final tag and any additional release commits before publication. -->
+
+### Core
+
+#### Features
+
+- **Processing engine Python updated to 3.13.18**: Picks up the security fixes released since 3.13.15.
+
+#### Bug fixes
+
+- **Queries that exceed memory limits returned `500`**: The HTTP query endpoints now map DataFusion memory-pool exhaustion to `429 Too Many Requests` instead of `500`. If the error occurs during query execution, `pretty` and `parquet` output return `429`. For CSV, JSON, and JSON Lines output, execution errors still end the HTTP `200` response early, even before the first rows. Some Core queries still return `500`, such as a query on a table that runs out of memory while deduplicating data. Enterprise already mapped resource-exhaustion errors to `429`.
+- **Catalog deadlock when checking a deleted table**: Checking whether a table is deleted now takes the catalog lock once. Previously, a catalog change that arrived between its two reads could deadlock the catalog.
+- **WAL plugins received values under the wrong column names**: Rows passed to a WAL trigger's plugin now use the column names of their own record batch. Previously, when a flush held batches with the same columns in a different order, later batches used the first batch's column names.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+All Core updates are included in Enterprise.
+Additional Enterprise-specific updates:
+
+#### Features
+
+- **Faster [file index](/influxdb3/enterprise/admin/file-index/) loading (Parquet engine)**: Loading a table's file index, including during a storage engine upgrade, now sorts each posting list once. Previously, every generation re-sorted each list it touched, so a table with many generations loaded slowly and used more memory.
+- **Faster reads of compaction metadata (Parquet engine)**: Compaction and snapshot metadata files are now parsed in one pass, including during a storage engine upgrade. Previously, each was parsed twice.
+- **Table index cache starts once the server is ready (Parquet engine)**: On ingest nodes, the table index cache now starts its background work when the server reports ready, instead of at the beginning of startup.
+
+#### Bug fixes
+
+- **Storage engine upgrade completed with unconverted Parquet files**: If a Parquet file fails every conversion attempt, the ingest node now reports `failed` in `system.upgrade_parquet_node`. The `last_message` column identifies the file and its error. The cluster upgrade also fails. To resume the upgrade, follow the [retry procedure](/influxdb3/enterprise/reference/cli/influxdb3/manage/retry-upgrade-to-pacha-tree/#retry-after-an-ingest-conversion-failure). Previously, the node dropped the file and reported its upgrade as complete.
+- **Storage engine upgrade stalled after an ingest node was removed**: The upgrade now drops a removed ingest node from its roster once its Parquet files are converted or absorbed. Previously, a removed ingest node held the cluster at `upgrading` forever.
+- **Overwrites lost after a query node restart (upgraded storage engine)**: After a restart, a query node now reads gen0 files in the order they were written, so the latest write to a series and timestamp wins. Previously, a query could return the value from before an overwrite until compaction.
+- **Nodes stopped applying compaction updates after falling behind (Parquet engine)**: A node that refreshes its view of compacted data no longer reads the detail of each generation the compaction removed. Previously, a node more than [`--compaction-cleanup-wait`](/influxdb3/enterprise/reference/config-options/#compaction-cleanup-wait) behind the compactor failed every refresh with `generation detail not found` until it restarted.
+- **Retention stopped after Gen1 file cleanup deleted a snapshot (Parquet engine)**: The table index cache now skips a snapshot that [Gen1 file cleanup](/influxdb3/enterprise/admin/gen1-file-cleanup/) already deleted. Previously, the missing snapshot failed the cache initialization, and retention didn't run until the next restart.
+- **Restarted node listed as stopped by its previous process**: A process that is shutting down no longer marks its node stopped once another process has registered under the same `--node-id`. Previously, a slow shutdown could mark the running replacement as stopped, and on the upgraded storage engine query nodes stopped following its WAL.
+- Other bug fixes and performance improvements
+
+## v3.12.1 {date="2026-10-14"}
+
+### Core
+
+#### Features
+
+- **Faster startup after large file removals**: At startup, the files that snapshots and checkpoints mark as removed are now dropped from each table's file list in one pass. Previously, every removed file scanned the table's whole file list, so startup slowed sharply after many files were removed from a large table. 
+
+#### Bug fixes
+
+- **Catalog failed to load after upgrading to v3.12.0**: The server now loads a catalog in which a table has more than one field family with the same automatically generated name. Core releases before v3.10.0 and Enterprise releases before v3.9.0 could write such names when fields were added to an existing table. v3.12.0 rejected them, so a node with an affected catalog failed to start.
+- **Acknowledged writes lost after a forced snapshot and a restart**: WAL flushes now run one at a time. Previously, a forced Parquet snapshot, triggered by write buffer memory or [`--force-snapshot-max-age`](/influxdb3/version/reference/config-options/#force-snapshot-max-age), could run while an earlier WAL file was still being written, and recorded that file as covered before its rows reached the buffer. If the node restarted before the next snapshot, it skipped that file and the acknowledged writes in it were lost.
+- **Overwrites lost across snapshots**: When two Parquet files hold the same time window because it was persisted across two snapshots, a point in the later file now wins over a point with the same series and timestamp in the earlier file. Previously, the earlier file could win, so a query returned the value from before the overwrite.
+- **Failed streaming queries returned `200`**: A query in CSV, JSON, or JSON Lines format that fails before it returns any rows, such as a sort that exceeds the memory limit, now returns the error status and message. Previously, the server sent `200` and then dropped the connection, so clients saw an empty body and a transport error. An error after the first rows still ends the response early.
+- **Writes near the maximum timestamp**: A line with a timestamp later than `2262-04-11T23:39:59.999999999Z` is now rejected with a `400` error. Previously, a timestamp that close to the maximum could panic the WAL flush when the server forced a snapshot.
+- **`system.parquet_files` listed files under the wrong tables**: A query on `system.parquet_files` without a `table_name` filter now lists only the tables in the current database. Previously, it could list the current database's files under the names of tables in other databases that had the same table ID.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+All Core updates are included in Enterprise.
+Additional Enterprise-specific updates:
+
+#### Features
+
+- **Larger bulk import batches (upgraded storage engine)**: The new [`--compactor-import-batch-size`](/influxdb3/enterprise/reference/storage-engine-config-options/#compactor) option sets the largest batch of staged data that one bulk import merge reads at once. The default is `4gb` and is configurable up to one quarter of `--compactor-input-size-budget`. This brings bulk import speeds to 1.5TB/hr on a standard 24xl, 10x faster than the 3.11 line. 
+- **Faster ingest node startup with many snapshots (upgraded storage engine)**: An ingest node no longer reads every snapshot manifest in object storage at startup. Previously, it read them all, so startup time grew with the number of manifests. The first start on v3.12.1 still reads every manifest once. `system.pt_ingest_files` now lists the files from the newest manifest plus the snapshots taken since the node started.
+- **Faster compaction I/O (Parquet engine)**: The compactor now uploads a finished output file while it encodes the next one, and checks up to 8 input files at a time. Previously, it did both one file at a time.
+- **WAL flush wait metric (Parquet engine)**: The new `influxdb3_parquet_wal_flush_lock_wait_seconds` histogram reports how long a WAL flush waited for an earlier flush to finish. The `kind` label is `timed` for the regular flush interval and `forced` for a flush that forces a snapshot.
+
+#### Bug fixes
+
+- **Missing rows after changing a table's [file index](/influxdb3/enterprise/admin/file-index/) columns (Parquet engine)**: The file index now records which columns each compacted generation indexed. A query that filters on a column that only some generations indexed scans the other generations instead of skipping them. Previously, after you added or removed file index columns, such a query could return incomplete results from compacted data.
+- **Overwrites reverted to the older value (upgraded storage engine)**: When the ingest buffer merges new writes into data it already merged for the same time window, a later write now wins over an earlier write to the same series and timestamp. Previously, the earlier value could replace the later one.
+- **Storage engine upgrade failed with more than one compact node**: During an upgrade to the upgraded storage engine, only the compact node that holds the compactor lease now drives the upgrade. Previously, every compact node drove it at the same time, their progress updates conflicted, and the upgrade could be marked as failed.
+- **Compactor replanned forever against a missing data file (upgraded storage engine)**: A run set whose data file is confirmed gone from object storage is now skipped after three failed compaction attempts, so planning moves on to other work. Previously, the compactor planned the same compaction on every pass, and it failed every time. Skipped run sets are counted in `influxdb3_compactor_skipped_run_sets` with `reason="auto_data_file_not_found"`. Compactions of new snapshots and imports aren't covered.
+- **Bulk import could stall object storage requests (upgraded storage engine)**: The server no longer leaves object storage requests unfinished while it checks the status of uploaded imports. Previously, during a credential refresh, one of those requests could hold the object store client's credential lock and never release it, so every other request on the node waited behind it: the server stayed up but stopped reading from and writing to object storage.
+- **Nodes without query mode built an unused file index (Parquet engine)**: Only nodes that run in `query` mode, including `all`, now load the compacted data file index at startup. Previously, compact and process nodes also loaded it, which used startup time and memory for an index they never read. A node that skips the index logs `compacted-data file index not loaded`.
+- **Ingest node refused to restart after an unclean stop (Parquet engine)**: An ingest node that stopped without a clean shutdown now starts again. Previously, if a snapshot covered all of its WAL or a forced snapshot ran during startup, the node could fail every start with an error that it was `still running in another process`, though no other process existed.
+- Other bug fixes and performance improvements
+
+## v3.11.7 {date="2026-10-14"}
+
+### Core
+
+#### Bug fixes
+
+- **Catalog failed to load after upgrading to v3.11.6**: The server now loads a catalog in which a table has more than one field family with the same automatically generated name. Core releases before v3.10.0 and Enterprise releases before v3.9.0 could write such names when fields were added to an existing table. v3.11.6 rejected them, so a node with an affected catalog failed to start.
+- **Acknowledged writes lost after a forced snapshot and a restart**: WAL flushes now run one at a time. Previously, a forced Parquet snapshot, triggered by write buffer memory or [`--force-snapshot-max-age`](/influxdb3/version/reference/config-options/#force-snapshot-max-age), could run while an earlier WAL file was still being written, and recorded that file as covered before its rows reached the buffer. If the node restarted before the next snapshot, it skipped that file and the acknowledged writes in it were lost.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+All Core updates are included in Enterprise.
+Additional Enterprise-specific updates:
+
+#### Features
+
+- **WAL flush wait metric (Parquet engine)**: The new `influxdb3_parquet_wal_flush_lock_wait_seconds` histogram reports how long a WAL flush waited for an earlier flush to finish. The `kind` label is `timed` for the regular flush interval and `forced` for a flush that forces a snapshot.
+
+#### Bug fixes
+
+- **Two processes with the same `--node-id` (upgraded storage engine)**: When two ingest-capable processes run with the same `--node-id`, the one that loses a snapshot write now logs `another process is writing under this node id` and exits, so only one writer survives.
+- **Ingest node refused to restart after an unclean stop (Parquet engine)**: An ingest node that stopped without a clean shutdown now starts again. Previously, if a snapshot covered all of its WAL or a forced snapshot ran during startup, the node could fail every start with an error that it was `still running in another process`, though no other process existed.
+
+## v3.11.6 {date="2026-10-05"}
+
+### Core
+
+#### Features
+
+- **`influxdb3 debug catalog repair`**: This new offline command repairs a catalog that fails to load because two tables in a database hold the same name, or because a table or database ID was used twice. Without `--execute`, the command is a dry run that reports what it would change. Stop every node before you run it with `--execute`. For a duplicate name, the repair renames the earlier table to `<name>-orphaned-<table_id>`, so data under both tables stays reachable. It backs up the previous catalog snapshot first.
+- **Faster startup with many snapshots**: Snapshot manifests are parsed in parallel at startup, on up to half of the available cores. On Enterprise, this applies to the Parquet engine.
+- **Faster startup after large file removals**: At startup, the files that snapshots and checkpoints mark as removed are now dropped from each table's file list in one pass. Previously, every removed file scanned the table's whole file list, so startup slowed sharply after many files were removed from a large table. Writing a snapshot checkpoint has the same improvement. On Enterprise, this applies to the Parquet engine.
+
+#### Bug fixes
+
+- **Catalog recorded a name or ID twice**: The catalog now rejects a new resource whose name or ID is already in use. Previously, it could record a second table under an existing name, which could panic a later restart. A catalog that holds such records, including one that loaded on v3.11.5, now fails to load with an `already exists` error. To repair it, use `influxdb3 debug catalog repair`.
+- **Panic on an oversized distinct value cache `max_age`**: A distinct value cache with a `max_age` of more than about 349 years now keeps its values with no age limit. Previously, eviction panicked and stopped for every distinct value cache on the node until a restart, and queries against that cache failed.
+- **One query on a large Parquet file could run a node out of memory**: A query now fetches each Parquet file once per scan. Previously, every partition of the scan fetched and buffered its own copy of the whole file, so one query against a 4.4 GB file could use about 70 GB. To restore the old behavior, set `--datafusion-config iox.share_cached_parquet_loader_fetches:false`.
+- **Repeated downloads under Parquet cache pressure**: The Parquet cache no longer evicts files that are still downloading, and no longer starts a second download of a file that is already being fetched. Previously, a cache under sustained pressure could download the same file over and over.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+All Core updates are included in Enterprise.
+Additional Enterprise-specific updates:
+
+#### Features
+
+- **Compaction cycle summaries (Parquet engine)**: After each compaction cycle, the compactor logs a `compaction cycle finished` line with the outcome, the duration, the number of plans that were planned, succeeded, and failed, and the number of files compacted and produced. The line is logged at `INFO` when every plan succeeds and at `WARN` otherwise.
+- **Stuck compaction warning only for growing backlogs (Parquet engine)**: The `compaction not planned` report added in v3.11.5 is now logged at `WARN` only when the table's backlog of uncompacted files grew since the last report. A backlog that isn't growing, such as a table that no longer receives writes, is reported at `DEBUG`.
+- **Startup phase details**: Startup phases now log what they loaded, such as file counts and bytes, and the server logs a `startup phase summary` line with per-phase durations when it becomes ready.
+- **Faster compaction I/O (Parquet engine)**: The compactor now uploads a finished output file while it encodes the next one, and checks up to 8 input files at a time. Previously, it did both one file at a time.
+
+#### Bug fixes
+
+- **Missing rows from `IN` filters against a [file index](/influxdb3/enterprise/admin/file-index/) (Parquet engine)**: A filter with an `IN` list of four or more values on a column the file index doesn't cover, such as a field, no longer skips every compacted file. Previously, such a query returned no rows from compacted data. An equality or `IN` filter could also skip every file after you narrowed a table's file index columns.
+- **Missing rows after changing a table's file index columns (Parquet engine)**: The file index now records which columns each compacted generation indexed. A query that filters on a column that only some generations indexed scans the other generations instead of skipping them. Previously, after you added or removed file index columns, such a query could return incomplete results from compacted data.
+- **Backfilled windows skipped by compaction (Parquet engine)**: The default for `--compaction-max-num-files-per-plan` is now `10000`. Previously, the default was `500`, and a compaction window with more input files than the limit was skipped on every cycle, so a table with a large backfill kept accumulating small files. A value you set explicitly still applies.
+- **Storage engine upgrade failed with more than one compact node**: During an upgrade to the upgraded storage engine, only the compact node that holds the compactor lease now drives the upgrade. Previously, every compact node drove it at the same time, their progress updates conflicted, and the upgrade could be marked as failed.
+- **Large compactions delayed new data (upgraded storage engine)**: One large background compaction is now held to about half of the compactor's task slots and memory budget, so compaction of newly written snapshots keeps running beside it. Previously, a large compaction could take every slot, and snapshot compaction waited until it finished.
+- **Row deletes could remove the rows they were meant to keep (upgraded storage engine)**: A rewrite that applies a row delete keeps the files the delete doesn't touch by their original ID. Previously, it also queued those files for deletion, so after the cleanup cooldown the rows the delete was meant to preserve were gone and later reads of the run set failed with `Object not found`. On the first start on v3.11.6, row-delete entries already in the persisted delete queue are dropped instead of replayed, and the objects they name stay in object storage.
+- **Rows lost when clearing the Parquet WAL after switching to the upgraded storage engine**: When a node starts on the upgraded storage engine with unflushed Parquet WAL, clearing that backlog no longer re-runs snapshots the previous process recorded but never persisted. Previously, a re-run could overwrite a manifest, and its Parquet file, so the rows it held were listed by no manifest.
+- **Backup and restore could hang (upgraded storage engine)**: The backup and restore copy loops now keep their in-flight copies running while they write progress. Previously, a copy that held the object store client's credential-refresh lock was left unpolled during a progress write, which blocked every request on that client and the backup or restore never finished.
+- **Future-dated data displaced current data in the cache (upgraded storage engine)**: Cache preloading no longer warms time windows that start more than one window length in the future. Previously, every future window was warm, so data timestamped far in the future could use the preload budget before the current window loaded.
+- **Login response time revealed valid usernames**: A username and password login now takes the same time whether or not the username exists. Previously, a login for an unknown username returned faster, which revealed whether a username existed. This affects deployments with `--user-auth-type basic`.
+- **Queries that exceed memory limits returned 500**: With `pretty` or `parquet` output, the HTTP query endpoints now return `429 Too Many Requests` when a query fails because the DataFusion memory pool or the data file cache budget is exhausted. Previously, a memory pool failure returned `500`. Other output formats still return `200` and end the response early. Flight already returned `RESOURCE_EXHAUSTED`.
+- Other bug fixes and performance improvements
+
+#### Breaking changes
+
+- **Data file cache is a hard limit (upgraded storage engine)**: [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size) now also counts data file bytes held by running queries and compactions. When the budget is used up, the query that needs more fails with a `file access cache budget exhausted` error instead of the node using memory beyond the budget. The new `influxdb3_file_cache_admission_rejected_total` metric counts fetches refused by the budget.
+
 ## v3.12.0 {date="2026-10-01"}
 
 <!-- Written from origin/3.12 through a171538943 (after v3.12.0-0.rc.2). -->
@@ -57,7 +449,7 @@ Before you upgrade, review [Upgrade InfluxDB](/influxdb3/version/admin/upgrade/)
 
 - **InfluxQL `SPREAD` with negative values**: `SPREAD` now returns the difference between the maximum and minimum when every value is negative. Previously, it returned the negated minimum.
 - **Packaged service failed to start on SELinux hosts**: On RHEL-family hosts with SELinux enforcing, the `systemd` unit from the `.deb` and `.rpm` packages exited with status `226`. No configuration change is needed.
-- **One query on a large Parquet file could run a node out of memory**: A query now fetches each Parquet file once per scan. Previously, every partition of the scan fetched and buffered its own copy of the whole file, so one query against a 4.4 GB file could use about 70 GB. To restore the old behavior, set `--datafusion-config iox.share_cached_parquet_loader_fetches=false`.
+- **One query on a large Parquet file could run a node out of memory**: A query now fetches each Parquet file once per scan. Previously, every partition of the scan fetched and buffered its own copy of the whole file, so one query against a 4.4 GB file could use about 70 GB. To restore the old behavior, set `--datafusion-config iox.share_cached_parquet_loader_fetches:false`.
 - **Repeated downloads under Parquet cache pressure**: The Parquet cache no longer evicts files that are still downloading, and no longer starts a second download of a file that is already being fetched. Previously, a cache under sustained pressure could download the same file over and over.
 - Other bug fixes and performance improvements
 
@@ -138,6 +530,57 @@ Additional Enterprise-specific updates:
 - **Username and password sessions must be renewed**: Access tokens issued to users who sign in with a username and password now must carry the cluster's catalog UUID as the `aud` claim. Access tokens issued before v3.12 are rejected. Refresh the token or sign in again. API tokens aren't affected.
 - **`--compaction-max-num-files-per-plan` has no effect (Parquet engine)**: The compactor no longer limits plans by input file count. Setting the option logs a deprecation warning.
 - **Metric changes**: The unused `influxdb3_memory_pool_evictions`, `influxdb3_memory_pool_rejections`, `influxdb3_memory_pool_eviction_bytes`, `influxdb3_memory_pool_eviction_size_bytes`, and `influxdb3_memory_pool_eviction_duration_seconds` metrics are removed. `influxdb3_compaction_plans_skipped` (Parquet engine) now reports `reason="memory_exhaustion"` with no `phase` label, instead of `reason="file_limit"`.
+
+#### Known issues
+
+The following issues affect the Processing Engine. For setup guidance, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
+
+- **Queued WAL trigger runs can fail**: If a WAL trigger's queued runs fall behind and an ingest node deletes a WAL file before its run starts, the run fails with `WAL object ... is no longer available`. The error appears only in the process node's log.
+- **WAL triggers can stop after a long outage**: If the process node is down longer than the ingest nodes keep their WAL files, its WAL triggers don't process new writes after it restarts, and the node logs nothing. To detect it, check that `influxdb3_processing_engine_wal_processed_watermark` in the process node's `/metrics` output increases. Workaround: restart the process node again.
+- **Docker Desktop containers exit with code 133**: On a new Docker Desktop installation, a node with a bind-mounted data directory can exit with code 133 because of a conflict in the Processing Engine's restart state. Fixed in v3.12.3.
+- **`influxdb3 show plugins` is empty on a process node**: The command returns no plugins even when plugin files exist, and querying `system.plugin_files` on the process node returns `400 table 'public.system.plugin_files' not found`. Workaround: list the files in the plugin directory.
+- **`system.processing_engine_triggers` doesn't show `--node-spec`**: You can't query which node owns a trigger. Workaround: check the `node_id` column in `system.processing_engine_logs` or the process node's log.
+- **Plugins can't read string columns from `system.nodes`**: The string columns use the `Utf8View` type, which the plugin API can't convert (`unsupported Arrow type for Python conversion: Utf8View`), and `CAST(... AS VARCHAR)` doesn't help. Workaround: query with `database="_internal"` and convert each string column with `arrow_cast(<column>, 'Utf8')`.
+- **Configuration template shows the wrong virtual environment path**: The `.conf` template names the virtual environment `<plugin-dir>/venv`. The actual path is `<plugin-dir>/.venv`.
+- **Some options are missing from `influxdb3 serve --help`**: `--trigger-work-silence-timeout`, `--processing-engine-restart-state-snapshot-interval`, `--plugin-repo`, and the internode options appear only in `influxdb3 serve --help-all`.
+
+---
+
+### Known issues
+
+The query-error note below also describes v3.12.1 behavior.
+
+#### Core
+
+- **Failed package installs return success (Core)**: In Core, the package install API can return `200` and `influxdb3 install package` can report success when `pip` exits with an error.
+  Enterprise returns an error.
+  Workaround: after you install a package, run a trigger that imports it to confirm the install.
+- **Memory-limit query errors depend on the edition, output format, and version**: In v3.12.0, memory-limit errors in `pretty` or `parquet` output return `500` on Core and `429 Too Many Requests` on Enterprise.
+  CSV, JSON, and JSON Lines responses can instead return `200` and end early.
+  In v3.12.1, a memory-limit error before the first rows returns `500` on Core or `429` on Enterprise in all output formats.
+  An error after streaming starts still ends the response early.
+  Workaround: handle query errors and incomplete responses, and narrow a query that exhausts memory before you retry.
+- **Creating a table over HTTP requires `fields`**: `POST /api/v3/configure/table` returns `400` with ``missing field `fields` `` when the request body has no `fields` key. Workaround: send `"fields": []` for a table with no fields. See [Create a table](/influxdb3/version/admin/tables/create/).
+
+#### Enterprise
+
+- **Tables with no fields can't be queried (upgraded storage engine)**: A query on a table that has tags but no fields returns `500` with `field_family_projections is required`. Workaround: define at least one field when you create a table.
+- **`PUT /api/v3/configure/table` doesn't add columns**: `PUT` ignores `tags` and `fields` in the request body and still returns `200`. Workaround: use `PATCH /api/v3/configure/table` to add columns. See [Update a table](/influxdb3/enterprise/admin/tables/update/).
+- **Bulk import catalog rejections return 500**: An import that adds an undeclared column to an explicit schema, or infers a type incompatible with an existing column, can return `500` with `Could not modify catalog` and create no import job.
+  Compatible new columns can be added in an implicit database.
+  Column-mapping validation errors can return `400`.
+  Workaround: fix the column mapping or declare the missing columns, then import again.
+  Retrying the same rejected request doesn't resolve the catalog error.
+- **Generic Parquet imports don't infer tags from the target table**: For generic Parquet files, the importer infers an unmapped string column as a field, even when the target table declares that column as a tag.
+  The import then fails.
+  IOx Parquet files preserve their tag metadata.
+  Workaround: for generic Parquet files, map every string tag column, for example `--column host=tag` or `"column_metadata": {"column_mapping": {"host": "tag"}}`.
+  See [Import data](/influxdb3/enterprise/admin/import-data/).
+- **Bulk import jobs can report a time range of 0**: If a source Parquet file has no usable time-column minimum and maximum statistics, the import job can report `min_timestamp_ns` and `max_timestamp_ns` as `0`.
+  A job can complete with that metadata.
+  An error while reading the statistics instead returns `400`.
+- **Queued imports can run after their database is soft-deleted**: An import job that is queued when you soft-delete its database can still run and complete.
+  Workaround: wait for a database's import jobs to finish before you delete the database.
 
 ## v3.11.5 {date="2026-09-17"}
 

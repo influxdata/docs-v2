@@ -24,7 +24,7 @@ The {{% product-name %}} data model organizes time series data into databases an
 A database can contain multiple tables.
 Tables contain multiple tags and fields.
 
-<!-- vale InfluxDataDocs.v3Schema = NO -->
+<!-- prose-lint off V3Terms -->
 
 - **Database**: A named location where time series data is stored.
   In {{% product-name %}}, _database_ is synonymous with _bucket_ in InfluxDB
@@ -63,7 +63,7 @@ Tables contain multiple tags and fields.
 > - _**Measurement**_ in InfluxDB v1, v2, or InfluxDB Cloud Serverless is synonymous
 >   with _**table**_ in {{% product-name %}}.
 
-<!-- vale InfluxDataDocs.v3Schema = YES -->
+<!-- prose-lint on V3Terms -->
 
 ### Primary keys
 
@@ -124,7 +124,7 @@ InfluxData identified the
 as the safe limit for maintaining system performance and stability.
 Exceeding this threshold can result in
 [wide schemas](#avoid-wide-schemas), which can negatively impact performance
-and resource use, [depending on your queries](#avoid-non-specific-queries),
+and resource use, depending on your queries,
 the shape of your schema, and data types in the schema.
 
 ---
@@ -178,6 +178,11 @@ Wide schemas can lead to the following issues:
 To prevent wide schema issues, limit the number of tags and fields stored in a table.
 If you need to store more than the [maximum number of columns](/influxdb3/version/admin/databases/#column-limit),
 consider segmenting your fields into separate tables.
+
+If you collect Prometheus metrics with Telegraf, use metric version `1`.
+Metric version `2` writes every Prometheus metric name as a field in a single
+table, which creates a wide, sparse schema.
+See [Choose a metric version](/telegraf/v1/examples/scrape-prometheus/#choose-a-metric-version).
 
 #### Avoid too many tags
 

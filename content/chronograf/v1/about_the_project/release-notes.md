@@ -10,6 +10,37 @@ aliases:
   - /chronograf/v1/about_the_project/release-notes-changelog/
 ---
 
+## v1.11.9 {date="2026-12-04"}
+
+### Security fixes
+
+- Upgrade Go to 1.26.11, `golang.org/x/net` to 0.62.0, and `golang.org/x/crypto` to 0.59.0.
+
+### Maintenance updates
+
+- Upgrade the development dependency `http-proxy-middleware` to 2.0.12.
+- Upgrade `ws` to 8.23.1.
+- Upgrade `cross-spawn` to 6.0.10.
+
+## v1.11.8 {date="2026-11-25"}
+
+### Bug Fixes
+
+- Use `PUBLIC_URL` as a preliminary check for same-origin authentication.
+
+## v1.11.7 {date="2026-11-04"}
+
+### Maintenance updates
+
+- Upgrade Go to 1.26.10.
+- Upgrade Flux to 0.201.0 and build with the `flux_nosqlite` flag.
+
+## v1.11.6 {date="2026-10-15"}
+
+### Maintenance updates
+
+- Upgrade Go to 1.26.9.
+
 ## v1.11.5 {date="2026-09-16"}
 
 ### Maintenance updates
