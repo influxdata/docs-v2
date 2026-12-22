@@ -733,9 +733,6 @@ test('cleanup preserves reopened previews and refuses unverified PR identities',
       s.pr.head.repo = { full_name: 'attacker/docs-v2' };
     },
     (s, e) => {
-      s.pr.base.ref = 'release';
-    },
-    (s, e) => {
       s.pr.base.repo = { full_name: 'attacker/docs-v2' };
     },
   ]) {
@@ -1137,4 +1134,88 @@ test('preview publication and closed-comment cleanup share the per-PR storage qu
     assert.equal(jobs.comment.permissions['id-token'], undefined);
     assert.equal(jobs.comment.environment, undefined);
   }
+});
+
+test('changed-page metadata rejects encoded parent segments and preserves safe encoded names', async (t) => {
+  const f = commandFixture(t);
+  mkdirSync(join(f.env.RUNNER_TEMP, 'preview-artifact'));
+  writeFileSync(
+    join(f.env.RUNNER_TEMP, 'preview-artifact/preview-metadata.json'),
+    JSON.stringify({
+      pages: [
+        '/safe/',
+        '/caf%C3%A9/',
+        '/%2e%2e/%2e%2e/influxdb3/core/',
+        '/.%2E/outside/',
+        '/%2e./outside/',
+        '/%2e%2e%2foutside/',
+        '/safe/%2e%2e/outside/',
+        '/bad%ZZ/',
+      ],
+    })
+  );
+  const outputs = {};
+  const script = workflow('pr-preview-deploy.yml').jobs.deploy.steps.find(
+    (step) => step.id === 'metadata'
+  ).with.script;
+  await new AsyncFunction('core', 'process', script)(
+    {
+      setOutput: (key, value) => {
+        outputs[key] = value;
+      },
+      summary: {
+        addRaw() {
+          return this;
+        },
+        async write() {},
+      },
+    },
+    { env: f.env }
+  );
+  assert.deepEqual(JSON.parse(outputs.metadata).pages, [
+    '/safe/',
+    '/caf%C3%A9/',
+  ]);
+  const scenario = buildScenario();
+  commentApi(scenario);
+  await comment(scenario, { ...f.env, PREVIEW_METADATA: outputs.metadata });
+  const links = [
+    ...scenario.writtenComments[0].body.matchAll(/\]\((https:[^)]+)\)/g),
+  ].map((match) => new URL(match[1]));
+  assert.ok(links.length >= 3);
+  for (const url of links)
+    assert.ok(
+      url.href.startsWith(
+        'https://test2.docs.influxdata.com/pr-preview/pr-123/'
+      )
+    );
+});
+
+test('scheduled cleanup reclaims a deployed preview after retargeting and closure', async (t) => {
+  const f = commandFixture(t);
+  const scenario = buildScenario();
+  assert.deepEqual(await deploy(scenario, f.env), { deployed: 'true' });
+  scenario.pr.base.ref = 'release';
+  await sweepOne(scenario, { ...f.env, DRY_RUN: 'false' });
+  assert.equal(f.commands().length, 2);
+  scenario.pr.state = 'closed';
+  await sweepOne(scenario, { ...f.env, DRY_RUN: 'false' });
+  assert.deepEqual(f.commands().slice(2), [
+    [
+      'aws',
+      's3',
+      'rm',
+      's3://staging.example/pr-preview/pr-123/',
+      '--recursive',
+    ],
+    [
+      'aws',
+      'cloudfront',
+      'create-invalidation',
+      '--distribution-id',
+      'STAGING',
+      '--paths',
+      '/pr-preview/pr-123/*',
+    ],
+  ]);
 });

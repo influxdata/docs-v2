@@ -268,6 +268,14 @@ export function readPreviewMetadata(env) {
             !page.startsWith('//') &&
             !page.split('/').includes('..')
         )
+        .filter((page) => {
+          try {
+            // Browsers normalize percent-encoded dot segments when resolving links.
+            return !decodeURIComponent(page).split(/[\\/]/).includes('..');
+          } catch {
+            return false;
+          }
+        })
         .slice(0, 20)
     : [];
   const metadata = { pages };
@@ -370,10 +378,10 @@ export async function cleanupPreview(github, context, env) {
     pr.number !== number ||
     pr.state !== 'closed' ||
     pr.head?.repo?.full_name !== 'influxdata/docs-v2' ||
-    pr.base?.repo?.full_name !== 'influxdata/docs-v2' ||
-    pr.base?.ref !== 'master'
+    pr.base?.repo?.full_name !== 'influxdata/docs-v2'
   )
     return false;
+  // The PR may have been retargeted after its master preview was deployed.
   if (env.DRY_RUN === 'true') return false;
   removePreviewFiles(env);
   return true;
