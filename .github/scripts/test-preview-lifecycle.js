@@ -307,15 +307,16 @@ test('manual retries use the same admission rules and reject malformed run IDs',
 test('trusted deployment uses the admitted artifact and Environment with default-branch instructions', () => {
   const deploy = workflow('pr-preview-deploy.yml');
   assert.equal(deploy.on.workflow_run.types[0], 'completed');
-  const job = deploy.jobs.deploy;
+  const caller = deploy.jobs.deploy;
+  const job = workflow('pr-preview-publish.yml').jobs.deploy;
   assert.equal(job.environment, 'pr-preview');
   assert.equal(job.permissions['id-token'], 'write');
-  assert.equal(job.concurrency['cancel-in-progress'], false);
+  assert.equal(caller.concurrency['cancel-in-progress'], false);
   assert.equal(
-    job.concurrency.group,
+    caller.concurrency.group,
     'preview-write-${{ needs.admit.outputs.pr-number }}'
   );
-  assert.match(job.if, /eligible == 'true'/);
+  assert.match(caller.if, /eligible == 'true'/);
   const checkout = job.steps.find((entry) =>
     entry.uses?.startsWith('actions/checkout@')
   );
@@ -326,7 +327,7 @@ test('trusted deployment uses the admitted artifact and Environment with default
     false
   );
   const fetch = job.steps.find((entry) => entry.id === 'artifact');
-  assert.equal(fetch.env.ARTIFACT_ID, '${{ needs.admit.outputs.artifact-id }}');
+  assert.equal(fetch.env.ARTIFACT_ID, '${{ inputs.artifact-id }}');
   assert.ok(
     job.steps.findIndex((entry) => entry.id === 'verify') <
       job.steps.findIndex((entry) => entry.name === 'Configure AWS credentials')
@@ -344,6 +345,7 @@ function commandFixture(t) {
 const fs = require('node:fs');
 fs.appendFileSync(process.env.COMMAND_LOG, JSON.stringify(['${kind}', ...process.argv.slice(2)]) + '\\n');
 if ('${kind}' === 'upload' && process.env.FAIL_UPLOAD) process.exit(42);
+if ('${kind}' === 'aws' && process.argv[2] === 'cloudfront' && process.env.FAIL_INVALIDATION) process.exit(43);
 if (process.argv[2] === 's3api') console.log(process.env.AWS_LIST_FIXTURE || '{}');
 `;
   writeFileSync(join(directory, 'bin/aws'), executable('aws'), { mode: 0o755 });
@@ -362,7 +364,8 @@ if (process.argv[2] === 's3api') console.log(process.env.AWS_LIST_FIXTURE || '{}
       PR_NUMBER: '123',
       HEAD_SHA: sha,
       ARTIFACT_ID: '55',
-      DEPLOYED: 'true',
+      STORAGE_OUTCOME: 'deployed',
+      DEPLOY_RESULT: 'success',
       STAGING_BUCKET: 'staging.example',
       AWS_REGION: 'us-east-1',
       CF_DISTRIBUTION_ID: 'STAGING',
@@ -377,7 +380,7 @@ if (process.argv[2] === 's3api') console.log(process.env.AWS_LIST_FIXTURE || '{}
 }
 async function deploy(scenario, env) {
   const outputs = {};
-  const script = workflow('pr-preview-deploy.yml').jobs.deploy.steps.find(
+  const script = workflow('pr-preview-publish.yml').jobs.deploy.steps.find(
     (entry) => entry.id === 'deploy'
   ).with.script;
   await new AsyncFunction('github', 'context', 'core', 'process', script)(
@@ -395,7 +398,9 @@ async function deploy(scenario, env) {
 
 test('deployment uploads static files to the admitted PR prefix with trusted headers and invalidates only that prefix', async (t) => {
   const f = commandFixture(t);
-  assert.deepEqual(await deploy(buildScenario(), f.env), { deployed: 'true' });
+  assert.deepEqual(await deploy(buildScenario(), f.env), {
+    outcome: 'deployed',
+  });
   assert.deepEqual(f.commands(), [
     [
       'upload',
@@ -442,7 +447,7 @@ test('deployment rechecks admission after queueing and cannot redirect an admitt
     const f = commandFixture(t);
     const scenario = buildScenario();
     mutate(scenario, f.env);
-    assert.deepEqual(await deploy(scenario, f.env), { deployed: 'false' });
+    assert.deepEqual(await deploy(scenario, f.env), { outcome: 'skipped' });
     assert.deepEqual(f.commands(), []);
   }
 });
@@ -458,7 +463,7 @@ test('a PR closed or updated during upload has its just-written preview removed'
     scenario.github.rest.pulls.get = async () => ({
       data: ++reads === 1 ? scenario.pr : { ...scenario.pr, ...changed },
     });
-    assert.deepEqual(await deploy(scenario, f.env), { deployed: 'false' });
+    assert.deepEqual(await deploy(scenario, f.env), { outcome: 'removed' });
     assert.deepEqual(f.commands().slice(1), [
       [
         'aws',
@@ -518,7 +523,7 @@ test('preview metadata preserves safe comment links and rejects injected display
       transferStartedAt: Date.now() - 1000,
     })
   );
-  const script = workflow('pr-preview-deploy.yml').jobs.deploy.steps.find(
+  const script = workflow('pr-preview-publish.yml').jobs.deploy.steps.find(
     (entry) => entry.id === 'metadata'
   ).with.script;
   const outputs = {};
@@ -588,15 +593,6 @@ test('build artifact carries static files and display metadata, never uploader c
 });
 
 function commentApi(scenario) {
-  scenario.controllerJobs = [
-    {
-      id: 7001,
-      name: 'preview-deploy-pr-123',
-      conclusion: 'success',
-      completed_at: '2026-12-18T12:10:00Z',
-    },
-  ];
-  scenario.controllerRuns = [];
   scenario.comments = [];
   scenario.writtenComments = [];
   scenario.deletedComments = [];
@@ -617,31 +613,16 @@ function commentApi(scenario) {
   scenario.github.paginate = async (method, args) =>
     method === scenario.github.rest.issues.listComments
       ? scenario.comments
-      : method === scenario.github.rest.actions.listWorkflowRuns &&
-          args.workflow_id === 'pr-preview-deploy.yml'
-        ? scenario.controllerRuns
-        : method ===
-              scenario.github.rest.actions.listJobsForWorkflowRunAttempt &&
-            scenario.controllerJobsByAttempt?.[
-              `${args.run_id}:${args.attempt_number}`
-            ]
-          ? scenario.controllerJobsByAttempt[
-              `${args.run_id}:${args.attempt_number}`
-            ]
-          : method ===
-                scenario.github.rest.actions.listJobsForWorkflowRunAttempt &&
-              args.run_id === 7000
-            ? scenario.controllerJobs
-            : paginate(method, args);
+      : paginate(method, args);
 }
 async function comment(scenario, env) {
-  const script = workflow('pr-preview-deploy.yml').jobs.comment.steps.find(
+  const script = workflow('pr-preview-publish.yml').jobs.comment.steps.find(
     (entry) => entry.id === 'comment'
   ).with.script;
   await new AsyncFunction('github', 'context', 'process', script)(
     scenario.github,
     scenario.context,
-    { env: { GITHUB_RUN_ID: '7000', GITHUB_RUN_ATTEMPT: '1', ...env } }
+    { env }
   );
 }
 
@@ -661,8 +642,8 @@ test('successful deployment posts a sticky preview comment without AWS access', 
     /https:\/\/test2.docs.influxdata.com\/pr-preview\/pr-123\//
   );
   assert.match(scenario.writtenComments[0].body, /42s/);
-  const job = workflow('pr-preview-deploy.yml').jobs.comment;
-  assert.match(job.if, /needs.admit.outputs.eligible == 'true'/);
+  const job = workflow('pr-preview-publish.yml').jobs.comment;
+  assert.match(job.if, /always\(\)/);
   assert.equal(job.permissions['id-token'], undefined);
   assert.equal(job.environment, undefined);
 });
@@ -900,12 +881,17 @@ test('close cleanup removes only bot preview comments, even beyond the first com
 test('every privileged preview job uses the protected Environment and pinned trusted instructions', () => {
   for (const filename of [
     'pr-preview-deploy.yml',
+    'pr-preview-publish.yml',
     'pr-preview-close.yml',
     'cleanup-stale-previews.yml',
   ]) {
     const definition = workflow(filename);
     assert.deepEqual(definition.permissions, {});
     for (const job of Object.values(definition.jobs)) {
+      if (job.uses) {
+        assert.equal(job.uses, './.github/workflows/pr-preview-publish.yml');
+        continue;
+      }
       for (const entry of job.steps) {
         if (entry.uses) assert.match(entry.uses, /@[a-f0-9]{40}$/);
         if (entry.uses?.startsWith('actions/checkout@')) {
@@ -957,7 +943,7 @@ test('an older build cannot overwrite a newer run for the same PR head', async (
   const scenario = buildScenario();
   scenario.newerRuns = [{ ...scenario.run, id: 9002 }];
   assert.deepEqual(await admit(scenario), { eligible: 'false' });
-  assert.deepEqual(await deploy(scenario, f.env), { deployed: 'false' });
+  assert.deepEqual(await deploy(scenario, f.env), { outcome: 'skipped' });
   assert.deepEqual(f.commands(), []);
 });
 
@@ -965,7 +951,7 @@ test('a queued deployment that observes closure also removes the old preview if 
   const f = commandFixture(t);
   const scenario = buildScenario();
   scenario.pr.state = 'closed';
-  assert.deepEqual(await deploy(scenario, f.env), { deployed: 'false' });
+  assert.deepEqual(await deploy(scenario, f.env), { outcome: 'removed' });
   assert.deepEqual(f.commands(), [
     [
       'aws',
@@ -998,7 +984,7 @@ test('a skipped deployment still removes a closed PR bot comment without AWS acc
       user: { login: 'github-actions[bot]' },
     },
   ];
-  await comment(scenario, { ...f.env, DEPLOYED: 'false' });
+  await comment(scenario, { ...f.env, STORAGE_OUTCOME: 'skipped' });
   assert.deepEqual(scenario.deletedComments, [2]);
   assert.deepEqual(f.commands(), []);
 });
@@ -1076,10 +1062,12 @@ test('a fresh attempt of an older run can deploy after later metadata-only or ol
 test('AWS account configuration is validated before credentials are requested', () => {
   for (const name of [
     'pr-preview-deploy.yml',
+    'pr-preview-publish.yml',
     'pr-preview-close.yml',
     'cleanup-stale-previews.yml',
   ]) {
     for (const job of Object.values(workflow(name).jobs)) {
+      if (!job.steps) continue;
       const auth = job.steps.findIndex((step) =>
         step.uses?.startsWith('aws-actions/configure-aws-credentials@')
       );
@@ -1111,7 +1099,7 @@ test('AWS account configuration is validated before credentials are requested', 
 test('malformed transfer timestamps cannot fail the display metadata workflow step', async (t) => {
   const f = commandFixture(t);
   mkdirSync(join(f.env.RUNNER_TEMP, 'preview-artifact'));
-  const script = workflow('pr-preview-deploy.yml').jobs.deploy.steps.find(
+  const script = workflow('pr-preview-publish.yml').jobs.deploy.steps.find(
     (step) => step.id === 'metadata'
   ).with.script;
   for (const transferStartedAt of [
@@ -1151,10 +1139,7 @@ test('malformed transfer timestamps cannot fail the display metadata workflow st
 });
 
 test('preview publication and closed-comment cleanup share the per-PR storage queue', () => {
-  for (const [filename, storageJob] of [
-    ['pr-preview-deploy.yml', 'deploy'],
-    ['pr-preview-close.yml', 'cleanup'],
-  ]) {
+  for (const [filename, storageJob] of [['pr-preview-close.yml', 'cleanup']]) {
     const jobs = workflow(filename).jobs;
     assert.deepEqual(jobs.comment.concurrency, jobs[storageJob].concurrency);
     assert.equal(jobs.comment.concurrency.queue, 'max');
@@ -1183,7 +1168,7 @@ test('changed-page metadata rejects encoded parent segments and preserves safe e
     })
   );
   const outputs = {};
-  const script = workflow('pr-preview-deploy.yml').jobs.deploy.steps.find(
+  const script = workflow('pr-preview-publish.yml').jobs.deploy.steps.find(
     (step) => step.id === 'metadata'
   ).with.script;
   await new AsyncFunction('core', 'process', script)(
@@ -1222,7 +1207,7 @@ test('changed-page metadata rejects encoded parent segments and preserves safe e
 test('scheduled cleanup reclaims a deployed preview after retargeting and closure', async (t) => {
   const f = commandFixture(t);
   const scenario = buildScenario();
-  assert.deepEqual(await deploy(scenario, f.env), { deployed: 'true' });
+  assert.deepEqual(await deploy(scenario, f.env), { outcome: 'deployed' });
   scenario.pr.base.ref = 'release';
   await sweepOne(scenario, { ...f.env, DRY_RUN: 'false' });
   assert.equal(f.commands().length, 2);
@@ -1323,30 +1308,19 @@ test('scheduled cleanup also removes closed retargeted preview comments without 
   );
 });
 
-test('an intervening failed deployment prevents an older success comment for the same PR head', async (t) => {
+test('comment synchronization does not scan controller history while holding the storage lock', async (t) => {
   const f = commandFixture(t);
   const scenario = buildScenario();
   commentApi(scenario);
-  scenario.controllerRuns = [{ id: 7002, run_attempt: 1 }];
-  scenario.controllerJobsByAttempt = {
-    '7002:1': [
-      {
-        id: 7003,
-        name: 'preview-deploy-pr-123',
-        conclusion: 'failure',
-        completed_at: '2026-12-18T12:11:00Z',
-      },
-    ],
-  };
+  scenario.github.rest.actions = {};
   await comment(scenario, f.env);
-  assert.deepEqual(scenario.writtenComments, []);
+  assert.equal(scenario.writtenComments.length, 1);
 });
 
 test('a failed deployment removes an existing bot success comment on an open PR without AWS access', async (t) => {
   const f = commandFixture(t);
   const scenario = buildScenario();
   commentApi(scenario);
-  scenario.controllerJobs[0].conclusion = 'failure';
   scenario.comments = [
     {
       id: 1,
@@ -1359,31 +1333,59 @@ test('a failed deployment removes an existing bot success comment on an open PR 
       user: { login: 'github-actions[bot]' },
     },
   ];
-  await comment(scenario, { ...f.env, DEPLOYED: 'false' });
+  await comment(scenario, {
+    ...f.env,
+    STORAGE_OUTCOME: 'skipped',
+    DEPLOY_RESULT: 'failure',
+  });
   assert.deepEqual(scenario.deletedComments, [2]);
   assert.deepEqual(scenario.writtenComments, []);
   assert.deepEqual(f.commands(), []);
-  assert.match(workflow('pr-preview-deploy.yml').jobs.comment.if, /always\(\)/);
+  assert.match(
+    workflow('pr-preview-publish.yml').jobs.comment.if,
+    /always\(\)/
+  );
 });
 
-test('an older failure cannot remove a newer successful preview comment, including workflow reruns', async (t) => {
+test('one per-PR lock covers the entire deployment and AWS-free comment workflow', () => {
+  const caller = workflow('pr-preview-deploy.yml').jobs.deploy;
+  assert.equal(caller.uses, './.github/workflows/pr-preview-publish.yml');
+  assert.equal(
+    caller.concurrency.group,
+    'preview-write-${{ needs.admit.outputs.pr-number }}'
+  );
+  const pair = workflow('pr-preview-publish.yml');
+  assert.equal(pair.jobs.comment.needs, 'deploy');
+  assert.equal(pair.jobs.deploy.concurrency, undefined);
+  assert.equal(pair.jobs.comment.concurrency, undefined);
+  assert.equal(pair.jobs.comment.permissions['id-token'], undefined);
+});
+
+test('a stale no-op preserves the last real preview comment without scanning deployment history', async (t) => {
   const f = commandFixture(t);
-  for (const runId of [7000, 7002]) {
+  const scenario = buildScenario();
+  commentApi(scenario);
+  scenario.comments = [
+    {
+      id: 2,
+      body: '<!-- pr-preview-comment --> DEPLOYED',
+      user: { login: 'github-actions[bot]' },
+    },
+  ];
+  scenario.pr.head.sha = 'b'.repeat(40);
+  const outcome = await deploy(scenario, f.env);
+  assert.equal(outcome.outcome, 'skipped');
+  await comment(scenario, { ...f.env, STORAGE_OUTCOME: outcome.outcome });
+  assert.deepEqual(scenario.deletedComments, []);
+  assert.deepEqual(scenario.writtenComments, []);
+  assert.deepEqual(f.commands(), []);
+});
+
+test('a push or draft transition during upload removes the existing success comment after rollback', async (t) => {
+  for (const change of [{ head: { sha: 'b'.repeat(40) } }, { draft: true }]) {
+    const f = commandFixture(t);
     const scenario = buildScenario();
     commentApi(scenario);
-    scenario.controllerJobs[0].conclusion = 'failure';
-    const attempt = runId === 7000 ? 2 : 1;
-    scenario.controllerRuns = [{ id: runId, run_attempt: attempt }];
-    scenario.controllerJobsByAttempt = {
-      [`${runId}:${attempt}`]: [
-        {
-          id: 7003,
-          name: 'preview-deploy-pr-123',
-          conclusion: 'success',
-          completed_at: '2026-12-18T12:11:00Z',
-        },
-      ],
-    };
     scenario.comments = [
       {
         id: 2,
@@ -1391,8 +1393,43 @@ test('an older failure cannot remove a newer successful preview comment, includi
         user: { login: 'github-actions[bot]' },
       },
     ];
-    await comment(scenario, { ...f.env, DEPLOYED: 'false' });
-    assert.deepEqual(scenario.deletedComments, []);
+    let reads = 0;
+    scenario.github.rest.pulls.get = async () => ({
+      data: ++reads === 1 ? scenario.pr : { ...scenario.pr, ...change },
+    });
+    const outcome = await deploy(scenario, f.env);
+    assert.equal(outcome.outcome, 'removed');
+    await comment(scenario, { ...f.env, STORAGE_OUTCOME: outcome.outcome });
+    assert.deepEqual(scenario.deletedComments, [2]);
     assert.deepEqual(scenario.writtenComments, []);
   }
+});
+
+test('closed comment cleanup still runs when deletion succeeds but invalidation fails', async (t) => {
+  const f = commandFixture(t);
+  const scenario = buildScenario();
+  commentApi(scenario);
+  scenario.pr.state = 'closed';
+  scenario.comments = [
+    {
+      id: 2,
+      body: '<!-- pr-preview-comment --> DEPLOYED',
+      user: { login: 'github-actions[bot]' },
+    },
+  ];
+  await assert.rejects(
+    closePreview(scenario, { ...f.env, FAIL_INVALIDATION: 'true' })
+  );
+  assert.deepEqual(
+    f.commands().map((entry) => entry.slice(0, 3)),
+    [
+      ['aws', 's3', 'rm'],
+      ['aws', 'cloudfront', 'create-invalidation'],
+    ]
+  );
+  const closed = workflow('pr-preview-close.yml');
+  assert.match(closed.jobs.comment.if, /always\(\)/);
+  assert.doesNotMatch(closed.jobs.comment.if, /outputs.removed/);
+  await closeComments(scenario, f.env);
+  assert.deepEqual(scenario.deletedComments, [2]);
 });

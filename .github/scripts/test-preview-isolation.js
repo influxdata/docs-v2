@@ -22,7 +22,12 @@ const workflow = load(
 );
 const jobs = workflow.jobs;
 const build = jobs['preview-build'];
-const deploy = load(readFileSync(new URL('../workflows/pr-preview-deploy.yml', import.meta.url), 'utf8')).jobs.deploy;
+const deploy = load(
+  readFileSync(
+    new URL('../workflows/pr-preview-publish.yml', import.meta.url),
+    'utf8'
+  )
+).jobs.deploy;
 const stepNamed = (job, name) => job.steps.find((step) => step.name === name);
 const gateScript = jobs['check-draft'].steps.find((step) => step.id === 'check')
   .with.script;

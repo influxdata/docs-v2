@@ -198,8 +198,7 @@ export async function deployPreview(github, context, env) {
   const admitted = await admitBuild(github, context, env.BUILD_RUN_ID);
   if (!admitted) {
     // Honor closure even when a queued deployment is now ineligible.
-    await cleanupPreview(github, context, env);
-    return false;
+    return (await cleanupPreview(github, context, env)) ? 'removed' : 'skipped';
   }
   if (
     String(admitted['pr-number']) !== env.PR_NUMBER ||
@@ -208,7 +207,7 @@ export async function deployPreview(github, context, env) {
     String(admitted['run-attempt']) !== env.BUILD_RUN_ATTEMPT ||
     String(admitted['artifact-id']) !== env.ARTIFACT_ID
   )
-    return false;
+    return 'skipped';
   try {
     execFileSync(
       join(env.RUNNER_TEMP, 's3deploy/s3deploy'),
@@ -235,10 +234,10 @@ export async function deployPreview(github, context, env) {
       current.head?.sha !== env.HEAD_SHA
     ) {
       removePreviewFiles(env);
-      return false;
+      return 'removed';
     }
     invalidatePreview(env);
-    return true;
+    return 'deployed';
   } catch (error) {
     // Even a partial upload must not outlive a failed or unverifiable deployment.
     removePreviewFiles(env);
@@ -305,70 +304,21 @@ export function readPreviewMetadata(env) {
   };
 }
 
-async function latestPreviewDeployment(github, context, env) {
-  const runId = Number(env.GITHUB_RUN_ID);
-  const attempt = Number(env.GITHUB_RUN_ATTEMPT);
-  const number = Number(env.PR_NUMBER);
-  if (
-    ![runId, attempt, number].every(
-      (value) => Number.isSafeInteger(value) && value > 0
-    )
-  )
-    return null;
-  const name = `preview-deploy-pr-${number}`;
-  const jobs = await github.paginate(
-    github.rest.actions.listJobsForWorkflowRunAttempt,
-    { ...context.repo, run_id: runId, attempt_number: attempt, per_page: 100 }
-  );
-  const own = jobs.filter((job) => job.name === name);
-  if (own.length !== 1 || !Number.isFinite(Date.parse(own[0].completed_at)))
-    return null;
-  const current = own[0];
-  const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
-    ...context.repo,
-    workflow_id: 'pr-preview-deploy.yml',
-    per_page: 100,
-  });
-  for (const run of runs) {
-    if (!Number.isSafeInteger(run.run_attempt) || run.run_attempt < 1)
-      return null;
-    for (let previous = run.run_attempt; previous >= 1; previous--) {
-      if (run.id === runId && previous === attempt) continue;
-      const others = await github.paginate(
-        github.rest.actions.listJobsForWorkflowRunAttempt,
-        {
-          ...context.repo,
-          run_id: run.id,
-          attempt_number: previous,
-          per_page: 100,
-        }
-      );
-      if (
-        others.some(
-          (job) =>
-            job.name === name &&
-            job.completed_at &&
-            (Date.parse(job.completed_at) > Date.parse(current.completed_at) ||
-              (job.completed_at === current.completed_at &&
-                job.id > current.id))
-        )
-      )
-        return null;
-    }
-  }
-  return current.conclusion;
-}
-
 export async function synchronizePreviewComment(github, context, env) {
-  // The comment job holds the same per-PR lock as storage jobs. Check the
-  // persisted deployment job, since a head SHA cannot distinguish redeploys.
-  const conclusion = await latestPreviewDeployment(github, context, env);
-  if (conclusion === 'success') {
-    if (env.DEPLOYED === 'true')
-      await publishPreviewComment(github, context, env);
-    else await removeClosedPreviewComments(github, context, env);
-  } else if (['failure', 'cancelled', 'timed_out'].includes(conclusion)) {
+  // The caller holds the per-PR lock across deployment and this AWS-free job.
+  if (
+    env.STORAGE_OUTCOME === 'removed' ||
+    env.DEPLOY_RESULT === 'failure' ||
+    env.DEPLOY_RESULT === 'cancelled'
+  ) {
     await deletePreviewComments(github, context, Number(env.PR_NUMBER));
+  } else if (
+    env.DEPLOY_RESULT === 'success' &&
+    env.STORAGE_OUTCOME === 'deployed'
+  ) {
+    await publishPreviewComment(github, context, env);
+  } else {
+    await removeClosedPreviewComments(github, context, env);
   }
 }
 

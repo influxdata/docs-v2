@@ -70,7 +70,7 @@ jobs:
 
   comment:
     needs: cleanup
-    if: needs.cleanup.outputs.removed == 'true'
+    if: always() && github.ref == 'refs/heads/master' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     concurrency:
       group: preview-write-${{ github.event.number }}
