@@ -81,11 +81,14 @@ jobs:
             echo 'FAIL: AWS granted credentials to a job without pr-preview' >&2
             exit 1
           fi
-          python - "$probe_dir/error" <<'PY'
-          import pathlib, re, sys
+          python - "$probe_dir/error" "$probe_dir/token" <<'PY'
+          import json, os, pathlib, re, sys
           error = pathlib.Path(sys.argv[1]).read_text()
           match = re.search(r'An error occurred \(([A-Za-z0-9_]+)\) when calling the AssumeRoleWithWebIdentity operation:', error)
           if not match or match[1] != 'AccessDenied':
+              redacted = error.replace(pathlib.Path(sys.argv[2]).read_text(), '[redacted token]')
+              redacted = redacted.replace(os.environ['AWS_PR_PREVIEW_TEST_ROLE_ARN'], '[preview role]')
+              print('AWS error detail:', json.dumps(redacted[:1000]), file=sys.stderr)
               raise SystemExit('FAIL: expected AWS AccessDenied; transport, token, and other errors are not a pass')
           PY
           printf 'PASS: AWS AccessDenied for %s\n' "$EXPECTED_SUBJECT"
