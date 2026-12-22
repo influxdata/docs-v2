@@ -107,7 +107,11 @@ function buildScenario() {
       if (method === scenario.github.rest.actions.listWorkflowRunArtifacts)
         return scenario.artifacts;
       if (method === scenario.github.rest.actions.listJobsForWorkflowRunAttempt)
-        return scenario.jobsByRun?.[args.run_id] || scenario.jobs;
+        return (
+          scenario.jobsByAttempt?.[`${args.run_id}:${args.attempt_number}`] ||
+          scenario.jobsByRun?.[args.run_id] ||
+          scenario.jobs
+        );
       throw new Error('Unexpected API boundary');
     },
   };
@@ -1218,4 +1222,79 @@ test('scheduled cleanup reclaims a deployed preview after retargeting and closur
       '/pr-preview/pr-123/*',
     ],
   ]);
+});
+
+test('failed or unfinished reruns cannot hide an earlier newer successful build', async () => {
+  for (const conclusion of ['failure', null, 'success']) {
+    const scenario = buildScenario();
+    scenario.newerRuns = [
+      {
+        ...scenario.run,
+        id: 9002,
+        run_attempt: 3,
+        conclusion,
+        status: conclusion === null ? 'in_progress' : 'completed',
+      },
+    ];
+    scenario.jobsByAttempt = {
+      '9002:1': [
+        {
+          name: 'preview-build',
+          conclusion: 'success',
+          completed_at: '2026-12-18T12:06:00Z',
+        },
+      ],
+      '9002:2': [{ name: 'preview-build', conclusion: 'failure' }],
+      '9002:3': [
+        {
+          name: 'preview-build',
+          conclusion: conclusion === 'success' ? 'skipped' : conclusion,
+        },
+      ],
+    };
+    assert.deepEqual(await admit(scenario), { eligible: 'false' });
+  }
+});
+
+test('scheduled cleanup also removes closed retargeted preview comments without AWS access', async (t) => {
+  const f = commandFixture(t);
+  const scenario = buildScenario();
+  commentApi(scenario);
+  scenario.pr.base.ref = 'release';
+  scenario.pr.state = 'closed';
+  scenario.comments = [
+    {
+      id: 1,
+      body: '<!-- pr-preview-comment -->',
+      user: { login: 'contributor' },
+    },
+    {
+      id: 2,
+      body: '<!-- pr-preview-comment -->',
+      user: { login: 'github-actions[bot]' },
+    },
+  ];
+  await sweepOne(scenario, { ...f.env, DRY_RUN: 'false' });
+  const job = workflow('cleanup-stale-previews.yml').jobs.comment;
+  const script = job.steps.find((step) => step.id === 'comment').with.script;
+  const run = (dry) =>
+    new AsyncFunction('github', 'context', 'process', script)(
+      scenario.github,
+      scenario.context,
+      { env: { ...f.env, DRY_RUN: dry } }
+    );
+  await run('true');
+  assert.deepEqual(scenario.deletedComments, []);
+  await run('false');
+  assert.deepEqual(scenario.deletedComments, [2]);
+  scenario.deletedComments = [];
+  scenario.pr.state = 'open';
+  await run('false');
+  assert.deepEqual(scenario.deletedComments, []);
+  assert.equal(job.environment, undefined);
+  assert.equal(job.permissions['id-token'], undefined);
+  assert.deepEqual(
+    job.concurrency,
+    workflow('cleanup-stale-previews.yml').jobs.cleanup.concurrency
+  );
 });

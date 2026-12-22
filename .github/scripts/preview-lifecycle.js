@@ -126,30 +126,34 @@ export async function admitBuild(github, context, requestedRunId) {
     if (
       other.id === run.id ||
       other.head_sha !== run.head_sha ||
-      other.conclusion !== 'success' ||
       other.head_repository?.id !== repository.id ||
       !other.pull_requests?.some((entry) => entry.number === pr.number)
     )
       continue;
-    const otherJobs = await github.paginate(
-      github.rest.actions.listJobsForWorkflowRunAttempt,
-      {
-        ...context.repo,
-        run_id: other.id,
-        attempt_number: other.run_attempt,
-        per_page: 100,
+    if (!Number.isSafeInteger(other.run_attempt) || other.run_attempt < 1)
+      return null;
+    // The latest rerun may fail or still be running; prior successes still count.
+    for (let attempt = other.run_attempt; attempt >= 1; attempt--) {
+      const otherJobs = await github.paginate(
+        github.rest.actions.listJobsForWorkflowRunAttempt,
+        {
+          ...context.repo,
+          run_id: other.id,
+          attempt_number: attempt,
+          per_page: 100,
+        }
+      );
+      for (const job of otherJobs) {
+        if (job.name !== 'preview-build' || job.conclusion !== 'success')
+          continue;
+        const otherCompleted = Date.parse(job.completed_at);
+        if (
+          !Number.isFinite(otherCompleted) ||
+          otherCompleted > completed ||
+          (otherCompleted === completed && other.id > run.id)
+        )
+          return null;
       }
-    );
-    for (const job of otherJobs) {
-      if (job.name !== 'preview-build' || job.conclusion !== 'success')
-        continue;
-      const otherCompleted = Date.parse(job.completed_at);
-      if (
-        !Number.isFinite(otherCompleted) ||
-        otherCompleted > completed ||
-        (otherCompleted === completed && other.id > run.id)
-      )
-        return null;
     }
   }
   return {

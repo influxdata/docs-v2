@@ -126,3 +126,41 @@ jobs:
             const { cleanupPreview } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
             const removed = await cleanupPreview(github, context, process.env);
             await core.summary.addRaw(`PR #${process.env.PR_NUMBER}: ${process.env.DRY_RUN === 'true' ? 'dry run; no files deleted' : removed ? 'removed' : 'kept'}`).write();
+
+  comment:
+    needs: [inventory, cleanup]
+    if: always() && needs.inventory.result == 'success' && needs.inventory.outputs.numbers != '[]' && github.ref == 'refs/heads/master'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        pr: ${{ fromJSON(needs.inventory.outputs.numbers) }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: preview-write-${{ matrix.pr }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ matrix.pr }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+    steps:
+      - name: Checkout trusted comment cleanup instructions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/preview-lifecycle.js
+            .github/scripts/preview-comment.js
+            package.json
+          sparse-checkout-cone-mode: false
+      - name: Remove closed preview bot comments
+        id: comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { removeClosedPreviewComments } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            if (process.env.DRY_RUN !== 'true') await removeClosedPreviewComments(github, context, process.env);
