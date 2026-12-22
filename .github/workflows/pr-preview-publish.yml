@@ -1,0 +1,166 @@
+# Called only by the default-branch controller while its per-PR lock is held.
+# Keep storage credentials and comment permissions in separate jobs.
+name: Publish PR Preview
+
+on:
+  workflow_call:
+    inputs:
+      pr-number:
+        required: true
+        type: string
+      head-sha:
+        required: true
+        type: string
+      run-id:
+        required: true
+        type: string
+      run-attempt:
+        required: true
+        type: string
+      artifact-id:
+        required: true
+        type: string
+    secrets:
+      STAGING_BUCKET:
+        required: true
+      STAGING_CF_DISTRIBUTION_ID:
+        required: true
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: preview-storage-pr-${{ inputs.pr-number }}
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: pr-preview
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      id-token: write
+    outputs:
+      outcome: ${{ steps.deploy.outputs.outcome }}
+      metadata: ${{ steps.metadata.outputs.metadata }}
+    env:
+      BUILD_RUN_ID: ${{ inputs.run-id }}
+      BUILD_RUN_ATTEMPT: ${{ inputs.run-attempt }}
+      PR_NUMBER: ${{ inputs.pr-number }}
+      HEAD_SHA: ${{ inputs.head-sha }}
+      ARTIFACT_ID: ${{ inputs.artifact-id }}
+      STAGING_BUCKET: ${{ secrets.STAGING_BUCKET }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      CF_DISTRIBUTION_ID: ${{ secrets.STAGING_CF_DISTRIBUTION_ID }}
+    steps:
+      - name: Checkout trusted deployment instructions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/preview-lifecycle.js
+            .github/scripts/preview-comment.js
+            .github/scripts/verify-preview-artifact.py
+            .s3deploy.yml
+            package.json
+          sparse-checkout-cone-mode: false
+      - name: Download admitted artifact as an unopened archive
+        id: artifact
+        env:
+          ARTIFACT_ID: ${{ inputs.artifact-id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location \
+            --max-filesize 5368709120 --max-time 600 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" \
+            --output "$RUNNER_TEMP/preview.zip"
+      - name: Verify static preview data before extraction
+        id: verify
+        run: python .github/scripts/verify-preview-artifact.py "$RUNNER_TEMP/preview.zip" "$RUNNER_TEMP/preview-artifact"
+      - name: Install checksum-verified s3deploy
+        env:
+          S3DEPLOY_VERSION: '2.11.0'
+          S3DEPLOY_VERSION_HASH: 'd3566a6a56735ea5710cf22c35f8f411164e6efc22ded98743a1d7a5a21c740e'
+        run: |
+          mkdir -p "$RUNNER_TEMP/s3deploy"
+          cd "$RUNNER_TEMP/s3deploy"
+          ARCHIVE="s3deploy_${S3DEPLOY_VERSION}_linux-amd64.tar.gz"
+          curl --fail --silent --show-error --location \
+            "https://github.com/bep/s3deploy/releases/download/v${S3DEPLOY_VERSION}/${ARCHIVE}" \
+            --output "$ARCHIVE"
+          echo "$S3DEPLOY_VERSION_HASH  $ARCHIVE" | sha256sum --check --status
+          tar -xzf "$ARCHIVE" s3deploy
+      - name: Validate AWS account configuration
+        env:
+          EXPECTED_AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+        run: |
+          if ! [[ "$EXPECTED_AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]; then
+            echo "Set the pr-preview Environment variable AWS_ACCOUNT_ID to the expected 12-digit account ID." >&2
+            exit 1
+          fi
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_PR_PREVIEW_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          role-duration-seconds: 900
+          role-session-name: pr-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          unset-current-credentials: true
+      - name: Deploy current preview and recheck PR state
+        id: deploy
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          # Retry transient GitHub reads, including the post-upload state check.
+          # This retries HTTP requests, not the uploader or the whole script.
+          retries: 3
+          script: |
+            const { deployPreview } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            core.setOutput('outcome', await deployPreview(github, context, process.env));
+      - name: Read bounded display-only preview metadata
+        id: metadata
+        if: steps.deploy.outputs.outcome == 'deployed'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { readPreviewMetadata } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            const { metadata, transferSeconds } = readPreviewMetadata(process.env);
+            core.setOutput('metadata', JSON.stringify(metadata));
+            if (transferSeconds !== null) {
+              await core.summary.addRaw(`Preview artifact upload, build completion, scheduling, and download: ${transferSeconds}s`).write();
+            }
+
+  comment:
+    needs: deploy
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ inputs.pr-number }}
+      HEAD_SHA: ${{ inputs.head-sha }}
+      PREVIEW_METADATA: ${{ needs.deploy.outputs.metadata }}
+      STORAGE_OUTCOME: ${{ needs.deploy.outputs.outcome }}
+      DEPLOY_RESULT: ${{ needs.deploy.result }}
+    steps:
+      - name: Checkout trusted comment helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/preview-lifecycle.js
+            .github/scripts/preview-comment.js
+            package.json
+          sparse-checkout-cone-mode: false
+      - name: Synchronize preview comment
+        id: comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { synchronizePreviewComment } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            await synchronizePreviewComment(github, context, process.env);
