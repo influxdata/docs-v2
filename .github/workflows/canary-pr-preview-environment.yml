@@ -1,0 +1,24 @@
+# Disposable branch-policy test. Close the PR without merging this workflow.
+name: Canary PR request for protected preview Environment
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - '.github/workflows/canary-pr-preview-environment.yml'
+
+permissions: {}
+
+jobs:
+  request-protected-environment:
+    name: Expected rejection of PR Environment request
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: pr-preview
+    permissions: {}
+    steps:
+      - name: Fail if GitHub admits the PR job
+        run: |
+          echo 'FAIL: the PR job unexpectedly passed the pr-preview Environment gate.' >&2
+          exit 1
