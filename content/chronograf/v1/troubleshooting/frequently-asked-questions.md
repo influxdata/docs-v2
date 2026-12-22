@@ -8,7 +8,14 @@ menu:
     parent: Troubleshoot
 aliases:
   - /chronograf/latest/guides/transition-web-admin-interface/
+  - /chronograf/v1/guides/transition-web-admin-interface/
 ---
+
+## How do I transition from the InfluxDB web admin interface to Chronograf?
+
+InfluxDB OSS and InfluxDB Enterprise v1 don't include the web admin interface in versions 1.3 and later.
+Chronograf replaces it with tools for querying data, writing data, and managing databases.
+For the migration steps, see [Transitioning from the InfluxDB Web Admin Interface](https://archive.docs.influxdata.com/chronograf/v1.5/administration/transition-web-admin-interface/) in the InfluxData documentation archive.
 
 ## How do I connect Chronograf to an InfluxDB Enterprise cluster?
 
