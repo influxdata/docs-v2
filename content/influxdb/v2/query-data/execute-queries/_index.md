@@ -8,10 +8,11 @@ menu:
     name: Execute queries
     parent: Query data
 influxdb/v2/tags: [query]
+related:
+  - /influxdb/v2/query-data/flux/
+  - /influxdb/v2/query-data/common-queries/
 ---
 
 There are multiple ways to execute queries with InfluxDB. Choose from the following options:
 
 {{< children >}}
-
-
