@@ -137,6 +137,7 @@ test('identity-provider and transport errors never count as AWS denial', (t) => 
     const run = probe(t, masterSubject, { result });
     assert.notEqual(run.status, 0);
     assert.match(run.stderr, /expected AWS AccessDenied/);
+    assert.ok(run.stderr.includes(result));
     assert.equal(run.summary, '');
   }
   const run = probe(t, prSubject, { curlFailure: true });
