@@ -1,0 +1,19 @@
+# This PR-context workflow only emits a signal; it has no deployment capability.
+name: Remove Closed PR Preview
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  signal:
+    name: close-pr-${{ github.event.number }}
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: none
+    steps:
+      - name: Emit close signal without checking out PR code
+        run: echo 'A PR closed; the default-branch controller validates cleanup eligibility.'
