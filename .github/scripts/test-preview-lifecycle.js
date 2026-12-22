@@ -1082,3 +1082,59 @@ test('AWS account configuration is validated before credentials are requested', 
     }
   }
 });
+
+test('malformed transfer timestamps cannot fail the display metadata workflow step', async (t) => {
+  const f = commandFixture(t);
+  mkdirSync(join(f.env.RUNNER_TEMP, 'preview-artifact'));
+  const script = workflow('pr-preview-deploy.yml').jobs.deploy.steps.find(
+    (step) => step.id === 'metadata'
+  ).with.script;
+  for (const transferStartedAt of [
+    { toString: null },
+    { valueOf: null, toString: null },
+    [],
+    '123',
+    null,
+  ]) {
+    writeFileSync(
+      join(f.env.RUNNER_TEMP, 'preview-artifact/preview-metadata.json'),
+      JSON.stringify({ pages: ['/safe/'], buildTime: '42s', transferStartedAt })
+    );
+    const outputs = {};
+    let summaries = 0;
+    await new AsyncFunction('core', 'process', script)(
+      {
+        setOutput: (name, value) => {
+          outputs[name] = value;
+        },
+        summary: {
+          addRaw() {
+            summaries++;
+            return this;
+          },
+          async write() {},
+        },
+      },
+      { env: f.env }
+    );
+    assert.deepEqual(JSON.parse(outputs.metadata), {
+      pages: ['/safe/'],
+      buildTime: '42s',
+    });
+    assert.equal(summaries, 0);
+  }
+});
+
+test('preview publication and closed-comment cleanup share the per-PR storage queue', () => {
+  for (const [filename, storageJob] of [
+    ['pr-preview-deploy.yml', 'deploy'],
+    ['pr-preview-close.yml', 'cleanup'],
+  ]) {
+    const jobs = workflow(filename).jobs;
+    assert.deepEqual(jobs.comment.concurrency, jobs[storageJob].concurrency);
+    assert.equal(jobs.comment.concurrency.queue, 'max');
+    assert.equal(jobs.comment.concurrency['cancel-in-progress'], false);
+    assert.equal(jobs.comment.permissions['id-token'], undefined);
+    assert.equal(jobs.comment.environment, undefined);
+  }
+});

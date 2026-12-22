@@ -277,6 +277,9 @@ export function readPreviewMetadata(env) {
   )
     metadata.buildTime = input.buildTime;
   const started = input?.transferStartedAt;
+  if (!Number.isSafeInteger(started) || started <= 0) {
+    return { metadata, transferSeconds: null };
+  }
   const elapsed = Date.now() - started;
   return {
     metadata,

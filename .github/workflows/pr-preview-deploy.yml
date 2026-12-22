@@ -166,6 +166,10 @@ jobs:
     needs: [admit, deploy]
     if: needs.deploy.result == 'success'
     runs-on: ubuntu-latest
+    concurrency:
+      group: preview-write-${{ needs.admit.outputs.pr-number }}
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       pull-requests: write

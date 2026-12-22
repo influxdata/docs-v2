@@ -72,6 +72,10 @@ jobs:
     needs: cleanup
     if: needs.cleanup.outputs.removed == 'true'
     runs-on: ubuntu-latest
+    concurrency:
+      group: preview-write-${{ github.event.number }}
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       pull-requests: write
