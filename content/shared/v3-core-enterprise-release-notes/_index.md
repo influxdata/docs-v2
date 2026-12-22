@@ -6,6 +6,112 @@
 > All updates to Core are automatically included in Enterprise.
 > The Enterprise sections below only list updates exclusive to Enterprise.
 
+## v3.13.0
+
+<!-- Add the release date and edition notes before merging. -->
+
+### Core
+
+### Enterprise
+
+## v3.12.4 {date="2026-12-17"}
+
+<!-- Written from the influxdb_pro v3.12.4 tag (8ddf93d3c1), compared with v3.12.3 (f1be18d166). Core v3.12.4 is the influxdb tag at 4f12e593bd. -->
+
+### Core
+
+#### Bug fixes
+
+- **Expired S3 credentials weren't reloaded for `HEAD` requests**: With [`--aws-credentials-file`](/influxdb3/version/reference/config-options/#aws-credentials-file), the server now reloads the file and retries once when S3 answers a `HEAD` request with `400`.
+  Previously, a `HEAD` request signed with an expired token failed without a reload, while `GET` and `PUT` requests recovered.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+#### Features
+
+- **Limit the memory that file indexes use (Parquet engine)**: The new [`--compacted-data-max-generation-detail-size`](/influxdb3/enterprise/reference/config-options/#compacted-data-max-generation-detail-size) option skips loading the [file index](/influxdb3/enterprise/admin/file-index/) of any compacted generation whose stored detail is larger than the size you set.
+  Query results don't change, but queries scan all of that generation's files in the queried time range.
+  The new `generation_detail_size_bytes` column in `system.compacted_data` shows the size of each generation.
+- **Less memory to apply compaction updates (Parquet engine)**: A node that loads a compaction update no longer copies a table's file index when none of the table's compacted generations changed.
+  Previously, every update copied the index, which briefly doubled the memory it used.
+
+#### Bug fixes
+
+- **Queries returned expired rows (Parquet engine)**: Table queries now exclude every row older than the [retention](/influxdb3/enterprise/reference/internals/data-retention/) cutoff, which fixes the v3.12.3 known issue.
+  Previously, if a Parquet file held rows on both sides of the cutoff, queries returned its expired rows too.
+- **Node started without WAL files it couldn't read (upgraded storage engine)**: An ingest node now [refuses to start](/influxdb3/enterprise/admin/recover-node/#if-the-node-cant-read-a-wal-file) if it can't read or parse a WAL file that it needs to replay.
+  The startup error names the file.
+  Previously, the node skipped the file, so its acknowledged writes were lost, and the node could overwrite it.
+- **WAL files could be overwritten (upgraded storage engine)**: A node now exits instead of overwriting a WAL file that it didn't write, such as one from another process running with the same `--node-id`.
+  Previously, the new file silently replaced the existing one, and the acknowledged writes in it could be lost.
+- **Row deletes refused after 1000 requests (upgraded storage engine)**: The limit of 1000 pending [row deletes](/influxdb3/enterprise/admin/delete-data/) now counts from the oldest request that's still pending.
+  Previously, completed requests also counted, so a cluster refused every request after its 1000th with `too many pending delete requests`.
+  Upgrade every node, not only the compactor.
+- **Queries missed rows from deferred snapshots (upgraded storage engine)**: A query node now loads the rows of [deferred snapshots](/influxdb3/enterprise/reference/storage-engine-config-options/#deferred-snapshot-recovery) at startup, and a `--mode all` node keeps them queryable until it restarts or its buffer fills.
+  Until a deferred snapshot is compacted, queries can return older or deleted values from it.
+  Previously, restarted query nodes and `--mode all` nodes omitted the rows.
+- **Restarted query node missed rows during a compaction backlog (upgraded storage engine)**: At startup, a query node now loads uncompacted snapshots up to a metadata budget: one-eighth of `--replica-max-buffer-size`, or 128 MiB times the number of ingest nodes if that's larger.
+  A large backlog makes startup slower.
+  Previously, it loaded only the newest 10,000 per ingest node, so queries missed older rows until compaction caught up.
+- **Compaction retried forever when its input exceeded the file cache (upgraded storage engine)**: A merge whose input is larger than the compactor's entire [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size) budget now fails with an error that reports both sizes, and any snapshots in it are deferred.
+  Increase the budget, and then [recover the deferred snapshots](/influxdb3/enterprise/reference/storage-engine-config-options/#deferred-snapshot-recovery).
+  Previously, the compactor retried the merge indefinitely, which could block other compaction in the same time window.
+- **Overwrites lost in a compactor's first read of a node (Parquet engine)**: The first time a compactor reads an ingest node's snapshots, it now loads them oldest first, so the latest write to a series and timestamp wins.
+  Previously, if the original and the overwrite were in different snapshots, compaction could keep the older value.
+- **Gen1 files skipped after failed compactions (Parquet engine)**: If failures end a compaction cycle before it reaches a table, the compactor now keeps track of that table's new Gen1 files.
+  Previously, it could skip them permanently, so their rows dropped out of query results after the table's next compaction, and [Gen1 file cleanup](/influxdb3/enterprise/admin/gen1-file-cleanup/) could then delete the files.
+- **Recent data stayed in L1 under steady writes (upgraded storage engine)**: The compactor now promotes L1 data to L2 when at least two L1 run sets are too large to merge further.
+  Previously, run sets just under the 1 GiB target could stay in L1 until final compaction, so queries read more files and could fail with `file access cache budget exhausted`.
+- **Query nodes cached files they no longer needed (upgraded storage engine)**: A query node now removes a snapshot's gen0 files from its file cache once the snapshot is compacted.
+  Previously, those files could hold cache space for up to 24 hours by default.
+- Other bug fixes and performance improvements
+
+## v3.11.11 {date="2026-12-17"}
+
+<!-- Written from the influxdb_pro v3.11.11 tag (36dfdcc25c), compared with v3.11.10 (92dcd2745f). Core v3.11.11 is the influxdb tag at 52182ea6ee. -->
+
+### Core
+
+#### Bug fixes
+
+- **Expired S3 credentials weren't reloaded for `HEAD` requests**: With [`--aws-credentials-file`](/influxdb3/version/reference/config-options/#aws-credentials-file), the server now reloads the file and retries once when S3 answers a `HEAD` request with `400`.
+  Previously, a `HEAD` request signed with an expired token failed without a reload, while `GET` and `PUT` requests recovered.
+- Other bug fixes and performance improvements
+
+### Enterprise
+
+#### Features
+
+- **Less memory to apply compaction updates (Parquet engine)**: A node that loads a compaction update no longer copies a table's file index when none of the table's compacted generations changed.
+  Previously, every update copied the index, which briefly doubled the memory it used.
+
+#### Bug fixes
+
+- **Queries returned expired rows (Parquet engine)**: Table queries now exclude every row older than the [retention](/influxdb3/enterprise/reference/internals/data-retention/) cutoff.
+  Previously, if a Parquet file held rows on both sides of the cutoff, queries returned its expired rows too.
+- **Node started without WAL files it couldn't read (upgraded storage engine)**: An ingest node now [refuses to start](/influxdb3/enterprise/admin/recover-node/#if-the-node-cant-read-a-wal-file) if it can't read or parse a WAL file that it needs to replay.
+  The startup error names the file.
+  Previously, the node skipped the file, so its acknowledged writes were lost, and the node could overwrite it.
+- **WAL files could be overwritten (upgraded storage engine)**: A node now exits instead of overwriting a WAL file that it didn't write, such as one from another process running with the same `--node-id`.
+  Previously, the new file silently replaced the existing one, and the acknowledged writes in it could be lost.
+- **Row deletes refused after 1000 requests (upgraded storage engine)**: The limit of 1000 pending [row deletes](/influxdb3/enterprise/admin/delete-data/) now counts from the oldest request that's still pending.
+  Previously, completed requests also counted, so a cluster refused every request after its 1000th with `too many pending delete requests`.
+  Upgrade every node, not only the compactor.
+- **Queries missed rows from deferred snapshots (upgraded storage engine)**: A query node now loads the rows of [deferred snapshots](/influxdb3/enterprise/reference/storage-engine-config-options/#deferred-snapshot-recovery) at startup, and a `--mode all` node keeps them queryable until it restarts or its buffer fills.
+  Until a deferred snapshot is compacted, queries can return older or deleted values from it.
+  Previously, restarted query nodes and `--mode all` nodes omitted the rows.
+- **Restarted query node missed rows during a compaction backlog (upgraded storage engine)**: At startup, a query node now loads uncompacted snapshots up to a metadata budget: one-eighth of `--replica-max-buffer-size`, or 128 MiB times the number of ingest nodes if that's larger.
+  A large backlog makes startup slower.
+  Previously, it loaded only the newest 10,000 per ingest node, so queries missed older rows until compaction caught up.
+- **Compaction retried forever when its input exceeded the file cache (upgraded storage engine)**: A merge whose input is larger than the compactor's entire [`--file-cache-size`](/influxdb3/enterprise/reference/config-options/#file-cache-size) budget now fails with an error that reports both sizes, and any snapshots in it are deferred.
+  Increase the budget, and then [recover the deferred snapshots](/influxdb3/enterprise/reference/storage-engine-config-options/#deferred-snapshot-recovery).
+  Previously, the compactor retried the merge indefinitely, which could block other compaction in the same time window.
+- **File cache eviction during queries (upgraded storage engine)**: When a query needs space in a full file cache, it now waits for any eviction in progress.
+  The cache evicts the least recently read entries first and stops when it frees enough space.
+  Previously, the cache evicted the earliest-loaded entries first, and queries could fail with `file access cache budget exhausted` while another eviction was running.
+- Other bug fixes and performance improvements
+
 ## v3.12.3 {date="2026-11-20"}
 
 <!-- Written from the influxdb_pro v3.12.3 tag (f1be18d166), compared by tree with v3.12.2 (f1972a0ff7). Core v3.12.3 is the influxdb tag at 51f4ac865b. -->
@@ -64,6 +170,7 @@ Additional Enterprise-specific updates:
   those rows from a query, add a lower bound on `time` that matches the retention
   cutoff. This filter doesn't delete data. For more information, see
   [Data retention in InfluxDB 3 Enterprise](/influxdb3/enterprise/reference/internals/data-retention/).
+  Fixed in v3.12.4 and v3.11.11.
 
 ## v3.11.10 {date="2026-11-20"}
 
