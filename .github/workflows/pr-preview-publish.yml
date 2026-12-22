@@ -113,6 +113,9 @@ jobs:
         id: deploy
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
+          # Retry transient GitHub reads, including the post-upload state check.
+          # This retries HTTP requests, not the uploader or the whole script.
+          retries: 3
           script: |
             const { deployPreview } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
             core.setOutput('outcome', await deployPreview(github, context, process.env));
