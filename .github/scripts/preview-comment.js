@@ -173,3 +173,5 @@ export async function deletePreviewComment(github, context) {
     console.log(`Deleted comment: ${existingComment.id}`);
   }
 }
+
+// Disposable preview trust canary 20261222-194813; close without merging.
