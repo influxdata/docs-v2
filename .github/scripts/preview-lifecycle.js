@@ -305,7 +305,28 @@ export function readPreviewMetadata(env) {
 }
 
 export async function synchronizePreviewComment(github, context, env) {
-  // The caller holds the per-PR lock across deployment and this AWS-free job.
+  // The pair lock prevents intervening storage jobs. A comment-only retry must
+  // also refuse outputs reused from a previous attempt after the lock released.
+  const attempt = Number(env.GITHUB_RUN_ATTEMPT);
+  const jobs = await github.paginate(
+    github.rest.actions.listJobsForWorkflowRunAttempt,
+    {
+      ...context.repo,
+      run_id: Number(env.GITHUB_RUN_ID),
+      attempt_number: attempt,
+      per_page: 100,
+    }
+  );
+  const name = `preview-storage-pr-${env.PR_NUMBER}`;
+  if (
+    !jobs.some(
+      (job) =>
+        job.run_attempt === attempt &&
+        (job.name === name || job.name.endsWith(` / ${name}`)) &&
+        job.status === 'completed'
+    )
+  )
+    return;
   if (
     env.STORAGE_OUTCOME === 'removed' ||
     env.DEPLOY_RESULT === 'failure' ||

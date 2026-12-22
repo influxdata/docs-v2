@@ -364,6 +364,8 @@ if (process.argv[2] === 's3api') console.log(process.env.AWS_LIST_FIXTURE || '{}
       PR_NUMBER: '123',
       HEAD_SHA: sha,
       ARTIFACT_ID: '55',
+      GITHUB_RUN_ID: '7000',
+      GITHUB_RUN_ATTEMPT: '1',
       STORAGE_OUTCOME: 'deployed',
       DEPLOY_RESULT: 'success',
       STAGING_BUCKET: 'staging.example',
@@ -593,6 +595,13 @@ test('build artifact carries static files and display metadata, never uploader c
 });
 
 function commentApi(scenario) {
+  scenario.currentControllerJobs = [
+    {
+      name: 'deploy / preview-storage-pr-123',
+      run_attempt: 1,
+      status: 'completed',
+    },
+  ];
   scenario.comments = [];
   scenario.writtenComments = [];
   scenario.deletedComments = [];
@@ -613,7 +622,10 @@ function commentApi(scenario) {
   scenario.github.paginate = async (method, args) =>
     method === scenario.github.rest.issues.listComments
       ? scenario.comments
-      : paginate(method, args);
+      : method === scenario.github.rest.actions.listJobsForWorkflowRunAttempt &&
+          args.run_id === 7000
+        ? scenario.currentControllerJobs
+        : paginate(method, args);
 }
 async function comment(scenario, env) {
   const script = workflow('pr-preview-publish.yml').jobs.comment.steps.find(
@@ -1312,7 +1324,9 @@ test('comment synchronization does not scan controller history while holding the
   const f = commandFixture(t);
   const scenario = buildScenario();
   commentApi(scenario);
-  scenario.github.rest.actions = {};
+  scenario.github.rest.actions.listWorkflowRuns = () => {
+    throw new Error('Controller history is forbidden');
+  };
   await comment(scenario, f.env);
   assert.equal(scenario.writtenComments.length, 1);
 });
@@ -1432,4 +1446,61 @@ test('closed comment cleanup still runs when deletion succeeds but invalidation 
   assert.doesNotMatch(closed.jobs.comment.if, /outputs.removed/);
   await closeComments(scenario, f.env);
   assert.deepEqual(scenario.deletedComments, [2]);
+});
+
+test('retrying only an old failed comment job cannot publish or delete comments for a newer deployment', async (t) => {
+  const f = commandFixture(t);
+  for (const [result, jobs] of [
+    ['success', []],
+    ['failure', []],
+    [
+      'success',
+      [
+        {
+          name: 'deploy / preview-storage-pr-123',
+          run_attempt: 1,
+          status: 'completed',
+        },
+      ],
+    ],
+    [
+      'failure',
+      [
+        {
+          name: 'deploy / preview-storage-pr-123',
+          run_attempt: 1,
+          status: 'completed',
+        },
+      ],
+    ],
+  ]) {
+    const scenario = buildScenario();
+    commentApi(scenario);
+    scenario.comments = [
+      {
+        id: 2,
+        body: '<!-- pr-preview-comment --> DEPLOYED',
+        user: { login: 'github-actions[bot]' },
+      },
+    ];
+    // GitHub reuses the successful dependency when rerunning only failed jobs.
+    // The current attempt therefore has no storage job of its own.
+    scenario.currentControllerJobs = jobs;
+    await comment(scenario, {
+      ...f.env,
+      GITHUB_RUN_ATTEMPT: '2',
+      DEPLOY_RESULT: result,
+    });
+    assert.deepEqual(scenario.writtenComments, []);
+    assert.deepEqual(scenario.deletedComments, []);
+  }
+});
+
+test('a full rerun can publish after its own storage job completes', async (t) => {
+  const f = commandFixture(t);
+  const scenario = buildScenario();
+  commentApi(scenario);
+  scenario.currentControllerJobs[0].run_attempt = 2;
+  await comment(scenario, { ...f.env, GITHUB_RUN_ATTEMPT: '2' });
+  assert.equal(scenario.writtenComments.length, 1);
 });

@@ -30,6 +30,7 @@ permissions: {}
 
 jobs:
   deploy:
+    name: preview-storage-pr-${{ inputs.pr-number }}
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: pr-preview
@@ -134,6 +135,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
       pull-requests: write
     env:
       PR_NUMBER: ${{ inputs.pr-number }}
