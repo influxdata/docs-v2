@@ -1,0 +1,84 @@
+# Requires a pr-preview Environment restricted to the master branch.
+# Set its AWS_PR_PREVIEW_ROLE_ARN and AWS_ACCOUNT_ID variables for the staging role.
+name: Deploy PR Preview
+
+on:
+  # Default-branch controller only. Admission validates run/PR/artifact identity;
+  # the verifier extracts static data, never PR deployment instructions.
+  # Enforced by test-preview-lifecycle.js and test-preview-artifact.py.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: ['PR Preview']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful PR Preview build run ID to deploy
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  admit:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      eligible: ${{ steps.admit.outputs.eligible }}
+      pr-number: ${{ steps.admit.outputs.pr-number }}
+      head-sha: ${{ steps.admit.outputs.head-sha }}
+      run-id: ${{ steps.admit.outputs.run-id }}
+      run-attempt: ${{ steps.admit.outputs.run-attempt }}
+      artifact-id: ${{ steps.admit.outputs.artifact-id }}
+    steps:
+      - name: Checkout trusted preview controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/preview-lifecycle.js
+            .github/scripts/preview-comment.js
+            package.json
+          sparse-checkout-cone-mode: false
+      - name: Admit completed PR build
+        id: admit
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        with:
+          script: |
+            const { admitBuild } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            const result = await admitBuild(github, context, process.env.BUILD_RUN_ID);
+            core.setOutput('eligible', result ? 'true' : 'false');
+            if (result) {
+              for (const [name, value] of Object.entries(result)) core.setOutput(name, value);
+            }
+
+  # Hold the storage lock until both jobs finish. Locking the individual jobs
+  # permits another deployment to delete files before a success comment posts.
+  deploy:
+    needs: admit
+    if: needs.admit.outputs.eligible == 'true' && github.ref == 'refs/heads/master'
+    concurrency:
+      group: preview-write-${{ needs.admit.outputs.pr-number }}
+      cancel-in-progress: false
+      queue: max
+    uses: ./.github/workflows/pr-preview-publish.yml
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+      id-token: write
+    with:
+      pr-number: ${{ needs.admit.outputs.pr-number }}
+      head-sha: ${{ needs.admit.outputs.head-sha }}
+      run-id: ${{ needs.admit.outputs.run-id }}
+      run-attempt: ${{ needs.admit.outputs.run-attempt }}
+      artifact-id: ${{ needs.admit.outputs.artifact-id }}
+    secrets:
+      STAGING_BUCKET: ${{ secrets.STAGING_BUCKET }}
+      STAGING_CF_DISTRIBUTION_ID: ${{ secrets.STAGING_CF_DISTRIBUTION_ID }}
