@@ -364,17 +364,17 @@ async function publishPreviewComment(github, context, env, status = 'success') {
     return;
   const metadata =
     status === 'success' ? JSON.parse(env.PREVIEW_METADATA || '{}') : {};
-  const body =
-    generatePreviewComment({
-      ...metadata,
-      status,
-      errorMessage:
-        'Preview deployment failed or was cancelled. See the controller run below for details.',
-      previewUrl: `https://test2.docs.influxdata.com/pr-preview/pr-${number}/`,
-    }) +
-    (status === 'failed'
-      ? `\n\n[Deployment run](https://github.com/influxdata/docs-v2/actions/runs/${Number(env.GITHUB_RUN_ID)}/attempts/${Number(env.GITHUB_RUN_ATTEMPT)})`
-      : '');
+  const body = generatePreviewComment({
+    ...metadata,
+    status,
+    errorMessage:
+      'Preview deployment failed or was cancelled. See the controller run below for details.',
+    deploymentRunUrl:
+      status === 'failed'
+        ? `https://github.com/influxdata/docs-v2/actions/runs/${Number(env.GITHUB_RUN_ID)}/attempts/${Number(env.GITHUB_RUN_ATTEMPT)}`
+        : undefined,
+    previewUrl: `https://test2.docs.influxdata.com/pr-preview/pr-${number}/`,
+  });
   const comments = await github.paginate(github.rest.issues.listComments, {
     ...context.repo,
     issue_number: number,

@@ -1352,6 +1352,11 @@ test('a failed deployment replaces success with a visible failure and controller
   assert.deepEqual(scenario.deletedComments, [2]);
   assert.equal(scenario.writtenComments.length, 1);
   assert.match(scenario.writtenComments[0].body, /FAILED/);
+  assert.match(scenario.writtenComments[0].body, /### Deployment error/);
+  assert.doesNotMatch(
+    scenario.writtenComments[0].body,
+    /Build Error|\]\(https:\/\/github.com\/influxdata\/docs-v2\/actions\)/
+  );
   assert.match(
     scenario.writtenComments[0].body,
     /https:\/\/github.com\/influxdata\/docs-v2\/actions\/runs\/7000\/attempts\/1/
