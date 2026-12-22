@@ -32,5 +32,5 @@ jobs:
         run: yarn install --frozen-lockfile --ignore-scripts
       - name: Test preview admission, upload, and cleanup boundaries
         run: |
-          node --test .github/scripts/test-preview-isolation.js .github/scripts/test-preview-lifecycle.js
+          node --test .github/scripts/test-preview-isolation.js .github/scripts/test-preview-lifecycle.js .github/scripts/test-preview-access.js
           python .github/scripts/test-preview-artifact.py

@@ -1,0 +1,98 @@
+# Verification target: repository variable PR_PREVIEW_VERIFY_ROLE_ARN.
+# Seed it from pr-preview's AWS_PR_PREVIEW_ROLE_ARN before opening the probe PR.
+name: Verify PR Preview AWS denial
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - '.github/workflows/pr-preview-access.yml'
+      - '.github/scripts/test-preview-access.js'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  deny:
+    name: Reject legacy ${{ github.event_name == 'pull_request' && 'PR' || 'master' }} subject
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       !github.event.pull_request.draft) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    env:
+      AWS_PR_PREVIEW_TEST_ROLE_ARN: ${{ vars.PR_PREVIEW_VERIFY_ROLE_ARN }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      AWS_PAGER: ''
+      AWS_MAX_ATTEMPTS: '1'
+      AWS_EC2_METADATA_DISABLED: 'true'
+      EXPECTED_SUBJECT: ${{ github.event_name == 'pull_request' && format('repo:{0}:pull_request', github.repository) || format('repo:{0}:ref:refs/heads/master', github.repository) }}
+    steps:
+      # Deliberately no checkout, dependency execution, or Environment.
+      - name: Require AWS to deny the real legacy OIDC subject
+        id: probe
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+          unset AWS_PROFILE AWS_DEFAULT_PROFILE AWS_ROLE_ARN AWS_WEB_IDENTITY_TOKEN_FILE
+          python - <<'PY'
+          import os, re
+          role = os.environ['AWS_PR_PREVIEW_TEST_ROLE_ARN']
+          if not re.fullmatch(r'arn:aws:iam::[0-9]{12}:role/docs-v2-pr-preview', role):
+              raise SystemExit('FAIL: configure PR_PREVIEW_VERIFY_ROLE_ARN for the preview role')
+          PY
+          umask 077
+          probe_dir=$(mktemp -d "$RUNNER_TEMP/preview-denial.XXXXXX")
+          trap 'rm -rf "$probe_dir"' EXIT
+          oidc_token=$(curl --fail --silent --show-error \
+            --connect-timeout 10 --max-time 30 --retry 2 \
+            --header "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" \
+            | jq --exit-status --raw-output '.value | strings | select(length > 0)')
+          printf '::add-mask::%s\n' "$oidc_token"
+          printf '%s' "$oidc_token" > "$probe_dir/token"
+          unset oidc_token
+          python - "$probe_dir/token" <<'PY'
+          import base64, json, os, pathlib, sys
+          encoded = pathlib.Path(sys.argv[1]).read_text().split('.')[1]
+          claims = json.loads(base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4)))
+          # AWS validates the signature; this check prevents testing the wrong subject.
+          if (claims.get('iss') != 'https://token.actions.githubusercontent.com' or
+                  claims.get('aud') != 'sts.amazonaws.com' or
+                  claims.get('sub') != os.environ['EXPECTED_SUBJECT']):
+              raise SystemExit('FAIL: OIDC claims do not match the intended legacy subject and audience')
+          print('Verified token subject:', os.environ['EXPECTED_SUBJECT'])
+          PY
+          if aws sts assume-role-with-web-identity \
+            --no-sign-request \
+            --region "$AWS_REGION" \
+            --role-arn "$AWS_PR_PREVIEW_TEST_ROLE_ARN" \
+            --role-session-name "preview-denial-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --web-identity-token "file://$probe_dir/token" \
+            --duration-seconds 900 \
+            --cli-connect-timeout 10 --cli-read-timeout 30 \
+            --output json --no-cli-pager > /dev/null 2> "$probe_dir/error"; then
+            echo 'FAIL: AWS granted credentials to a job without pr-preview' >&2
+            exit 1
+          fi
+          python - "$probe_dir/error" "$probe_dir/token" <<'PY'
+          import json, os, pathlib, re, sys
+          error = pathlib.Path(sys.argv[1]).read_text()
+          match = re.search(r'An error occurred \(([A-Za-z0-9_]+)\) when calling the AssumeRoleWithWebIdentity operation(?: \(reached max retries: [0-9]+\))?:', error)
+          if not match or match[1] != 'AccessDenied':
+              redacted = error.replace(pathlib.Path(sys.argv[2]).read_text(), '[redacted token]')
+              redacted = redacted.replace(os.environ['AWS_PR_PREVIEW_TEST_ROLE_ARN'], '[preview role]')
+              print('AWS error detail:', json.dumps(redacted[:1000]), file=sys.stderr)
+              raise SystemExit('FAIL: expected AWS AccessDenied; transport, token, and other errors are not a pass')
+          PY
+          printf 'PASS: AWS AccessDenied for %s\n' "$EXPECTED_SUBJECT"
+          {
+            echo '### Preview-role denial verified'
+            printf '\nSubject: %s\n\nResult: AWS AccessDenied.\n' "$EXPECTED_SUBJECT"
+          } >> "$GITHUB_STEP_SUMMARY"
