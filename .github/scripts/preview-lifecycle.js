@@ -305,7 +305,74 @@ export function readPreviewMetadata(env) {
   };
 }
 
-export async function publishPreviewComment(github, context, env) {
+async function latestPreviewDeployment(github, context, env) {
+  const runId = Number(env.GITHUB_RUN_ID);
+  const attempt = Number(env.GITHUB_RUN_ATTEMPT);
+  const number = Number(env.PR_NUMBER);
+  if (
+    ![runId, attempt, number].every(
+      (value) => Number.isSafeInteger(value) && value > 0
+    )
+  )
+    return null;
+  const name = `preview-deploy-pr-${number}`;
+  const jobs = await github.paginate(
+    github.rest.actions.listJobsForWorkflowRunAttempt,
+    { ...context.repo, run_id: runId, attempt_number: attempt, per_page: 100 }
+  );
+  const own = jobs.filter((job) => job.name === name);
+  if (own.length !== 1 || !Number.isFinite(Date.parse(own[0].completed_at)))
+    return null;
+  const current = own[0];
+  const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+    ...context.repo,
+    workflow_id: 'pr-preview-deploy.yml',
+    per_page: 100,
+  });
+  for (const run of runs) {
+    if (!Number.isSafeInteger(run.run_attempt) || run.run_attempt < 1)
+      return null;
+    for (let previous = run.run_attempt; previous >= 1; previous--) {
+      if (run.id === runId && previous === attempt) continue;
+      const others = await github.paginate(
+        github.rest.actions.listJobsForWorkflowRunAttempt,
+        {
+          ...context.repo,
+          run_id: run.id,
+          attempt_number: previous,
+          per_page: 100,
+        }
+      );
+      if (
+        others.some(
+          (job) =>
+            job.name === name &&
+            job.completed_at &&
+            (Date.parse(job.completed_at) > Date.parse(current.completed_at) ||
+              (job.completed_at === current.completed_at &&
+                job.id > current.id))
+        )
+      )
+        return null;
+    }
+  }
+  return current.conclusion;
+}
+
+export async function synchronizePreviewComment(github, context, env) {
+  // The comment job holds the same per-PR lock as storage jobs. Check the
+  // persisted deployment job, since a head SHA cannot distinguish redeploys.
+  const conclusion = await latestPreviewDeployment(github, context, env);
+  if (conclusion === 'success') {
+    if (env.DEPLOYED === 'true')
+      await publishPreviewComment(github, context, env);
+    else await removeClosedPreviewComments(github, context, env);
+  } else if (['failure', 'cancelled', 'timed_out'].includes(conclusion)) {
+    await deletePreviewComments(github, context, Number(env.PR_NUMBER));
+  }
+}
+
+async function publishPreviewComment(github, context, env) {
   const number = Number(env.PR_NUMBER);
   if (
     !Number.isSafeInteger(number) ||
@@ -449,6 +516,10 @@ export async function removeClosedPreviewComments(github, context, env) {
     pull_number: number,
   });
   if (pr.state !== 'closed') return;
+  await deletePreviewComments(github, context, number);
+}
+
+async function deletePreviewComments(github, context, number) {
   const comments = await github.paginate(github.rest.issues.listComments, {
     ...context.repo,
     issue_number: number,

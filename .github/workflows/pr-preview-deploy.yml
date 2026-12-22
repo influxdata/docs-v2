@@ -59,6 +59,7 @@ jobs:
             }
 
   deploy:
+    name: preview-deploy-pr-${{ needs.admit.outputs.pr-number }}
     needs: admit
     if: needs.admit.outputs.eligible == 'true' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
@@ -164,7 +165,7 @@ jobs:
 
   comment:
     needs: [admit, deploy]
-    if: needs.deploy.result == 'success'
+    if: always() && needs.admit.outputs.eligible == 'true'
     runs-on: ubuntu-latest
     concurrency:
       group: preview-write-${{ needs.admit.outputs.pr-number }}
@@ -172,6 +173,7 @@ jobs:
       queue: max
     permissions:
       contents: read
+      actions: read
       pull-requests: write
     env:
       PR_NUMBER: ${{ needs.admit.outputs.pr-number }}
@@ -189,11 +191,10 @@ jobs:
             .github/scripts/preview-comment.js
             package.json
           sparse-checkout-cone-mode: false
-      - name: Post current preview comment
+      - name: Synchronize preview comment
         id: comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const { publishPreviewComment, removeClosedPreviewComments } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
-            if (process.env.DEPLOYED === 'true') await publishPreviewComment(github, context, process.env);
-            else await removeClosedPreviewComments(github, context, process.env);
+            const { synchronizePreviewComment } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            await synchronizePreviewComment(github, context, process.env);

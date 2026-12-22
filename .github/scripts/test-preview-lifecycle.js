@@ -588,6 +588,15 @@ test('build artifact carries static files and display metadata, never uploader c
 });
 
 function commentApi(scenario) {
+  scenario.controllerJobs = [
+    {
+      id: 7001,
+      name: 'preview-deploy-pr-123',
+      conclusion: 'success',
+      completed_at: '2026-12-18T12:10:00Z',
+    },
+  ];
+  scenario.controllerRuns = [];
   scenario.comments = [];
   scenario.writtenComments = [];
   scenario.deletedComments = [];
@@ -608,7 +617,22 @@ function commentApi(scenario) {
   scenario.github.paginate = async (method, args) =>
     method === scenario.github.rest.issues.listComments
       ? scenario.comments
-      : paginate(method, args);
+      : method === scenario.github.rest.actions.listWorkflowRuns &&
+          args.workflow_id === 'pr-preview-deploy.yml'
+        ? scenario.controllerRuns
+        : method ===
+              scenario.github.rest.actions.listJobsForWorkflowRunAttempt &&
+            scenario.controllerJobsByAttempt?.[
+              `${args.run_id}:${args.attempt_number}`
+            ]
+          ? scenario.controllerJobsByAttempt[
+              `${args.run_id}:${args.attempt_number}`
+            ]
+          : method ===
+                scenario.github.rest.actions.listJobsForWorkflowRunAttempt &&
+              args.run_id === 7000
+            ? scenario.controllerJobs
+            : paginate(method, args);
 }
 async function comment(scenario, env) {
   const script = workflow('pr-preview-deploy.yml').jobs.comment.steps.find(
@@ -617,7 +641,7 @@ async function comment(scenario, env) {
   await new AsyncFunction('github', 'context', 'process', script)(
     scenario.github,
     scenario.context,
-    { env }
+    { env: { GITHUB_RUN_ID: '7000', GITHUB_RUN_ATTEMPT: '1', ...env } }
   );
 }
 
@@ -638,7 +662,7 @@ test('successful deployment posts a sticky preview comment without AWS access', 
   );
   assert.match(scenario.writtenComments[0].body, /42s/);
   const job = workflow('pr-preview-deploy.yml').jobs.comment;
-  assert.match(job.if, /needs.deploy.result == 'success'/);
+  assert.match(job.if, /needs.admit.outputs.eligible == 'true'/);
   assert.equal(job.permissions['id-token'], undefined);
   assert.equal(job.environment, undefined);
 });
@@ -1297,4 +1321,78 @@ test('scheduled cleanup also removes closed retargeted preview comments without 
     job.concurrency,
     workflow('cleanup-stale-previews.yml').jobs.cleanup.concurrency
   );
+});
+
+test('an intervening failed deployment prevents an older success comment for the same PR head', async (t) => {
+  const f = commandFixture(t);
+  const scenario = buildScenario();
+  commentApi(scenario);
+  scenario.controllerRuns = [{ id: 7002, run_attempt: 1 }];
+  scenario.controllerJobsByAttempt = {
+    '7002:1': [
+      {
+        id: 7003,
+        name: 'preview-deploy-pr-123',
+        conclusion: 'failure',
+        completed_at: '2026-12-18T12:11:00Z',
+      },
+    ],
+  };
+  await comment(scenario, f.env);
+  assert.deepEqual(scenario.writtenComments, []);
+});
+
+test('a failed deployment removes an existing bot success comment on an open PR without AWS access', async (t) => {
+  const f = commandFixture(t);
+  const scenario = buildScenario();
+  commentApi(scenario);
+  scenario.controllerJobs[0].conclusion = 'failure';
+  scenario.comments = [
+    {
+      id: 1,
+      body: '<!-- pr-preview-comment -->',
+      user: { login: 'contributor' },
+    },
+    {
+      id: 2,
+      body: '<!-- pr-preview-comment --> DEPLOYED',
+      user: { login: 'github-actions[bot]' },
+    },
+  ];
+  await comment(scenario, { ...f.env, DEPLOYED: 'false' });
+  assert.deepEqual(scenario.deletedComments, [2]);
+  assert.deepEqual(scenario.writtenComments, []);
+  assert.deepEqual(f.commands(), []);
+  assert.match(workflow('pr-preview-deploy.yml').jobs.comment.if, /always\(\)/);
+});
+
+test('an older failure cannot remove a newer successful preview comment, including workflow reruns', async (t) => {
+  const f = commandFixture(t);
+  for (const runId of [7000, 7002]) {
+    const scenario = buildScenario();
+    commentApi(scenario);
+    scenario.controllerJobs[0].conclusion = 'failure';
+    const attempt = runId === 7000 ? 2 : 1;
+    scenario.controllerRuns = [{ id: runId, run_attempt: attempt }];
+    scenario.controllerJobsByAttempt = {
+      [`${runId}:${attempt}`]: [
+        {
+          id: 7003,
+          name: 'preview-deploy-pr-123',
+          conclusion: 'success',
+          completed_at: '2026-12-18T12:11:00Z',
+        },
+      ],
+    };
+    scenario.comments = [
+      {
+        id: 2,
+        body: '<!-- pr-preview-comment --> DEPLOYED',
+        user: { login: 'github-actions[bot]' },
+      },
+    ];
+    await comment(scenario, { ...f.env, DEPLOYED: 'false' });
+    assert.deepEqual(scenario.deletedComments, []);
+    assert.deepEqual(scenario.writtenComments, []);
+  }
 });
