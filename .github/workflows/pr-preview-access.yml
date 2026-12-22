@@ -84,7 +84,7 @@ jobs:
           python - "$probe_dir/error" "$probe_dir/token" <<'PY'
           import json, os, pathlib, re, sys
           error = pathlib.Path(sys.argv[1]).read_text()
-          match = re.search(r'An error occurred \(([A-Za-z0-9_]+)\) when calling the AssumeRoleWithWebIdentity operation:', error)
+          match = re.search(r'An error occurred \(([A-Za-z0-9_]+)\) when calling the AssumeRoleWithWebIdentity operation(?: \(reached max retries: [0-9]+\))?:', error)
           if not match or match[1] != 'AccessDenied':
               redacted = error.replace(pathlib.Path(sys.argv[2]).read_text(), '[redacted token]')
               redacted = redacted.replace(os.environ['AWS_PR_PREVIEW_TEST_ROLE_ARN'], '[preview role]')
