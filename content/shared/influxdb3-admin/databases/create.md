@@ -7,8 +7,7 @@ to create a database in {{< product-name >}}.
 - [Create a database using the HTTP API](#create-a-database-using-the-http-api)
 {{% hide-in "cloud" %}}- [Create a database using InfluxDB 3 Explorer](#create-a-database-using-influxdb-3-explorer){{% /hide-in %}}{{% show-in "cloud" %}}- [Create a database using the Admin UI](#create-a-database-using-the-admin-ui){{% /show-in %}}
 - [Retention period](#retention-period)
-- [Schema mode](#schema-mode)
-- [Database naming restrictions](#database-naming-restrictions)
+{{% hide-in "cloud" %}}- [Schema mode](#schema-mode){{% /hide-in %}}- [Database naming restrictions](#database-naming-restrictions)
 - [InfluxQL DBRP naming convention](#influxql-dbrp-naming-convention)
 - [Database limit](#database-limit)
 
@@ -20,7 +19,7 @@ to create a database. Provide the following:
 - Database name _(see [Database naming restrictions](#database-naming-restrictions))_
 - {{< product-name >}} {{% token-link "admin" "admin" %}}
 - _(Optional)_ [Retention period](#retention-period). If omitted, data doesn't expire.
-- _(Optional)_ [Schema mode](#schema-mode). If omitted, the database uses `implicit` schema mode.
+{{% hide-in "cloud" %}}- _(Optional)_ [Schema mode](#schema-mode). If omitted, the database uses `implicit` schema mode.{{% /hide-in %}}
 
 {{% show-in "core" %}}
 > [!Important]
@@ -74,7 +73,7 @@ Include the following in your request:
 - **Request body** (JSON object):
   - `db` _(string, required)_: Database name
   - `retention_period` _(string, optional)_: [Retention period](#retention-period). If omitted, data doesn't expire.
-  - `schema_mode` _(string, optional)_: [Schema mode](#schema-mode){{% show-in "enterprise" %}}: `implicit` or `explicit`{{% /show-in %}}{{% show-in "core" %}}: only `implicit` is supported{{% /show-in %}}. Defaults to `implicit`.
+{{% hide-in "cloud" %}}  - `schema_mode` _(string, optional)_: [Schema mode](#schema-mode){{% show-in "enterprise" %}}: `implicit` or `explicit`{{% /show-in %}}{{% show-in "core" %}}: only `implicit` is supported{{% /show-in %}}. Defaults to `implicit`.{{% /hide-in %}}
 
 {{% show-in "core" %}}
 > [!Important]
@@ -186,8 +185,7 @@ The new database appears in the **Databases** list.
 {{% /show-in %}}
 
 - [Retention period](#retention-period)
-- [Schema mode](#schema-mode)
-- [Database naming restrictions](#database-naming-restrictions)
+{{% hide-in "cloud" %}}- [Schema mode](#schema-mode){{% /hide-in %}}- [Database naming restrictions](#database-naming-restrictions)
 - [InfluxQL DBRP naming convention](#influxql-dbrp-naming-convention)
 - [Database limit](#database-limit)
 
@@ -245,7 +243,7 @@ For more information about retention periods, see [Data retention](/influxdb3/ve
 > For more information, see [Retention period precedence](/influxdb3/enterprise/reference/internals/data-retention/#retention-period-precedence).
 {{% /show-in %}}
 
-## Schema mode
+{{% hide-in "cloud" %}}## Schema mode{{% /hide-in %}}
 
 {{% show-in "core" %}}
 {{< product-name >}} databases use `implicit` schema mode: tables and columns
