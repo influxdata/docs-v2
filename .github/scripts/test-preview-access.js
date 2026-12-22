@@ -26,7 +26,12 @@ const masterSubject = 'repo:influxdata/docs-v2:ref:refs/heads/master';
 function probe(
   t,
   subject,
-  { result = 'AccessDenied', claims = {}, curlFailure = false } = {}
+  {
+    result = 'AccessDenied',
+    claims = {},
+    curlFailure = false,
+    retryAnnotation = false,
+  } = {}
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'preview-denial-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -60,7 +65,7 @@ if (process.env.AWS_RESULT === 'success') {
   console.log(JSON.stringify({Credentials: {SecretAccessKey: 'must-not-leak'}}));
   process.exit(0);
 }
-console.error('An error occurred (' + process.env.AWS_RESULT + ') when calling the AssumeRoleWithWebIdentity operation: rejected');
+console.error('An error occurred (' + process.env.AWS_RESULT + ') when calling the AssumeRoleWithWebIdentity operation' + (process.env.RETRY_ANNOTATION === 'true' ? ' (reached max retries: 0)' : '') + ': rejected');
 process.exit(254);
 `,
     { mode: 0o755 }
@@ -83,6 +88,7 @@ process.exit(254);
       ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'request-secret',
       FIXTURE_TOKEN: token,
       AWS_RESULT: result,
+      RETRY_ANNOTATION: String(retryAnnotation),
       AWS_CALLED: join(directory, 'called.json'),
       CURL_FAILURE: String(curlFailure),
     },
@@ -206,4 +212,16 @@ test('forks and drafts cannot run the token-bearing probe; manual runs require m
   assert.ok(
     ci.jobs.test.steps.some((s) => s.run?.includes('test-preview-access.js'))
   );
+});
+
+test('the current AWS CLI retry annotation still permits an explicit AccessDenied result', (t) => {
+  const run = probe(t, prSubject, { retryAnnotation: true });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.summary, /AccessDenied/);
+  const invalid = probe(t, prSubject, {
+    retryAnnotation: true,
+    result: 'InvalidIdentityToken',
+  });
+  assert.notEqual(invalid.status, 0);
+  assert.equal(invalid.summary, '');
 });
