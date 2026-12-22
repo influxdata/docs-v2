@@ -225,9 +225,6 @@ test('admission requires exactly one open same-repository PR at the build head',
       s.pr.base.repo = { id: 2 };
     },
     (s) => {
-      s.pr.base.ref = 'release';
-    },
-    (s) => {
       s.pr.number = 124;
     },
   ]) {
@@ -1331,7 +1328,7 @@ test('comment synchronization does not scan controller history while holding the
   assert.equal(scenario.writtenComments.length, 1);
 });
 
-test('a failed deployment removes an existing bot success comment on an open PR without AWS access', async (t) => {
+test('a failed deployment replaces success with a visible failure and controller logs without AWS access', async (t) => {
   const f = commandFixture(t);
   const scenario = buildScenario();
   commentApi(scenario);
@@ -1353,7 +1350,16 @@ test('a failed deployment removes an existing bot success comment on an open PR 
     DEPLOY_RESULT: 'failure',
   });
   assert.deepEqual(scenario.deletedComments, [2]);
-  assert.deepEqual(scenario.writtenComments, []);
+  assert.equal(scenario.writtenComments.length, 1);
+  assert.match(scenario.writtenComments[0].body, /FAILED/);
+  assert.match(
+    scenario.writtenComments[0].body,
+    /https:\/\/github.com\/influxdata\/docs-v2\/actions\/runs\/7000\/attempts\/1/
+  );
+  assert.doesNotMatch(
+    scenario.writtenComments[0].body,
+    /DEPLOYED|View preview/
+  );
   assert.deepEqual(f.commands(), []);
   assert.match(
     workflow('pr-preview-publish.yml').jobs.comment.if,
@@ -1503,4 +1509,12 @@ test('a full rerun can publish after its own storage job completes', async (t) =
   scenario.currentControllerJobs[0].run_attempt = 2;
   await comment(scenario, { ...f.env, GITHUB_RUN_ATTEMPT: '2' });
   assert.equal(scenario.writtenComments.length, 1);
+});
+
+test('release-targeting PRs retain previews through the trusted controller', async (t) => {
+  const scenario = buildScenario();
+  scenario.pr.base.ref = 'release/influxdb3.13';
+  assert.equal((await admit(scenario)).eligible, 'true');
+  const f = commandFixture(t);
+  assert.deepEqual(await deploy(scenario, f.env), { outcome: 'deployed' });
 });

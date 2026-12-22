@@ -65,8 +65,7 @@ export async function admitBuild(github, context, requestedRunId) {
     pr.draft !== false ||
     pr.head?.sha !== run.head_sha ||
     pr.head?.repo?.id !== repository.id ||
-    pr.base?.repo?.id !== repository.id ||
-    pr.base?.ref !== 'master'
+    pr.base?.repo?.id !== repository.id
   )
     return null;
   const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
@@ -333,6 +332,8 @@ export async function synchronizePreviewComment(github, context, env) {
     env.DEPLOY_RESULT === 'cancelled'
   ) {
     await deletePreviewComments(github, context, Number(env.PR_NUMBER));
+    if (['failure', 'cancelled'].includes(env.DEPLOY_RESULT))
+      await publishPreviewComment(github, context, env, 'failed');
   } else if (
     env.DEPLOY_RESULT === 'success' &&
     env.STORAGE_OUTCOME === 'deployed'
@@ -343,7 +344,7 @@ export async function synchronizePreviewComment(github, context, env) {
   }
 }
 
-async function publishPreviewComment(github, context, env) {
+async function publishPreviewComment(github, context, env, status = 'success') {
   const number = Number(env.PR_NUMBER);
   if (
     !Number.isSafeInteger(number) ||
@@ -361,12 +362,19 @@ async function publishPreviewComment(github, context, env) {
     pr.head?.sha !== env.HEAD_SHA
   )
     return;
-  const metadata = JSON.parse(env.PREVIEW_METADATA || '{}');
-  const body = generatePreviewComment({
-    ...metadata,
-    status: 'success',
-    previewUrl: `https://test2.docs.influxdata.com/pr-preview/pr-${number}/`,
-  });
+  const metadata =
+    status === 'success' ? JSON.parse(env.PREVIEW_METADATA || '{}') : {};
+  const body =
+    generatePreviewComment({
+      ...metadata,
+      status,
+      errorMessage:
+        'Preview deployment failed or was cancelled. See the controller run below for details.',
+      previewUrl: `https://test2.docs.influxdata.com/pr-preview/pr-${number}/`,
+    }) +
+    (status === 'failed'
+      ? `\n\n[Deployment run](https://github.com/influxdata/docs-v2/actions/runs/${Number(env.GITHUB_RUN_ID)}/attempts/${Number(env.GITHUB_RUN_ATTEMPT)})`
+      : '');
   const comments = await github.paginate(github.rest.issues.listComments, {
     ...context.repo,
     issue_number: number,
