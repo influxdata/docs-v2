@@ -100,7 +100,7 @@ replace the executable at that location instead.
 3.  Restart {{% product-name %}}:
 
     ```sh
-    ./telegraf_controller
+    telegraf_controller
     ```
 
 <!--------------------------------- END LINUX --------------------------------->
@@ -139,7 +139,7 @@ sudo launchctl load /Library/LaunchDaemons/com.influxdata.telegraf-controller.pl
 3.  Restart {{% product-name %}}:
 
     ```bash
-    ./telegraf_controller
+    telegraf_controller
     ```
 
 <!--------------------------------- END MACOS --------------------------------->

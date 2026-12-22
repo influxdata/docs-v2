@@ -43,7 +43,10 @@ the name of the database to operate on.
 
 ```bash { placeholders="DATABASE_NAME" }
 # Query the parquet_files system table
-influxdb3 show system --database DATABASE_NAME table parquet_files
+influxdb3 show system \
+  --host {{< influxdb/host-url >}} \
+  --database DATABASE_NAME \
+  table parquet_files
 ```
 
 ### Query specific columns from a system table
@@ -53,6 +56,7 @@ influxdb3 show system --database DATABASE_NAME table parquet_files
 ```bash { placeholders="DATABASE_NAME" }
 # Select specific columns from the parquet_files system table
 influxdb3 show system \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   table \
   --select table_name,size_bytes,row_count \
@@ -65,6 +69,7 @@ influxdb3 show system \
 
 ```bash { placeholders="DATABASE_NAME" }
 influxdb3 show system \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   table \
   --order-by size_bytes,row_count \
@@ -77,6 +82,7 @@ influxdb3 show system \
 
 ```bash { placeholders="DATABASE_NAME" }
 influxdb3 show system \
+  --host {{< influxdb/host-url >}} \
   --database DATABASE_NAME \
   table \
   --format json \

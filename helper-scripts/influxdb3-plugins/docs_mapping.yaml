@@ -1,6 +1,8 @@
 # Mapping configuration for transforming plugin documentation from influxdb3_plugins to docs-v2
 # This file defines the source and target paths for each plugin's documentation
 
+cloud: cloud-plugins.yaml
+
 plugins:
   basic_transformation:
     source: ../../../.ext/influxdb3_plugins/influxdata/basic_transformation/README.md

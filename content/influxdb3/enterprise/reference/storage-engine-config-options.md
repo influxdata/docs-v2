@@ -96,11 +96,17 @@ default `influxdb3 serve --help` output; use `--help-all` to list them.
 
 Use a short prefix to improve partitioning in object stores:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --engine-path-prefix mydata
 ```
+
+Replace the following in the examples on this page:
+
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: the ID of your cluster
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: your server's node ID
 
 ### Hybrid query mode
 
@@ -108,9 +114,10 @@ During and after the storage engine upgrade, hybrid query mode merges
 results across both Parquet and `.pt` files.
 Disable hybrid mode to query only `.pt` data:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --disable-hybrid-query
 ```
 
@@ -131,9 +138,10 @@ The WAL buffer accumulates incoming writes before flushing to object storage.
 Larger buffers reduce flush frequency and produce larger WAL files, but increase
 memory usage:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --wal-buffer-size 30MB
 ```
 
@@ -142,9 +150,10 @@ influxdb3 serve \
 Control how frequently the WAL flushes and how many workers run flushes in
 parallel:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --wal-flush-interval 2s \
   --wal-flush-concurrency 8
 ```
@@ -161,9 +170,10 @@ to the `_internal` database.
 | [`--write-timestamp-max-past`](/influxdb3/enterprise/reference/config-options/#write-timestamp-max-past) | Reject explicit point timestamps older than this duration relative to the time the write request was received. | _Not set (disabled)_ |
 | [`--write-timestamp-max-future`](/influxdb3/enterprise/reference/config-options/#write-timestamp-max-future) | Reject explicit point timestamps newer than this duration relative to the time the write request was received. | _Not set (disabled)_ |
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --write-timestamp-max-past 24h \
   --write-timestamp-max-future 10m
 ```
@@ -184,9 +194,10 @@ into Gen0 files.
 
 Control when snapshot rotation triggers:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --snapshot-size 500MB \
   --snapshot-duration 15s
 ```
@@ -196,9 +207,10 @@ influxdb3 serve \
 Set the size threshold that triggers background merge operations.
 Lower values result in more frequent merges:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --merge-threshold-size 125MB
 ```
 
@@ -215,9 +227,10 @@ Control the size of Gen0 files produced during merge operations.
 
 Control the size of Gen0 files for query and compaction performance:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --gen0-max-rows-per-file 5000000 \
   --gen0-max-file-size 50MB
 ```
@@ -274,9 +287,10 @@ Set the cache size to accommodate the files accessed by concurrent queries.
 
 Set the maximum size for the data file cache:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --file-cache-size 8GB
 ```
 
@@ -284,9 +298,10 @@ influxdb3 serve \
 
 Only cache files containing data within a recent time window:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --file-cache-recency 24h
 ```
 
@@ -294,9 +309,10 @@ influxdb3 serve \
 
 For dedicated ingest nodes, disable the data file cache to save memory:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --mode ingest \
   --disable-file-cache
 ```
@@ -319,9 +335,10 @@ Configure replication behavior for query nodes in distributed deployments.
 
 Control parallelism during query node recovery or catchup:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --mode query \
   --wal-replica-recovery-concurrency 16
 ```
@@ -330,9 +347,10 @@ influxdb3 serve \
 
 Configure ongoing replication performance:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --mode query \
   --wal-replica-steady-concurrency 4 \
   --wal-replica-queue-length 200
@@ -342,9 +360,10 @@ influxdb3 serve \
 
 Control the maximum buffer size for replicated data on query nodes:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --mode query \
   --replica-max-buffer-size 8GB
 ```
@@ -386,9 +405,10 @@ if needed).
 Set `--compactor-dispatch-target` to the same value on every compact node;
 the primary reads its own value to decide where work goes.
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --mode compact \
   --compactor-dispatch-target remote
 ```
@@ -418,9 +438,10 @@ them in a durable audit trail.
 
 Control total memory allocated to active compaction jobs:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --compactor-input-size-budget 8GB
 ```
 
@@ -428,16 +449,33 @@ influxdb3 serve \
 
 Control when windows receive their final compaction into L4:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --final-compaction-age 48h
 ```
 
-### Deferred snapshot recovery
+### Deferred snapshot query behavior
 
 When a snapshot fails to compact, the compactor defers it and records it in
 `system.pt_compaction_deferred_snapshots`.
+
+In v3.12.4 and later (and v3.11.11 and later in 3.11), query nodes load the rows
+of deferred snapshots at startup, so the rows stay queryable after a restart.
+A `--mode all` node keeps the rows queryable until it restarts or its buffer
+fills.
+
+> [!Important]
+> Until a deferred snapshot is compacted, its rows take precedence over compacted
+> data and row deletes don't apply to them.
+> Queries can return an older value or a deleted row from the snapshot.
+
+### Deferred snapshot recovery
+
+For how deferred snapshots affect query results, see
+[Deferred snapshot query behavior](#deferred-snapshot-query-behavior).
+
 `--recover-deferred-snapshots` returns deferred snapshots to compaction, but
 only while every ingest node has fewer snapshots in flight than the recovery
 in-flight limit.
@@ -456,9 +494,10 @@ drops below the default limit, so recovery never runs and
 doesn't fall.
 Raise the limit to let recovery proceed:
 
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  # ...
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
   --recover-deferred-snapshots \
   --recover-deferred-snapshots-in-flight-limit 32
 ```

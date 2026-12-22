@@ -2,10 +2,11 @@
 <!-- prose-lint off -->
 scheduled opcua, ingestion, iot, industrial {{% product-name %}}
 
-> **Note:** This plugin requires {{% product-name %}}.8.2 or later.
+> [!Note]
+> This plugin requires {{% product-name %}} 3.8.2 or later.
 
 
-The OPC UA Plugin enables periodic ingestion of OPC UA node values into {{% product-name %}}. Connect to an OPC UA server, read current values from configured nodes, and automatically write them as time-series data with support for automatic data type detection. Designed for industrial IoT scenarios — PLCs, SCADA systems, CNC machines, and other OPC UA-enabled equipment.
+The OPC UA Plugin enables periodic ingestion of OPC UA node values into InfluxDB 3. Connect to an OPC UA server, read current values from configured nodes, and automatically write them as time-series data with support for automatic data type detection. Designed for industrial IoT scenarios — PLCs, SCADA systems, CNC machines, and other OPC UA-enabled equipment.
 
 **Key characteristics:**
 - **Polling-based**: Reads current node values on each scheduled trigger call (not subscription-based)
@@ -30,7 +31,10 @@ Automatically discover devices and their variables by browsing the OPC UA addres
 
 ## Configuration
 
-Plugin parameters may be specified as key-value pairs in the `--trigger-arguments` flag (CLI) or in the `trigger_arguments` field (API) when creating a trigger. This plugin supports TOML configuration files for complex setups, which can be specified using the `config_file_path` parameter.
+When you create a trigger with the CLI, pass plugin settings as comma-separated `key=value` pairs to `--trigger-arguments`.
+The CLI splits the list at every comma, so a value can't contain one.
+For the HTTP API, use the `trigger_arguments` field.
+This plugin supports TOML configuration files for complex setups, which can be specified using the `config_file_path` parameter.
 
 ### Plugin metadata
 
@@ -133,7 +137,14 @@ quality_filter = ["good", "uncertain"]
 | `certificate`     | string | none             | `[opcua.security]`  | Path to client certificate (DER format). Required when `security_policy` is set.                                   |
 | `private_key`     | string | none             | `[opcua.security]`  | Path to client private key (PEM format). Required when `security_policy` is set.                                   |
 
-**Note:** When `security_policy` is set, both `certificate` and `private_key` are required. The OPC UA server must trust the client certificate.
+If you set `security_policy`, provide both `certificate` and `private_key`.
+The OPC UA server must trust the client certificate.
+
+These paths refer to files on the server running InfluxDB, not the computer running the CLI.
+For a container deployment, make the files available inside the container.
+Passing a path as a trigger argument doesn't upload the file.
+In an {{% product-name %}} Enterprise cluster, make the files available on every process node.
+The `certificate` and `private_key` paths, including the plugin directory for relative paths, can't contain commas.
 
 ### Advanced parameters
 
@@ -291,9 +302,10 @@ flat_sensors,building=BuildingB,zone=Zone1 Temperature=20.1,Humidity=50.2 <times
 All file paths in the plugin (configuration file, certificates) follow the same resolution logic:
 
 - **Absolute paths** (for example, `/etc/opcua/client.der`) are used as-is
-- **Relative paths** (for example, `certs/client.der`) are resolved from `PLUGIN_DIR` environment variable
+- **Relative paths** (for example, `certs/client.der`) are resolved against the plugin directory, taken from `PLUGIN_DIR`, then `INFLUXDB3_PLUGIN_DIR`, then the parent of `VIRTUAL_ENV`
 
-If a relative path is specified and `PLUGIN_DIR` is not set, the plugin will return an error.
+If `PLUGIN_DIR` is set, the plugin uses it without checking the other directories.
+If `PLUGIN_DIR` isn't set and the file isn't found in `INFLUXDB3_PLUGIN_DIR` or the parent of `VIRTUAL_ENV`, the plugin returns an error.
 
 ### Example TOML configuration
 
@@ -508,14 +520,11 @@ The plugin automatically creates the target measurement table on first write. No
 Recommended for production use:
 
 ```bash
-# 1. Set PLUGIN_DIR environment variable
-export PLUGIN_DIR=~/.plugins
-
-# 2. Copy and edit configuration file
-cp opcua_config_example.toml $PLUGIN_DIR/my_opcua_config.toml
+# 1. Copy and edit the configuration file in the server's plugin directory (--plugin-dir)
+cp opcua_config_example.toml ~/.plugins/my_opcua_config.toml
 # Edit my_opcua_config.toml with your OPC UA server and node settings
 
-# 3. Create the trigger
+# 2. Create the trigger
 influxdb3 create trigger \
   --database mydb \
   --plugin-filename gh:influxdata/opcua/opcua.py \
@@ -777,13 +786,12 @@ influxdb3 install package asyncua
 ```
 #### "Configuration file not found"
 
-- For relative paths, ensure `PLUGIN_DIR` environment variable is set
-- For absolute paths, verify the file exists at the specified location
+- For relative paths, verify the file exists in the server's plugin directory (`PLUGIN_DIR` if it's set in the server environment, otherwise the `--plugin-dir` directory)
+- For absolute paths, verify the file exists at the specified location on the server
 
 ```bash
-# For relative paths
-export PLUGIN_DIR=~/.plugins
-ls $PLUGIN_DIR/my_opcua_config.toml
+# For relative paths, check the plugin directory (here, --plugin-dir ~/.plugins)
+ls ~/.plugins/my_opcua_config.toml
 
 # Or use absolute path
 ls /etc/opcua/my_opcua_config.toml

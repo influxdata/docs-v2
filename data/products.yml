@@ -143,7 +143,7 @@ influxdb3_explorer:
   list_order: 1
   search_includes_resources: false
   latest: explorer
-  latest_patch: 1.11.2
+  latest_patch: 1.12.0
   placeholder_host: localhost:8080
   scheme: http
   ai_sample_questions:
@@ -320,7 +320,7 @@ influxdb:
   supports_flux: true
   latest: v2.10
   latest_patches:
-    v2: 2.10.1
+    v2: 2.10.3
     v1: 1.13.2
   latest_cli:
     v2: 2.9.1
@@ -408,9 +408,9 @@ telegraf:
   list_order: 6
   link: 'https://influxdata.com/contact-sales-telegraf-enterprise/?utm_source=website&utm_medium=direct&utm_campaign=Telegraf-Enterprise'
   versions: [v1]
-  latest: v1.40
+  latest: v1.41
   latest_patches:
-    v1: 1.40.4
+    v1: 1.41.0
   ai_sample_questions:
     - How do I configure Telegraf for InfluxDB 3?
     - How do I write a custom Telegraf plugin?
@@ -433,7 +433,7 @@ telegraf_controller:
   link: 'https://influxdata.com/contact-sales-telegraf-enterprise/?utm_source=website&utm_medium=direct&utm_campaign=Telegraf-Enterprise'
   versions: [v1]
   latest: 1.2
-  latest_patch: 1.2.2
+  latest_patch: 1.2.3
   schema:
     operating_system: "Docker"
     application_category: "DeveloperApplication"
@@ -468,7 +468,7 @@ chronograf:
   has_support_contract: false
   latest: v1.11
   latest_patches:
-    v1: 1.11.8
+    v1: 1.11.9
   ai_sample_questions:
     - How do I configure Chronograf for InfluxDB v1?
     - How do I create a dashboard in Chronograf?

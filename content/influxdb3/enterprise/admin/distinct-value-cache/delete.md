@@ -11,10 +11,10 @@ influxdb3/enterprise/tags: [cache]
 list_code_example: |
   <!--pytest.mark.skip-->
 
-  ```bash
+  ```bash { placeholders="AUTH_TOKEN" }
   influxdb3 delete distinct_cache \
     --database example-db \
-    --token 00xoXX0xXXx0000XxxxXx0Xx0xx0 \
+    --token AUTH_TOKEN \
     --table wind_data \
     windDistinctCache
   ```

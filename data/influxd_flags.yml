@@ -164,8 +164,17 @@
 - flag: "--storage-series-file-max-concurrent-snapshot-compactions"
   added: 2.0
 
+- flag: "--storage-series-id-set-cache-max-size"
+  added: 2.10.3
+
+- flag: "--storage-series-id-set-cache-shrink-conservatism"
+  added: 2.10.3
+
 - flag: "--storage-series-id-set-cache-size"
   added: 2.0
+
+- flag: "--storage-series-id-set-cache-target-hit-rate"
+  added: 2.10.3
 
 - flag: "--storage-shard-precreator-advance-period"
   added: 2.0

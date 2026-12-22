@@ -39,6 +39,7 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
 # Get standard NTP query metrics from OpenNTPD.
 [[inputs.openntpd]]
   ## Run ntpctl binary with sudo.
+  ## On OpenBSD, doas is used instead of sudo.
   # use_sudo = false
 
   ## Location of the ntpctl binary.

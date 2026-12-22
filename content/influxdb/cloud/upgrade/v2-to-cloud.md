@@ -353,7 +353,7 @@ influxd inspect export-lp \
   --compress \
   --output-path - | \
 influx write \
-  --active-config cloud \  
+  --active-config cloud \
   --bucket example-bucket \
   --compression gzip \
   --rate-limit "5MB/5min"

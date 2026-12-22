@@ -11,10 +11,10 @@ influxdb3/core/tags: [cache]
 list_code_example: |
   <!--pytest.mark.skip-->
 
-  ```bash
+  ```bash { placeholders="AUTH_TOKEN" }
   influxdb3 delete last_cache \
     --database example-db \
-    --token 00xoXX0xXXx0000XxxxXx0Xx0xx0 \
+    --token AUTH_TOKEN \
     --table home \
     homeLastCache
   ```

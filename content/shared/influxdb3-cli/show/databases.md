@@ -67,11 +67,18 @@ influxdb3 show databases --format json
 ### List databases in Parquet format output
 
 [Parquet](https://parquet.apache.org/) is a binary format.
+{{% show-in "core" %}}
+To save the database list as a Parquet file, use the
+[HTTP API](/influxdb3/core/admin/databases/list/#list-databases-using-the-http-api)
+with `format=parquet` and `curl -o databases.parquet`.
+{{% /show-in %}}
+{{% hide-in "core" %}}
 Use the `--output` option to specify the file where you want to save the Parquet data.
 
 <!--pytest.mark.skip-->
 ```bash
-influxdb3 show databases 
+influxdb3 show databases \
   --format parquet \
   --output /Users/me/databases.parquet
 ```
+{{% /hide-in %}}

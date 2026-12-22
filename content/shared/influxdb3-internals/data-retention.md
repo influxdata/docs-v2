@@ -1,7 +1,21 @@
 <!-- Allow beginning shortcode -->
-{{< product-name >}} enforces database{{% show-in "enterprise" %}} and table{{% /show-in %}} retention periods at query time.
+{{% show-in "core" %}}
+{{< product-name >}} enforces database retention periods at query time.
 Any points with timestamps beyond a retention period
 are filtered out of query results, even though the data may still exist in storage.
+{{% /show-in %}}
+
+{{% show-in "enterprise" %}}
+{{< product-name >}} uses database and table retention periods to determine
+when data expires.
+Query visibility and physical deletion are separate.
+Queries exclude expired rows, even though the rows can still exist in storage.
+
+With the Parquet storage engine, queries exclude expired rows in v3.12.4 and
+later, and in v3.11.11 and later on the 3.11 release line.
+In earlier versions, queries can return expired rows from files that span the
+retention cutoff.
+{{% /show-in %}}
 
 - [Database retention period](#database-retention-period)
 {{% show-in "enterprise" %}}
@@ -25,9 +39,11 @@ By default, data does not expire. When you [create a database](/influxdb3/versio
 you can optionally set a retention period. Retention periods can be as short as an hour
 or infinite (`none`).
 
+{{% show-in "core" %}}
 [Points](/influxdb3/version/reference/glossary/#point) in a database with
 timestamps beyond the defined retention period (relative to now) are not queryable,
-but may still exist in storage until {{% show-in "core" %}}fully deleted by the retention enforcement service{{% /show-in %}}{{% show-in "enterprise" %}}[fully deleted](#when-does-data-actually-get-deleted){{% /show-in %}}.
+but may still exist in storage until fully deleted by the retention enforcement service.
+{{% /show-in %}}
 
 {{% show-in "enterprise" %}}
 Database retention periods serve as the default retention period for all tables in
@@ -397,7 +413,10 @@ The timing of physical deletion depends on:
 - The ratio of expired to non-expired data in Parquet files
 
 > [!Important]
-> Even though expired data may still exist in storage temporarily, it will never
-> appear in query results. Retention period enforcement at query time ensures
-> expired data is always filtered out.
+> If you use the Parquet storage engine with a version earlier than v3.12.4 (or
+> earlier than v3.11.11 in 3.11), queries can return expired rows.
+> To exclude them, upgrade to a version that filters expired rows or add a lower
+> bound on `time` that matches the effective retention cutoff for the table.
+> This filter affects query results only.
+> It doesn't delete data.
 {{% /show-in %}}
