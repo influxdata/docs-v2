@@ -152,6 +152,36 @@
   </div>
   {{ end }}
 
+  {{/* Top-level alternatives in request and response bodies. */}}
+  {{ if and (eq $level 0) $schema.oneOf }}
+  <div class="api-schema-oneof">
+    {{ range $index, $choice := $schema.oneOf }}
+      {{ $variant := partial "api/resolve-schema.html" (dict "schema" $choice "spec" $spec) }}
+      <div class="api-schema-oneof-variant">
+        <div class="api-schema-oneof-variant-header">
+          <span class="api-oneof-label">{{ if $index }}Or{{ else }}One of{{ end }}:</span>
+          {{ $title := $variant.title | default "" }}
+          {{ $typeProperty := index ($variant.properties | default dict) "type" | default dict }}
+          {{ if not $title }}
+            {{ $title = delimit ($typeProperty.enum | default slice) " or " }}
+          {{ end }}
+          <span class="api-schema-property-type">{{ $title | default ($variant.type | default "object") }}</span>
+        </div>
+        {{ with $variant.description }}
+        <div class="api-schema-property-description">{{ . | markdownify }}</div>
+        {{ end }}
+        {{ partial "api/schema.html" (dict "schema" $variant "spec" $spec "level" 1) }}
+        {{ with $variant.example }}
+        <div class="api-schema-example">
+          <span class="api-schema-example-title">Example</span>
+          <pre class="api-schema-example-code"><code class="language-json">{{ jsonify (dict "indent" "  ") . }}</code></pre>
+        </div>
+        {{ end }}
+      </div>
+    {{ end }}
+  </div>
+  {{ end }}
+
   {{/* Show example at schema level */}}
   {{ if and $example (eq $level 0) }}
   <div class="api-schema-example">

@@ -161,9 +161,14 @@ influxdb3 status backup --name inc-1
 influxdb3 create backup --name inc-2 --incremental --parent inc-1
 ```
 
-Restoring an incremental backup walks the parent chain back to the full
-backup and produces a complete restore--you don't need to restore each link
-in the chain separately.
+To restore an incremental backup, select the backup at the desired cutoff.
+InfluxDB follows its parent chain back to the full backup automatically.
+
+> [!Warning]
+> On InfluxDB 3 Enterprise v3.11.11 and v3.12.4, an in-place incremental
+> restore can report `completed` and still omit rows that were persisted in
+> the selected incremental backup and awaiting compaction at the cutoff.
+> Query the restored data and verify that the expected rows are present.
 
 Deleting an incremental backup also deletes every incremental backup that
 depends on it:
@@ -238,16 +243,23 @@ restored state still references.
 > `GET /api/v3/enterprise/restore/{id}`.
 
 > [!Warning]
-> #### Row deletes may persist across restores
+> #### Verify pending row deletes after a restore {#row-deletes-may-persist-across-restores}
 >
-> Backup doesn't currently pick up row-delete state files in object storage,
-> so row deletes may persist across a restore.
+> Incremental backups created by InfluxDB 3 Enterprise v3.11.11 or v3.12.4
+> can omit row-delete requests that were pending at the backup cutoff.
+> When you restore such a backup chain into a fresh object store, rows targeted
+> by those requests can reappear.
+> A newer restore binary can't recover delete state missing from the backup chain.
 
 ### Disaster recovery
 
 To recover into a new object store, copy the backup directory
 `{cluster_id}/backups/{name}/` into an empty object store that uses the **same
 cluster ID and node ID** as the original deployment, then restart the node(s).
+For an incremental restore, copy the full backup and every incremental in the
+selected backup's parent chain.
+After restoring, query for rows targeted by any deletes that were pending at
+the backup cutoff.
 
 ## Back up and restore with the HTTP API
 
@@ -351,6 +363,8 @@ curl --request GET \
 
 The status response reports the source `backup_name`, progress counts, and
 `in_progress`, `completed`, or `failed` status.
+For an in-place incremental restore on InfluxDB 3 Enterprise v3.11.11 or
+v3.12.4, verify the restored rows even when the status is `completed`.
 To request cancellation while the restore is running, send a separate
 `DELETE` request. An accepted cancellation returns HTTP `204` with no body.
 A completed or unknown restore returns `404`.

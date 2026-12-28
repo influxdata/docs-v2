@@ -26,7 +26,7 @@ info:
     name: InfluxData
     url: https://www.influxdata.com
     email: support@influxdata.com
-  x-source-hash: sha256:24c3cc46699dc72e1bbfe45f0a3d91b32ed9f7635526e0a44136a3982870f228
+  x-source-hash: sha256:a60858ed3be00f5bdb40892e8d84e54b5d30e6a4ae8bdbaa8d724404b04270d4
   x-influxdata-download-url: /openapi/influxdb3-core-openapi.yaml
 servers:
   - url: https://{baseurl}
@@ -1471,12 +1471,9 @@ paths:
         resolves the trigger's `plugin_filename` and overwrites that file
         with the provided `content`.
 
-        This endpoint does not update triggers whose `plugin_filename` uses
-        the `gh:` prefix. To fetch updated code from the configured plugin
-        source, disable the trigger with
-        `POST /api/v3/configure/processing_engine_trigger/disable`, then
-        re-enable it with
-        `POST /api/v3/configure/processing_engine_trigger/enable`.
+        This endpoint cannot update the source of a trigger whose plugin
+        filename starts with `gh:`. In v3.12.0, disable the trigger and
+        re-enable it to fetch the plugin from the configured source.
 
         To upload a new plugin file before creating a trigger, use
         `POST /api/v3/plugins/files` instead. To update a multi-file
@@ -2937,6 +2934,12 @@ components:
         trigger_name:
           type: string
         trigger_settings:
+          description: |
+            Configuration for trigger error handling and execution behavior.
+            If omitted, the trigger runs serially and logs errors.
+          default:
+            run_async: false
+            error_behavior: log
           allOf:
             - $ref: "#/components/schemas/TriggerSettings"
         trigger_specification:
@@ -3050,18 +3053,18 @@ components:
         - trigger_specification
     TriggerSettings:
       type: object
+      description: |
+        Configuration settings for processing engine trigger error handling and execution behavior.
       properties:
         run_async:
           type: boolean
-          default: false
           description: |
             Whether invocations of the trigger can run concurrently.
             If `false`, invocations run serially--each invocation must finish before the next one starts.
             If `true`, invocations can run concurrently, up to the `--async-trigger-concurrency-limit`
-            server option (default: `8`).
+            server option (by default, unlimited).
         error_behavior:
           type: string
-          default: log
           enum:
             - log
             - retry
@@ -3075,6 +3078,9 @@ components:
             Errors identified as permanent aren't retried.
 
             - `disable`: Disable the trigger until you manually re-enable it.
+      required:
+        - run_async
+        - error_behavior
     WALPluginTestRequest:
       type: object
       description: |
