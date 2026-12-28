@@ -293,6 +293,57 @@ test('OSS v1 release edits also check Enterprise without assuming equal versions
   assert.ok(results.every((r) => r.status === 'ok'));
 });
 
+test('report groups v1 and v3 editions and flags both rows with different product versions', () => {
+  const results = evaluate(
+    {
+      ...products,
+      enterprise_influxdb: { latest_patches: { v1: '1.13.2' } },
+      influxdb3_enterprise: { latest_patch: '3.10.4' },
+    },
+    null,
+    lookup({
+      [OSS_V1]: '1.12.4',
+      [ENTERPRISE_V1]: '1.13.2',
+      [`${V3}#core`]: '3.10.3',
+      [`${V3}#enterprise`]: '3.10.4',
+    })
+  );
+  const rows = buildReport(results)
+    .split('\n')
+    .filter((line) => line.startsWith('| `'));
+  for (const [first, second] of [
+    ['influxdb (latest_patches.v1)', 'enterprise_influxdb (latest_patches.v1)'],
+    ['influxdb3_core (latest_patch)', 'influxdb3_enterprise (latest_patch)'],
+  ]) {
+    const i = rows.findIndex((row) => row.startsWith(`| \`${first}\` |`));
+    assert.ok(i >= 0, first);
+    assert.ok(rows[i + 1]?.startsWith(`| \`${second}\` |`), second);
+    for (const row of rows.slice(i, i + 2)) {
+      assert.match(row, /in sync.*Edition versions differ/);
+    }
+  }
+  assert.strictEqual(
+    rows.filter((row) => row.includes('Edition versions differ')).length,
+    4
+  );
+  assert.strictEqual(checkExitCode(results), 0);
+});
+
+test('either v3 release-note stub checks both editions and matching versions have no flag', () => {
+  for (const edition of ['core', 'enterprise']) {
+    const results = evaluate(
+      products,
+      new Set([`content/influxdb3/${edition}/release-notes/_index.md`]),
+      () => '3.10.3'
+    );
+    assert.deepStrictEqual(
+      results.map((r) => r.product),
+      ['influxdb3_core', 'influxdb3_enterprise']
+    );
+    assert.doesNotMatch(buildReport(results), /Edition versions differ/);
+  }
+});
+
 test('workflow triggers on notifications, product data, and checker tests', () => {
   const workflow = yaml.load(
     readFileSync(

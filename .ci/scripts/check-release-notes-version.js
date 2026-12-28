@@ -21,8 +21,9 @@
  * Output: a Markdown report on stdout (the workflow posts it as a PR comment and
  * to the step summary), plus GitHub Actions ::error:: annotations for drift.
  *
- * Product-data and notification edits check all tracked products. OSS and
- * Enterprise v1 release-note edits check both editions against their own notes.
+ * Product-data and notification edits check all tracked products. For v1 and
+ * v3 release-note edits, check both editions against their own notes.
+ * The report highlights edition pairs with different product versions.
  * Exit code: 1 for release-note or latest-patch notification drift, otherwise 0.
  * Product data ahead of release notes remains informational.
  *
@@ -42,6 +43,11 @@ const V3_SHARED_NOTES =
 const OSS_V1_NOTES = 'content/influxdb/v1/about_the_project/release-notes.md';
 const ENTERPRISE_V1_NOTES =
   'content/enterprise_influxdb/v1/about-the-project/release-notes.md';
+const V3_NOTES_PATHS = [
+  V3_SHARED_NOTES,
+  'content/influxdb3/core/release-notes/_index.md',
+  'content/influxdb3/enterprise/release-notes/_index.md',
+];
 
 /**
  * Authoritative release-notes source for each product that tracks a patch
@@ -61,20 +67,14 @@ const RELEASE_NOTES = [
     // build. `edition` makes the lookup use the newest version that has a live
     // (non-commented) section for this edition, not just the top heading.
     edition: 'core',
-    triggerPaths: [
-      V3_SHARED_NOTES,
-      'content/influxdb3/core/release-notes/_index.md',
-    ],
+    triggerPaths: V3_NOTES_PATHS,
   },
   {
     product: 'influxdb3_enterprise',
     selector: 'latest_patch',
     notesFile: V3_SHARED_NOTES,
     edition: 'enterprise',
-    triggerPaths: [
-      V3_SHARED_NOTES,
-      'content/influxdb3/enterprise/release-notes/_index.md',
-    ],
+    triggerPaths: V3_NOTES_PATHS,
   },
   {
     product: 'influxdb3_explorer',
@@ -103,12 +103,6 @@ const RELEASE_NOTES = [
       'content/kapacitor/v1/reference/about_the_project/release-notes.md',
   },
   {
-    product: 'enterprise_influxdb',
-    selector: ['latest_patches', 'v1'],
-    notesFile: ENTERPRISE_V1_NOTES,
-    triggerPaths: [OSS_V1_NOTES, ENTERPRISE_V1_NOTES],
-  },
-  {
     product: 'influxdb',
     selector: ['latest_patches', 'v2'],
     notesFile: 'content/influxdb/v2/reference/release-notes/influxdb.md',
@@ -117,6 +111,12 @@ const RELEASE_NOTES = [
     product: 'influxdb',
     selector: ['latest_patches', 'v1'],
     notesFile: OSS_V1_NOTES,
+    triggerPaths: [OSS_V1_NOTES, ENTERPRISE_V1_NOTES],
+  },
+  {
+    product: 'enterprise_influxdb',
+    selector: ['latest_patches', 'v1'],
+    notesFile: ENTERPRISE_V1_NOTES,
     triggerPaths: [OSS_V1_NOTES, ENTERPRISE_V1_NOTES],
   },
 ];
@@ -246,6 +246,7 @@ export function evaluate(products, changed, lookup = documentedVersion) {
       results.push({
         ...base,
         status: 'info',
+        current,
         message: `no version heading in ${entry.notesFile}`,
       });
       continue;
@@ -291,18 +292,12 @@ export function evaluateNotifications(
         )
       )
         continue;
-      const paths =
-        entry.notesFile === V3_SHARED_NOTES
-          ? entry.triggerPaths
-          : [entry.notesFile];
-      const matchesProduct = paths.some((path) => {
-        if (path.startsWith('content/shared/')) return false;
-        const url = path
-          .replace(/^content/, '')
-          .replace(/(?:\/_index)?\.md$/, '/');
-        return links.has(url);
-      });
-      if (!matchesProduct) continue;
+      const notesUrl = entry.edition
+        ? `/influxdb3/${entry.edition}/release-notes/`
+        : entry.notesFile
+            .replace(/^content/, '')
+            .replace(/(?:\/_index)?\.md$/, '/');
+      if (!links.has(notesUrl)) continue;
       const current = readSelector(products[entry.product], entry.selector);
       if (current == null) continue;
       results.push({
@@ -370,21 +365,44 @@ export function buildReport(results, notifications = []) {
   } else {
     lines.push('| Product | Release notes | data/products.yml | Status |');
     lines.push('| --- | --- | --- | --- |');
+    const differingEditions = new Set();
+    for (const notesFiles of [
+      [OSS_V1_NOTES, ENTERPRISE_V1_NOTES],
+      [V3_SHARED_NOTES],
+    ]) {
+      const [first, second] = results.filter((r) =>
+        notesFiles.includes(r.notesFile)
+      );
+      if (
+        first?.current &&
+        second?.current &&
+        first.current !== second.current
+      ) {
+        differingEditions.add(first);
+        differingEditions.add(second);
+      }
+    }
+
     for (const r of results) {
+      const editionFlag = differingEditions.has(r)
+        ? ' · ⚠️ **Edition versions differ**'
+        : '';
       if (r.status === 'ok') {
         lines.push(
-          `| \`${r.label}\` | ${r.documented} | ${r.current} | ✅ in sync |`
+          `| \`${r.label}\` | ${r.documented} | ${r.current} | ✅ in sync${editionFlag} |`
         );
       } else if (r.status === 'drift') {
         lines.push(
-          `| \`${r.label}\` | ${r.documented} | ${r.current} | ❌ **bump needed** |`
+          `| \`${r.label}\` | ${r.documented} | ${r.current} | ❌ **bump needed**${editionFlag} |`
         );
       } else if (r.status === 'ahead') {
         lines.push(
-          `| \`${r.label}\` | ${r.documented} | ${r.current} | ℹ️ products.yml ahead |`
+          `| \`${r.label}\` | ${r.documented} | ${r.current} | ℹ️ products.yml ahead${editionFlag} |`
         );
       } else {
-        lines.push(`| \`${r.label}\` | — | — | ℹ️ ${r.message} |`);
+        lines.push(
+          `| \`${r.label}\` | — | ${r.current ?? '—'} | ℹ️ ${r.message}${editionFlag} |`
+        );
       }
     }
     lines.push('');
