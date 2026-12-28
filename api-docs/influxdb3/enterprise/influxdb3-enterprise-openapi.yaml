@@ -26,7 +26,7 @@ info:
     name: InfluxData
     url: https://www.influxdata.com
     email: support@influxdata.com
-  x-source-hash: sha256:a60858ed3be00f5bdb40892e8d84e54b5d30e6a4ae8bdbaa8d724404b04270d4
+  x-source-hash: sha256:6bf0eb77e0bdd1ee46411b9f097a9747109683520cf875dd2384f035b66f38dd
   x-influxdata-download-url: /openapi/influxdb3-enterprise-openapi.yaml
 servers:
   - url: https://{baseurl}
@@ -2903,14 +2903,22 @@ paths:
           schema:
             type: string
           description: The table name.
-        - name: windows
+        - name: window
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: The UTC start date of the window to export (for example, `2026-01-15`).
+        - name: format
           in: query
           required: false
           schema:
             type: string
-          description: |
-            Comma-separated list of window dates to export (for example, `2026-01-15,2026-01-16`).
-            If omitted, exports all available windows.
+            enum:
+              - parquet
+            default: parquet
+          description: The export file format.
       responses:
         "200":
           description: Success. Returns a tar archive containing Parquet files.
@@ -2919,6 +2927,8 @@ paths:
               schema:
                 type: string
                 format: binary
+        "400":
+          description: A required query parameter is missing or the export format is unsupported.
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -2926,7 +2936,7 @@ paths:
       x-enterprise-only: true
       summary: Export window data as Parquet
       description: |
-        Downloads compacted data for the specified windows as a tar archive containing Parquet files.
+        Downloads compacted data for the specified window as a tar archive containing Parquet files.
 
         > **Requires the upgraded storage engine**: This endpoint requires the
         > [upgraded storage engine](/influxdb3/enterprise/performance-preview/), which is the default for
