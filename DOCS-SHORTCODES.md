@@ -42,6 +42,20 @@ Use GitHub-flavored Markdown blockquotes with special alert types:
 > Insert tip markdown content here.
 ```
 
+### Callouts with a heading
+
+To give a callout its own heading, follow the alert type with a Markdown
+heading line, then a blank blockquote line (`>`) before the body text.
+Without the blank line, Markdown treats the heading and the body as a single
+paragraph and doesn't render the heading as a heading:
+
+```md
+> [!Note]
+> #### Heading text
+>
+> Body text starts here.
+```
+
 ## Required Elements
 
 Use the `{{< req >}}` shortcode to identify required elements in documentation with orange text and/or asterisks. By default, the shortcode outputs the text, "Required," but you can customize the text by passing a string argument with the shortcode.
@@ -113,6 +127,28 @@ Display the short version name (part of the key used in `products.yml`) from the
 {{% product-key %}}
 ```
 
+### Product limits
+
+Display a limit from the `limits` entry for the current page's product in
+`data/products.yml`.
+Pass the limit key as the first argument and an optional offset as the
+second.
+Use this in prose instead of typing the number;
+`yarn test:content-data` fails when InfluxDB 3 distributed product prose types
+a configured limit.
+
+```md
+{{% influxdb3/limit "table" %}}
+{{% influxdb3/limit "column" %}}
+{{% influxdb3/limit "column" -1 %}}
+```
+
+Keys: `database` (Core and Enterprise), `table`, `column`, and `column_max`
+(Cloud Dedicated and Clustered).
+Shortcodes don't render inside code blocks or shortcode arguments, such as
+`expand` titles, so type those values; the tests check them against the data
+file where they can.
+
 ## Version Information
 
 ### Latest patch version
@@ -160,6 +196,23 @@ Use the `{{< api-endpoint >}}` shortcode to generate a code block that contains 
 ```
 
 ## Content Organization
+
+### FAQ
+
+The `faq` shortcode renders questions and answers from the YAML file named by
+the page's `faq_data` frontmatter field. For example, `faq_data: platform`
+selects `data/faqs/platform.yml`.
+
+By default, questions render as H2 headings. Set the optional `level` parameter
+to `2`, `3`, or `4` to choose a heading level that fits the page hierarchy.
+By default, the shortcode generates each heading ID from the question text.
+To preserve an existing link when you rename a question, set its optional
+`anchor` field in the FAQ YAML to the existing ID without the leading `#`.
+The visible heading and FAQPage structured data both use the current question text.
+
+```md
+{{< faq level="3" >}}
+```
 
 ### Tabbed Content
 
@@ -496,6 +549,9 @@ The shortcode accepts optional parameters that adjust how the diagram renders:
 - `natural-size`: Render the diagram at Mermaid's natural size.
   By default, diagrams scale up to fill the article column (up to 680px wide),
   which can blow up narrow diagrams such as top-down flowcharts.
+- `medium`: Render the diagram up to 400px wide. Use this for a narrow diagram
+  that needs more room than its natural size but should not fill the article
+  column.
 - `center`: Center the diagram in the article column.
   By default, diagrams are left-aligned.
 
@@ -643,12 +699,14 @@ SVG, so only the icons you reference are included in the build.
 
 Because Hugo doesn't allow mixing positional and named parameters in a single
 shortcode call, use the positional form for a bare icon and the named form
-when you add a size:
+when you add a size or a border:
 
 ```md
 Click {{< lucide "circle-plus" >}} to add a plugin.
 
 Status {{< lucide icon="circle-check" size="large" >}} indicates success.
+
+Turn on **Use regular expression** ({{< lucide icon="regex" bordered="true" >}}).
 ```
 
 Parameters:
@@ -657,6 +715,9 @@ Parameters:
   kebab-case, exactly as listed at lucide.dev/icons.
 - **size**: `small` or `large`. Defaults to the surrounding text size (1em).
   Named form only.
+- **bordered**: `true` draws a 1px rounded square around the icon in the
+  current text color, to mirror icon buttons in a product UI (for example, the
+  search toggles in Telegraf Controller). Named form only.
 
 Icons are decorative (hidden from screen readers with `aria-hidden`), so pair
 each icon with the text that names the control. Icons inherit the surrounding
@@ -825,6 +886,53 @@ influx query --host http://localhost:8086 --database DATABASE_NAME
 - Placeholder key descriptions should fit the context of the code snippet
 - Include examples for complex formats
 
+#### Placeholders or literal values
+
+A reader often pastes an example into a system they already run.
+Use a placeholder for any value that identifies their resources,
+such as a cluster ID, node ID, database, or path to their data.
+A literal value pasted into an existing deployment can point it somewhere else.
+For example, the cluster ID and node ID set the storage path,
+so a server started with `cluster0` and `node0` doesn't see its existing data.
+
+| Example                                               | Cluster ID   | Node ID                                      |
+| :---------------------------------------------------- | :----------- | :------------------------------------------- |
+| Adds an option to the reader's server                 | `CLUSTER_ID` | `NODE_ID`                                    |
+| Shows several node roles in one cluster               | `CLUSTER_ID` | Role names, such as `ingest0` and `compact0` |
+| Disposable local run, such as `--object-store memory` | `cluster0`   | `node0`                                      |
+
+Every command must run after the reader replaces the placeholders:
+
+- Include the required arguments. `influxdb3 serve` requires `--node-id`,
+  and InfluxDB 3 Enterprise also requires `--cluster-id`.
+- Don't put a `# ...` line inside a multi-line command.
+  A comment after a `\` ends the command.
+  To tell the reader to add options, write a comment above the command.
+- Don't use `show-in` or `hide-in` inside a code block.
+  Write a separate, complete block for each product,
+  so a reader can read and copy one block as it is:
+
+  ````markdown
+  {{%/* show-in "core" */%}}
+
+  ```bash
+  influxdb3 serve --node-id NODE_ID --object-store memory
+  ```
+
+  {{%/* /show-in */%}}
+  {{%/* show-in "enterprise" */%}}
+
+  ```bash
+  influxdb3 serve --node-id NODE_ID --cluster-id CLUSTER_ID --object-store memory
+  ```
+
+  {{%/* /show-in */%}}
+  ````
+
+`yarn lint-codeblocks` fails on a `show-in` or `hide-in` inside a code block,
+on a trailing `\` that continues onto nothing or has a space after it,
+and on an `influxdb3 serve --object-store` command without a node ID.
+
 #### Writing Placeholder Descriptions
 
 Descriptions should follow consistent patterns:
@@ -942,6 +1050,29 @@ Replace the following:
 - {{% code-placeholder-key %}}`API_TOKEN`{{% /code-placeholder-key %}}: your [InfluxDB API token](/influxdb/v2/admin/tokens/)
 
 ## Data and Samples
+
+### Sample datasets and custom timestamps
+
+`data/sample_data.yml` defines each sample dataset's table, time range, and
+download files.
+Content keeps literal values so code blocks stay copyable and testable;
+`yarn test:content-data` checks that sample rows, download files, and query
+time ranges agree with the data file.
+
+Wrap sample data that readers can move to their own date in
+`{{% influxdb/custom-timestamps %}}` (blocks) or
+`{{% influxdb/custom-timestamps-span %}}` (inline).
+The date picker shifts every date and Unix timestamp in the block, anchoring on
+the start date of a `customizable` dataset when the block contains it.
+
+````md
+{{% influxdb/custom-timestamps %}}
+```sql
+SELECT * FROM home
+WHERE time >= '2022-01-01T08:00:00Z' AND time <= '2022-01-01T20:00:00Z'
+```
+{{% /influxdb/custom-timestamps %}}
+````
 
 ### Flux sample data tables
 

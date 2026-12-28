@@ -41,5 +41,5 @@ influx telegrafs update \
 cat /path/to/telegraf.conf | influx telegrafs update \
   --id 0Xx0oox00XXoxxoo1 \
   --name "Example configuration name" \
-  --description "Example Telegraf configuration description" \
+  --description "Example Telegraf configuration description"
 ```

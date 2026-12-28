@@ -13,6 +13,7 @@ weight: 101
 related:
   - /telegraf/controller/configs/create/
   - /telegraf/controller/config-groups/use/
+  - /telegraf/controller/labels/
 ---
 
 Create a configuration group, then manage its member configurations, order,
@@ -24,6 +25,16 @@ labels, and lifecycle from the group detail page.
     **Configurations > Config Groups** in the navigation bar.
 2.  Click **{{% lucide "plus" %}} Add Config Group**.
 3.  Enter a group name and optional description.
+    Names are unique among configuration groups, matched exactly including
+    case, and can be up to 255 characters.
+    If the name is already taken, {{% product-name %}} reports
+    `Configuration group "<name>" already exists` and the dialog stays open.
+    Through the API, the create request returns `409 Conflict` with
+    `"error": "config_group_name_taken"`.
+    A configuration group and a configuration can share a name.
+    Descriptions can be up to 1,000 characters and support the same Markdown
+    as configuration descriptions.
+    See [Format a description with Markdown](/telegraf/controller/configs/create/#format-a-description-with-markdown).
 4.  _(Optional)_ To assign
     [aliases](/telegraf/controller/config-groups/aliases/) to the group,
     click **{{% lucide "plus" %}} Add Alias** and enter an alias that
@@ -82,11 +93,18 @@ issues in the merged output are listed above the preview.
 
 On the group detail page, click the group name or description, enter a new
 value, and confirm.
+Names are unique among configuration groups and can be up to 255 characters.
+If another group already has the new name, the field stays open and shows
+`Configuration group "<name>" already exists`.
+The description field has **Write** and **Preview** tabs and supports the
+same Markdown as configuration descriptions, up to 1,000 characters.
+See [Format a description with Markdown](/telegraf/controller/configs/create/#format-a-description-with-markdown).
 
 ## Manage group labels
 
 Use the **Labels** box on the group detail page to assign or remove labels.
 Labels on groups work the same way as labels on configurations and agents.
+For details, see [Manage labels](/telegraf/controller/labels/).
 
 ## Delete a configuration group
 

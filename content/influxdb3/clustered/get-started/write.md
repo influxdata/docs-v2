@@ -48,7 +48,7 @@ information, see the
 
 Each line of line protocol contains the following elements:
 
- <!-- vale InfluxDataDocs.v3Schema = NO -->
+ <!-- prose-lint off V3Terms -->
 
 {{< req type="key" >}}
 
@@ -70,11 +70,11 @@ Each line of line protocol contains the following elements:
 associated with the data. InfluxDB supports up to nanosecond precision.
 _If the precision of the timestamp is not in nanoseconds, you must specify the
 precision when writing the data to InfluxDB._
-<!-- vale InfluxDataDocs.v3Schema = YES -->
+<!-- prose-lint on V3Terms -->
 
 #### Line protocol element parsing
 
- <!-- vale InfluxDataDocs.v3Schema = NO -->
+ <!-- prose-lint off V3Terms -->
 
 - **measurement**: Everything before the _first unescaped comma before the first
   whitespace_.
@@ -84,7 +84,7 @@ precision when writing the data to InfluxDB._
 - **timestamp**: Integer value after the _second unescaped whitespace_.
 - Lines are separated by the newline character (`\n`). Line protocol is
 whitespace sensitive.
-<!-- vale InfluxDataDocs.v3Schema = YES -->
+<!-- prose-lint on V3Terms -->
 
 ---
 
@@ -97,7 +97,7 @@ _For schema design recommendations, see
 
 ## Construct line protocol
 
- <!-- vale InfluxDataDocs.v3Schema = NO -->
+ <!-- prose-lint off V3Terms -->
 
 With a basic understanding of line protocol, you can now construct line protocol
 and write data to InfluxDB.
@@ -113,7 +113,7 @@ To collect this data, use the following schema:
     - `hum`: percent humidity (float)
     - `co`: carbon monoxide in parts per million (integer)
   - **timestamp**: Unix timestamp in _second_ precision
-  <!-- vale InfluxDataDocs.v3Schema = YES -->
+  <!-- prose-lint on V3Terms -->
 
 The following line protocol sample represents data collected hourly beginning at
 {{% influxdb/custom-timestamps-span %}}**2022-01-01T08:00:00Z (UTC)** until **2022-01-01T20:00:00Z (UTC)**{{% /influxdb/custom-timestamps-span %}}.
@@ -437,7 +437,7 @@ Include the following with your request:
   - **Accept**: application/json
 - **Query parameters**:
   - **db**: InfluxDB database name
-  - **precision**:[timestamp precision](/influxdb3/clustered/reference/glossary/#timestamp-precision) (default is `ns`)
+  - **precision**:[timestamp precision](/influxdb3/clustered/reference/glossary/#precision) (default is `ns`)
 - **Request body**: Line protocol as plain text
 
 > [!Note]
@@ -536,7 +536,7 @@ method="post" api-ref="/influxdb3/clustered/api/data-api/write-data/" >}}
 
 Include the following with your request:
 
-<!-- vale InfluxDataDocs.v3Schema = NO -->
+<!-- prose-lint off V3Terms -->
 
 - **Headers**:
   - **Authorization**: Bearer <INFLUX_TOKEN>
@@ -544,9 +544,9 @@ Include the following with your request:
   - **Accept**: application/json
 - **Query parameters**:
   - **bucket**: InfluxDB database name
-  - **precision**:[timestamp precision](/influxdb3/clustered/reference/glossary/#timestamp-precision) (default is `ns`)
+  - **precision**:[timestamp precision](/influxdb3/clustered/reference/glossary/#precision) (default is `ns`)
 - **Request body**: Line protocol as plain text
-<!-- vale InfluxDataDocs.v3Schema = YES -->
+<!-- prose-lint on V3Terms -->
 
 > [!Note]
 > The {{% product-name %}} v2 API `/api/v2/write` endpoint supports
@@ -685,7 +685,7 @@ dependencies to your current project.
 
 6. Inside of `write.py`, enter the following sample code:
 
-   ```py
+   ```python
    from influxdb_client_3 import InfluxDBClient3
    import os
 
@@ -757,7 +757,7 @@ dependencies to your current project.
 
       **Because the timestamps in the sample line protocol are in second
       precision, the example passes the `write_precision='s'` option to set the
-      [timestamp precision](/influxdb3/clustered/reference/glossary/#timestamp-precision)
+      [timestamp precision](/influxdb3/clustered/reference/glossary/#precision)
       to seconds.**
 
 7. To execute the module and write line protocol to your {{% product-name %}}
@@ -858,32 +858,32 @@ To write data to {{% product-name %}} using Go, use the InfluxDB 3
       // to preserve backslashes and prevent interpretation
       // of escape sequences--for example, escaped spaces in tag values.
       lines := [...]string{
-        `home,room=Living\ Room temp=21.1,hum=35.9,co=0i 1641124000`,
-        `home,room=Kitchen temp=21.0,hum=35.9,co=0i 1641124000`,
-        `home,room=Living\ Room temp=21.4,hum=35.9,co=0i 1641127600`,
-        `home,room=Kitchen temp=23.0,hum=36.2,co=0i 1641127600`,
-        `home,room=Living\ Room temp=21.8,hum=36.0,co=0i 1641131200`,
-        `home,room=Kitchen temp=22.7,hum=36.1,co=0i 1641131200`,
-        `home,room=Living\ Room temp=22.2,hum=36.0,co=0i 1641134800`,
-        `home,room=Kitchen temp=22.4,hum=36.0,co=0i 1641134800`,
-        `home,room=Living\ Room temp=22.2,hum=35.9,co=0i 1641138400`,
-        `home,room=Kitchen temp=22.5,hum=36.0,co=0i 1641138400`,
-        `home,room=Living\ Room temp=22.4,hum=36.0,co=0i 1641142000`,
-        `home,room=Kitchen temp=22.8,hum=36.5,co=1i 1641142000`,
-        `home,room=Living\ Room temp=22.3,hum=36.1,co=0i 1641145600`,
-        `home,room=Kitchen temp=22.8,hum=36.3,co=1i 1641145600`,
-        `home,room=Living\ Room temp=22.3,hum=36.1,co=1i 1641149200`,
-        `home,room=Kitchen temp=22.7,hum=36.2,co=3i 1641149200`,
-        `home,room=Living\ Room temp=22.4,hum=36.0,co=4i 1641152800`,
-        `home,room=Kitchen temp=22.4,hum=36.0,co=7i 1641152800`,
-        `home,room=Living\ Room temp=22.6,hum=35.9,co=5i 1641156400`,
-        `home,room=Kitchen temp=22.7,hum=36.0,co=9i 1641156400`,
-        `home,room=Living\ Room temp=22.8,hum=36.2,co=9i 1641160000`,
-        `home,room=Kitchen temp=23.3,hum=36.9,co=18i 1641160000`,
-        `home,room=Living\ Room temp=22.5,hum=36.3,co=14i 1641163600`,
-        `home,room=Kitchen temp=23.1,hum=36.6,co=22i 1641163600`,
-        `home,room=Living\ Room temp=22.2,hum=36.4,co=17i 1641167200`,
-        `home,room=Kitchen temp=22.7,hum=36.5,co=26i 1641167200`,
+        `home,room=Living\ Room temp=21.1,hum=35.9,co=0i 1641024000`,
+        `home,room=Kitchen temp=21.0,hum=35.9,co=0i 1641024000`,
+        `home,room=Living\ Room temp=21.4,hum=35.9,co=0i 1641027600`,
+        `home,room=Kitchen temp=23.0,hum=36.2,co=0i 1641027600`,
+        `home,room=Living\ Room temp=21.8,hum=36.0,co=0i 1641031200`,
+        `home,room=Kitchen temp=22.7,hum=36.1,co=0i 1641031200`,
+        `home,room=Living\ Room temp=22.2,hum=36.0,co=0i 1641034800`,
+        `home,room=Kitchen temp=22.4,hum=36.0,co=0i 1641034800`,
+        `home,room=Living\ Room temp=22.2,hum=35.9,co=0i 1641038400`,
+        `home,room=Kitchen temp=22.5,hum=36.0,co=0i 1641038400`,
+        `home,room=Living\ Room temp=22.4,hum=36.0,co=0i 1641042000`,
+        `home,room=Kitchen temp=22.8,hum=36.5,co=1i 1641042000`,
+        `home,room=Living\ Room temp=22.3,hum=36.1,co=0i 1641045600`,
+        `home,room=Kitchen temp=22.8,hum=36.3,co=1i 1641045600`,
+        `home,room=Living\ Room temp=22.3,hum=36.1,co=1i 1641049200`,
+        `home,room=Kitchen temp=22.7,hum=36.2,co=3i 1641049200`,
+        `home,room=Living\ Room temp=22.4,hum=36.0,co=4i 1641052800`,
+        `home,room=Kitchen temp=22.4,hum=36.0,co=7i 1641052800`,
+        `home,room=Living\ Room temp=22.6,hum=35.9,co=5i 1641056400`,
+        `home,room=Kitchen temp=22.7,hum=36.0,co=9i 1641056400`,
+        `home,room=Living\ Room temp=22.8,hum=36.2,co=9i 1641060000`,
+        `home,room=Kitchen temp=23.3,hum=36.9,co=18i 1641060000`,
+        `home,room=Living\ Room temp=22.5,hum=36.3,co=14i 1641063600`,
+        `home,room=Kitchen temp=23.1,hum=36.6,co=22i 1641063600`,
+        `home,room=Living\ Room temp=22.2,hum=36.4,co=17i 1641067200`,
+        `home,room=Kitchen temp=22.7,hum=36.5,co=26i 1641067200`,
       }
 
       // Iterate over the lines array and write each line
@@ -926,7 +926,7 @@ To write data to {{% product-name %}} using Go, use the InfluxDB 3
               **Because the timestamps in the sample line protocol are in second
               precision, the example passes the `Precision: lineprotocol.Second`
               option to set the
-              [timestamp precision](/influxdb3/clustered/reference/glossary/#timestamp-precision)
+              [timestamp precision](/influxdb3/clustered/reference/glossary/#precision)
               to seconds.**
 
         2.  Defines a deferred function that closes the client when the function
@@ -1038,32 +1038,32 @@ the failure message.
        * Define line protocol records to write.
        */
       const records = [
-        `home,room=Living\\ Room temp=21.1,hum=35.9,co=0i 1641124000`,
-        `home,room=Kitchen temp=21.0,hum=35.9,co=0i 1641124000`,
-        `home,room=Living\\ Room temp=21.4,hum=35.9,co=0i 1641127600`,
-        `home,room=Kitchen temp=23.0,hum=36.2,co=0 1641127600`,
-        `home,room=Living\\ Room temp=21.8,hum=36.0,co=0i 1641131200`,
-        `home,room=Kitchen temp=22.7,hum=36.1,co=0i 1641131200`,
-        `home,room=Living\\ Room temp=22.2,hum=36.0,co=0i 1641134800`,
-        `home,room=Kitchen temp=22.4,hum=36.0,co=0i 1641134800`,
-        `home,room=Living\\ Room temp=22.2,hum=35.9,co=0i 1641138400`,
-        `home,room=Kitchen temp=22.5,hum=36.0,co=0i 1641138400`,
-        `home,room=Living\\ Room temp=22.4,hum=36.0,co=0i 1641142000`,
-        `home,room=Kitchen temp=22.8,hum=36.5,co=1i 1641142000`,
-        `home,room=Living\\ Room temp=22.3,hum=36.1,co=0i 1641145600`,
-        `home,room=Kitchen temp=22.8,hum=36.3,co=1i 1641145600`,
-        `home,room=Living\\ Room temp=22.3,hum=36.1,co=1i 1641149200`,
-        `home,room=Kitchen temp=22.7,hum=36.2,co=3i 1641149200`,
-        `home,room=Living\\ Room temp=22.4,hum=36.0,co=4i 1641152800`,
-        `home,room=Kitchen temp=22.4,hum=36.0,co=7i 1641152800`,
-        `home,room=Living\\ Room temp=22.6,hum=35.9,co=5i 1641156400`,
-        `home,room=Kitchen temp=22.7,hum=36.0,co=9i 1641156400`,
-        `home,room=Living\\ Room temp=22.8,hum=36.2,co=9i 1641160000`,
-        `home,room=Kitchen temp=23.3,hum=36.9,co=18i 1641160000`,
-        `home,room=Living\\ Room temp=22.5,hum=36.3,co=14i 1641163600`,
-        `home,room=Kitchen temp=23.1,hum=36.6,co=22i 1641163600`,
-        `home,room=Living\\ Room temp=22.2,hum=36.4,co=17i 1641167200`,
-        `home,room=Kitchen temp=22.7,hum=36.5,co=26i 1641167200`,
+        `home,room=Living\\ Room temp=21.1,hum=35.9,co=0i 1641024000`,
+        `home,room=Kitchen temp=21.0,hum=35.9,co=0i 1641024000`,
+        `home,room=Living\\ Room temp=21.4,hum=35.9,co=0i 1641027600`,
+        `home,room=Kitchen temp=23.0,hum=36.2,co=0 1641027600`,
+        `home,room=Living\\ Room temp=21.8,hum=36.0,co=0i 1641031200`,
+        `home,room=Kitchen temp=22.7,hum=36.1,co=0i 1641031200`,
+        `home,room=Living\\ Room temp=22.2,hum=36.0,co=0i 1641034800`,
+        `home,room=Kitchen temp=22.4,hum=36.0,co=0i 1641034800`,
+        `home,room=Living\\ Room temp=22.2,hum=35.9,co=0i 1641038400`,
+        `home,room=Kitchen temp=22.5,hum=36.0,co=0i 1641038400`,
+        `home,room=Living\\ Room temp=22.4,hum=36.0,co=0i 1641042000`,
+        `home,room=Kitchen temp=22.8,hum=36.5,co=1i 1641042000`,
+        `home,room=Living\\ Room temp=22.3,hum=36.1,co=0i 1641045600`,
+        `home,room=Kitchen temp=22.8,hum=36.3,co=1i 1641045600`,
+        `home,room=Living\\ Room temp=22.3,hum=36.1,co=1i 1641049200`,
+        `home,room=Kitchen temp=22.7,hum=36.2,co=3i 1641049200`,
+        `home,room=Living\\ Room temp=22.4,hum=36.0,co=4i 1641052800`,
+        `home,room=Kitchen temp=22.4,hum=36.0,co=7i 1641052800`,
+        `home,room=Living\\ Room temp=22.6,hum=35.9,co=5i 1641056400`,
+        `home,room=Kitchen temp=22.7,hum=36.0,co=9i 1641056400`,
+        `home,room=Living\\ Room temp=22.8,hum=36.2,co=9i 1641060000`,
+        `home,room=Kitchen temp=23.3,hum=36.9,co=18i 1641060000`,
+        `home,room=Living\\ Room temp=22.5,hum=36.3,co=14i 1641063600`,
+        `home,room=Kitchen temp=23.1,hum=36.6,co=22i 1641063600`,
+        `home,room=Living\\ Room temp=22.2,hum=36.4,co=17i 1641067200`,
+        `home,room=Kitchen temp=22.7,hum=36.5,co=26i 1641067200`,
       ];
 
       /**
@@ -1117,7 +1117,7 @@ the failure message.
         **Because the timestamps in the sample line protocol are in second
         precision, the example passes `s` as the `precision` value to set the
         write
-        [timestamp precision](/influxdb3/clustered/reference/glossary/#timestamp-precision)
+        [timestamp precision](/influxdb3/clustered/reference/glossary/#precision)
         to seconds.**
 
     5.  Calls `Promise.allSettled()` with the promises array to pause execution
@@ -1305,7 +1305,7 @@ the failure message.
         precision, the example passes the
         [`WritePrecision.S` enum value](https://github.com/InfluxCommunity/influxdb3-csharp/blob/main/Client/Write/WritePrecision.cs)
         to the `precision:` option to set
-        the[timestamp precision](/influxdb3/clustered/reference/glossary/#timestamp-precision)
+        the[timestamp precision](/influxdb3/clustered/reference/glossary/#precision)
         to seconds.**
 
 6.  In your editor, open the `Program.cs` file and replace its contents with the
@@ -1527,7 +1527,7 @@ _The tutorial assumes using Maven version 3.9 and Java version >= 15._
         precision, the example passes the
         [`WritePrecision.S` enum value](https://github.com/InfluxCommunity/influxdb3-java/blob/main/src/main/java/com/influxdb/v3/client/write/WritePrecision.java)
         as the `precision` argument to set the write
-        [timestamp precision](/influxdb3/clustered/reference/glossary/#timestamp-precision)
+        [timestamp precision](/influxdb3/clustered/reference/glossary/#precision)
         to seconds.**
 
 8.  In your editor, open the `App.java` file (created by Maven) and replace its

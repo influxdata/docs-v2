@@ -8,29 +8,42 @@ on:
         required: true
         type: string
 
+permissions: {}
+
 jobs:
   sync-binary:
     name: Sync link-checker binary from docs-tooling
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download binary from docs-tooling release
+        env:
+          VERSION: ${{ inputs.version }}
+          DOCS_TOOLING_TOKEN: ${{ secrets.DOCS_TOOLING_TOKEN }}
         run: |
-          echo "Downloading link-checker ${{ inputs.version }} from docs-tooling..."
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version: expected vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          echo "Downloading link-checker ${VERSION} from docs-tooling..."
 
           # Download binary from docs-tooling release using the GitHub API
           # NOTE: requires DOCS_TOOLING_TOKEN secret with read access to docs-tooling releases
-          RELEASE_INFO=$(curl -sL \
+          RELEASE_INFO=$(curl --fail --silent --show-error --location \
             -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${{ secrets.DOCS_TOOLING_TOKEN }}" \
-            "https://api.github.com/repos/influxdata/docs-tooling/releases/tags/link-checker-${{ inputs.version }}")
+            -H "Authorization: Bearer ${DOCS_TOOLING_TOKEN}" \
+            "https://api.github.com/repos/influxdata/docs-tooling/releases/tags/link-checker-${VERSION}")
 
           # Check if release was found
           if echo "$RELEASE_INFO" | jq -e '.message == "Not Found"' >/dev/null 2>&1; then
-            echo "❌ Release link-checker-${{ inputs.version }} not found in docs-tooling"
+            echo "❌ Release link-checker-${VERSION} not found in docs-tooling"
             exit 1
           fi
 
@@ -43,21 +56,28 @@ jobs:
             exit 1
           fi
 
-          curl -sL \
+          curl --fail --silent --show-error --location \
             -H "Accept: application/octet-stream" \
-            -H "Authorization: Bearer ${{ secrets.DOCS_TOOLING_TOKEN }}" \
+            -H "Authorization: Bearer ${DOCS_TOOLING_TOKEN}" \
             -o link-checker-linux-x86_64 \
             "$BINARY_URL"
 
-          # Download checksums if available
+          # Require a checksum manifest before publishing the binary.
           CHECKSUMS_URL=$(echo "$RELEASE_INFO" | jq -r '.assets[] | select(.name == "checksums.txt") | .url')
-          if [[ -n "$CHECKSUMS_URL" && "$CHECKSUMS_URL" != "null" ]]; then
-            curl -sL \
-              -H "Accept: application/octet-stream" \
-              -H "Authorization: Bearer ${{ secrets.DOCS_TOOLING_TOKEN }}" \
-              -o checksums.txt \
-              "$CHECKSUMS_URL"
+          if [[ -z "$CHECKSUMS_URL" || "$CHECKSUMS_URL" == "null" ]]; then
+            echo "❌ No checksums.txt found in release"
+            exit 1
           fi
+          curl --fail --silent --show-error --location \
+            -H "Accept: application/octet-stream" \
+            -H "Authorization: Bearer ${DOCS_TOOLING_TOKEN}" \
+            -o checksums.txt \
+            "$CHECKSUMS_URL"
+
+          # Require exactly one entry for this binary, even in a multiplatform manifest.
+          awk '$2 == "link-checker-linux-x86_64" { print; found++ }
+               END { if (found != 1) exit 1 }' checksums.txt > link-checker-linux-x86_64.sha256
+          sha256sum -c --ignore-missing link-checker-linux-x86_64.sha256
 
           # Verify the binary is valid (not an error page)
           FILE_SIZE=$(stat -c%s link-checker-linux-x86_64 2>/dev/null || stat -f%z link-checker-linux-x86_64)
@@ -73,21 +93,15 @@ jobs:
 
       - name: Create docs-v2 release
         run: |
-          echo "Creating link-checker-${{ inputs.version }} release in docs-v2..."
-
-          # Collect assets to upload
-          ASSETS="link-checker-linux-x86_64"
-          if [[ -f checksums.txt ]]; then
-            ASSETS="$ASSETS checksums.txt"
-          fi
+          echo "Creating link-checker-${VERSION} release in docs-v2..."
 
           gh release create \
-            --repo "${{ github.repository }}" \
-            --title "Link Checker Binary ${{ inputs.version }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Link Checker Binary ${VERSION}" \
             --notes "$(cat <<NOTES
           Link validation tooling binary for docs-v2 GitHub Actions workflows.
 
-          This binary is distributed from the docs-tooling repository release link-checker-${{ inputs.version }}.
+          This binary is distributed from the docs-tooling repository release link-checker-${VERSION}.
 
           ### Usage in GitHub Actions
 
@@ -97,19 +111,20 @@ jobs:
 
           \`\`\`bash
           # Download and make executable
-          curl -L -o link-checker https://github.com/influxdata/docs-v2/releases/download/link-checker-${{ inputs.version }}/link-checker-linux-x86_64
+          curl -L -o link-checker https://github.com/influxdata/docs-v2/releases/download/link-checker-${VERSION}/link-checker-linux-x86_64
           chmod +x link-checker
 
           # Verify installation
           ./link-checker --version
           \`\`\`
 
-          ### Changes in ${{ inputs.version }}
+          ### Changes in ${VERSION}
 
-          See the [docs-tooling release](https://github.com/influxdata/docs-tooling/releases/tag/link-checker-${{ inputs.version }}) for detailed changelog.
+          See the [docs-tooling release](https://github.com/influxdata/docs-tooling/releases/tag/link-checker-${VERSION}) for detailed changelog.
           NOTES
           )" \
-            "link-checker-${{ inputs.version }}" \
-            $ASSETS
+            "link-checker-${VERSION}" \
+            link-checker-linux-x86_64 checksums.txt
         env:
+          VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

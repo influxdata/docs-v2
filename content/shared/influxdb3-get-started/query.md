@@ -21,12 +21,10 @@ the [update on InfluxDB 3 Core’s 72-hour limitation](https://www.influxdata.co
 - [SQL vs InfluxQL](#sql-vs-influxql)
   - [SQL](#sql)
   - [InfluxQL](#influxql)
-{{% hide-in "cloud" %}}
 - [Optimize queries](#optimize-queries)
   - [Last values cache](#last-values-cache)
   - [Distinct values cache](#distinct-values-cache)
  {{% show-in "enterprise" %}}- [File indexes](#file-indexes){{% /show-in %}}
-{{% /hide-in %}}
 
 <!-- /TOC -->
 
@@ -286,6 +284,11 @@ GROUP BY
 
 ## Other tools for executing queries
 
+{{% show-in "cloud" %}}
+To run SQL queries in your browser, use the **Query** page in the Admin UI.
+For more information, see [Use the Admin UI to query data](/influxdb3/cloud/query-data/execute-queries/admin-ui/).
+
+{{% /show-in %}}
 Other tools are available for querying data in {{% product-name %}}, including
 the following:
 
@@ -449,7 +452,6 @@ InfluxQL and the established InfluxQL-related APIs you have been using.
 - [InfluxQL reference](/influxdb3/version/reference/influxql/)
 - [InfluxQL feature support](/influxdb3/version/reference/influxql/feature-support/)
 
-{{% hide-in "cloud" %}}
 ## Optimize queries
 
 {{% product-name %}} provides the following optimization options to improve
@@ -489,7 +491,6 @@ or specific tables. For more information, see
 [Manage file indexes](/influxdb3/enterprise/admin/file-index/).
 
 {{% /show-in %}}
-{{% /hide-in %}}
 
 {{% hide-in "cloud" %}}
 {{% page-nav

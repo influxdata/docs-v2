@@ -306,12 +306,13 @@ instance, provide the following options or environment variables with the
 - `--aws-allow-http`: _(Optional)_ Include if _not_ using HTTPS to connect to
   your MinIO server or cluster
 
+{{% show-in "core" %}}
+
 <!-- pytest.mark.skip -->
 
 ```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|http://localhost:9000|MINIO_(USERNAME|PASSWORD)" }
 influxdb3 serve \
-  {{< show-in "enterprise" >}}--cluster-id INFLUXDB_CLUSTER_ID \
-  {{< /show-in >}}--node-id INFLUXDB_NODE_ID \
+  --node-id INFLUXDB_NODE_ID \
   --object-store s3 \
   --bucket influxdb3 \
   --aws-endpoint http://localhost:9000 \
@@ -319,6 +320,25 @@ influxdb3 serve \
   --aws-secret-access-key MINIO_PASSWORD \
   --aws-allow-http
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!-- pytest.mark.skip -->
+
+```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|http://localhost:9000|MINIO_(USERNAME|PASSWORD)" }
+influxdb3 serve \
+  --node-id INFLUXDB_NODE_ID \
+  --cluster-id INFLUXDB_CLUSTER_ID \
+  --object-store s3 \
+  --bucket influxdb3 \
+  --aws-endpoint http://localhost:9000 \
+  --aws-access-key-id MINIO_USERNAME \
+  --aws-secret-access-key MINIO_PASSWORD \
+  --aws-allow-http
+```
+
+{{% /show-in %}}
 
 <!---------------------------- END COMMAND OPTIONS ---------------------------->
 {{% /tab-content %}}
@@ -335,11 +355,12 @@ influxdb3 serve \
 - `AWS_ALLOW_HTTP`: _(Optional)_ Set to `true` if _not_ using HTTPS to connect to
   your MinIO server or cluster (default is `false`)
 
+{{% show-in "core" %}}
+
 <!-- pytest.mark.skip -->
 
 ```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|http://localhost:9000|MINIO_(USERNAME|PASSWORD)" }
-{{< show-in "enterprise" >}}export INFLUXDB3_CLUSTER_ID=INFLUXDB_CLUSTER_ID
-{{< /show-in >}}export INFLUXDB3_NODE_ID=INFLUXDB_NODE_ID
+export INFLUXDB3_NODE_ID=INFLUXDB_NODE_ID
 export INFLUXDB3_OBJECT_STORE=s3
 export INFLUXDB3_BUCKET=influxdb3
 export AWS_ENDPOINT=http://localhost:9000
@@ -349,6 +370,26 @@ export AWS_ALLOW_HTTP=true
 
 influxdb3 serve
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!-- pytest.mark.skip -->
+
+```bash { placeholders="INFLUXDB_(CLUSTER|NODE)_ID|http://localhost:9000|MINIO_(USERNAME|PASSWORD)" }
+export INFLUXDB3_CLUSTER_ID=INFLUXDB_CLUSTER_ID
+export INFLUXDB3_NODE_ID=INFLUXDB_NODE_ID
+export INFLUXDB3_OBJECT_STORE=s3
+export INFLUXDB3_BUCKET=influxdb3
+export AWS_ENDPOINT=http://localhost:9000
+export AWS_ACCESS_KEY_ID=MINIO_USERNAME
+export AWS_SECRET_ACCESS_KEY=MINIO_PASSWORD
+export AWS_ALLOW_HTTP=true
+
+influxdb3 serve
+```
+
+{{% /show-in %}}
 
 <!------------------------- END ENVIRONMENT VARIABLES ------------------------->
 {{% /tab-content %}}

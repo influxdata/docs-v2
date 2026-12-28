@@ -16,7 +16,7 @@ An organization's state at a point in time can be
 replicated to another organization by copying both metadata and data.
 To replicate the state of an organization:
 
-1. Create a new organization using the [InfluxDB Cloud sign up page](https://cloud2.influxdata.com/signup).
+1. Create a new organization using the [InfluxDB Cloud sign up page](/influxdb/cloud/sign-up/).
    Use a different email address for the new organization.
 2. **Replicate metadata**.  
    Use an [InfluxDB template](/influxdb/cloud/tools/influxdb-templates/create/) to migrate metadata resources.

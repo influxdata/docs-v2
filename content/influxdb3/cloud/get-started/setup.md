@@ -3,8 +3,8 @@ title: Set up {{% product-name %}}
 seotitle: Set up InfluxDB | Get started with {{% product-name %}}
 list_title: Set up InfluxDB
 description: >
-  Request access to {{% product-name %}}, connect the `influxdb3` CLI to your
-  managed cluster, and set up a database and token.
+  Connect to an existing {{% product-name %}} instance or sign up for a trial.
+  Configure the CLI to create a database and resource token.
 menu:
   influxdb3_cloud:
     name: Set up InfluxDB
@@ -15,6 +15,7 @@ related:
   - /influxdb3/cloud/admin/databases/
   - /influxdb3/cloud/admin/tokens/
   - /influxdb3/cloud/reference/cli/influxdb3/
+  - /influxdb3/cloud/plugins/
 source: /shared/influxdb3-get-started/setup-cloud.md
 ---
 

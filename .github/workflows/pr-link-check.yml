@@ -6,6 +6,9 @@ on:
       - 'content/**/*.md'
       - 'data/**/*.yml'
       - 'layouts/**/*.html'
+      # Agent Markdown is checked as source by pr-agent-links.yml.
+      - '!content/**/AGENTS.md'
+      - '!content/**/CLAUDE.md'
     types: [opened, synchronize, reopened]
 
 jobs:
@@ -39,7 +42,7 @@ jobs:
           fi
 
           # Filter for content markdown files
-          CHANGED_FILES=$(grep '^content/.*\.md$' all_changed_files.txt || true)
+          CHANGED_FILES=$(grep '^content/.*\.md$' all_changed_files.txt | grep -vE '(^|/)(AGENTS|CLAUDE)\.md$' || true)
 
           # When data/products.yml changes, the rendered download/install pages
           # change their dl.influxdata.com URLs (built from {{< latest-patch >}})
@@ -114,7 +117,7 @@ jobs:
 
       - name: Setup Node.js
         if: steps.detect.outputs.has-changes == 'true'
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: 'yarn'
@@ -148,7 +151,7 @@ jobs:
             "https://api.github.com/repos/influxdata/docs-v2/releases/tags/link-checker-v1.5.0"
 
           # Extract download URL for linux binary
-          DOWNLOAD_URL=$(jq -r '.assets[] | select(.name | test("link-checker.*linux")) | .url' link-checker-info.json)
+          DOWNLOAD_URL=$(jq -r '.assets[] | select(.name == "link-checker-linux-x86_64") | .url' link-checker-info.json)
 
           if [[ "$DOWNLOAD_URL" == "null" || -z "$DOWNLOAD_URL" ]]; then
             echo "❌ No linux binary found in release"
@@ -160,7 +163,10 @@ jobs:
           echo "📥 Downloading: $DOWNLOAD_URL"
           curl -L -H "Accept: application/octet-stream" \
             -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-            -o link-checker "$DOWNLOAD_URL"
+            -o link-checker-linux-x86_64 "$DOWNLOAD_URL"
+
+          sha256sum -c .ci/link-checker/link-checker-linux-x86_64.sha256
+          mv link-checker-linux-x86_64 link-checker
 
           chmod +x link-checker
           ./link-checker --version
@@ -479,7 +485,7 @@ jobs:
 
       - name: Upload detailed results
         if: always() && steps.detect.outputs.has-changes == 'true' && steps.mapping.outputs.public-files != ''
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: link-check-results
           path: |

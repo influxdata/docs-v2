@@ -1,15 +1,19 @@
 <!-- BEGIN GENERATED PLUGIN CONTENT -->
-<!-- vale off -->
-> **Note:** This plugin requires {{% product-name %}}.8.2 or later.
+<!-- prose-lint off -->
+> [!Note]
+> This plugin requires {{% product-name %}} 3.8.2 or later.
 
 
-The Kafka Subscriber Plugin enables real-time ingestion of Kafka messages into {{% product-name %}}. Subscribe to Kafka topics and automatically transform messages into time-series data with support for JSON, Line Protocol, and custom text formats. The plugin uses consumer groups for reliable message delivery and provides flexible offset commit policies for different use cases. The consumer is reused across scheduled invocations to avoid a consumer-group rebalance every cycle, and it optionally supports a dead-letter queue topic for failed messages and id-based deduplication for messages without their own timestamp.
+The Kafka Subscriber Plugin enables real-time ingestion of Kafka messages into InfluxDB 3. Subscribe to Kafka topics and automatically transform messages into time-series data with support for JSON, Line Protocol, and custom text formats. The plugin uses consumer groups for reliable message delivery and provides flexible offset commit policies for different use cases. The consumer is reused across scheduled invocations to avoid a consumer-group rebalance every cycle, and it optionally supports a dead-letter queue topic for failed messages and id-based deduplication for messages without their own timestamp.
 
 **Binary formats:** `avro`, `jsonschema`, and `protobuf` (Confluent wire format) are decoded via Confluent Schema Registry. `avro` can also be decoded as raw schemaless Avro with a local `.avsc` schema, and `protobuf` with a local `.proto` schema. See [Binary formats](#binary-formats).
 
 ## Configuration
 
-Plugin parameters may be specified as key-value pairs in the `--trigger-arguments` flag (CLI) or in the `trigger_arguments` field (API) when creating a trigger. This plugin supports TOML configuration files for complex mapping scenarios, which can be specified using the `config_file_path` parameter.
+When you create a trigger with the CLI, pass plugin settings as comma-separated `key=value` pairs to `--trigger-arguments`.
+The CLI splits the list at every comma, so a value can't contain one.
+For the HTTP API, use the `trigger_arguments` field.
+This plugin supports TOML configuration files for complex mapping scenarios, which can be specified using the `config_file_path` parameter.
 
 ### Plugin metadata
 
@@ -300,12 +304,18 @@ See examples 11–14 in [kafka_config_example.toml](https://github.com/influxdat
 
 ### File path resolution
 
-All file paths in the plugin (configuration file, TLS certificates) follow the same resolution logic:
+All file paths in the plugin (configuration file, TLS certificates, schema files) follow the same resolution logic:
 
 - **Absolute paths** (for example, `/etc/kafka/config.toml`) are used as-is
 - **Relative paths** (for example, `config.toml`, `certs/ca.crt`) are resolved against the plugin directory, taken from `PLUGIN_DIR`, then `INFLUXDB3_PLUGIN_DIR`, then the parent of `VIRTUAL_ENV`
 
-If a relative path is specified and none of these can be resolved, the plugin will return an error.
+If `PLUGIN_DIR` is set, the plugin uses it without checking the other directories.
+If `PLUGIN_DIR` isn't set and the file isn't found in `INFLUXDB3_PLUGIN_DIR` or the parent of `VIRTUAL_ENV`, the plugin returns an error.
+
+These paths refer to files on the server running InfluxDB, not the computer running the CLI.
+For a container deployment, make the files available inside the container.
+Passing a path as a trigger argument doesn't upload the file.
+In an {{% product-name %}} Enterprise cluster, make the files available on every process node.
 
 #### Example TOML configuration
 
@@ -356,14 +366,11 @@ The plugin automatically creates the target measurement table on first write. Fi
 Recommended for production use with complex mappings:
 
 ```bash
-# 1. Set PLUGIN_DIR environment variable
-export PLUGIN_DIR=~/.plugins
-
-# 2. Copy and edit configuration file
-cp kafka_config_example.toml $PLUGIN_DIR/my_kafka_config.toml
+# 1. Copy and edit the configuration file in the server's plugin directory (--plugin-dir)
+cp kafka_config_example.toml ~/.plugins/my_kafka_config.toml
 # Edit my_kafka_config.toml with your Kafka cluster and mapping settings
 
-# 3. Create the trigger
+# 2. Create the trigger
 influxdb3 create trigger \
   --database mydb \
   --plugin-filename gh:influxdata/kafka_subscriber/kafka_subscriber.py \
@@ -733,13 +740,12 @@ If you encounter `librdkafka` related errors:
 
 #### "Configuration file not found"
 
-- For relative paths, ensure `PLUGIN_DIR` environment variable is set
-- For absolute paths, verify the file exists at the specified location
+- For relative paths, verify the file exists in the server's plugin directory (`PLUGIN_DIR` if it's set in the server environment, otherwise the `--plugin-dir` directory)
+- For absolute paths, verify the file exists at the specified location on the server
 
 ```bash
-# For relative paths
-export PLUGIN_DIR=~/.plugins
-ls $PLUGIN_DIR/my_kafka_config.toml
+# For relative paths, check the plugin directory (here, --plugin-dir ~/.plugins)
+ls ~/.plugins/my_kafka_config.toml
 
 # Or use absolute path
 ls /etc/kafka/my_kafka_config.toml
@@ -821,5 +827,5 @@ For plugin issues, see the Plugins repository [issues page](https://github.com/i
 
 The [InfluxDB Discord server](https://discord.gg/9zaNCW2PRT) is the best place to find support for InfluxDB 3 Core and InfluxDB 3 Enterprise.
 For other InfluxDB versions, see the [Support and feedback](#bug-reports-and-feedback) options.
-<!-- vale on -->
+<!-- prose-lint on -->
 <!-- END GENERATED PLUGIN CONTENT -->

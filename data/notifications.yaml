@@ -49,48 +49,61 @@
 #     - [The plan for InfluxDB 3.0 Open Source](https://influxdata.com/blog/the-plan-for-influxdb-3-0-open-source)
 #     - [InfluxDB 3.0 benchmarks](https://influxdata.com/blog/influxdb-3-0-is-2.5x-45x-faster-compared-to-influxdb-open-source/)
 
-- id: influxdb-v2-9-token-hashing-default
+- id: influxdb-v2-10-3-release
   level: note
   scope:
     - /influxdb/v2/
-  title: 'InfluxDB OSS 2.9.0: API tokens are hashed by default'
+  title: 'InfluxDB OSS 2.10.3 is available'
   slug: |
-    Stronger token security in **InfluxDB OSS 2.9.0** — tokens are
-    hashed on disk by default. Existing tokens are hashed on first
-    startup and can't be recovered afterward. **Capture any plaintext
-    tokens you still need before you upgrade.**
+    Adapt the TSI series ID set cache to your query workload.
+    Control cache growth and shrinking with new configuration options.
 
-    [View InfluxDB OSS 2.9.0 release notes](/influxdb/v2/reference/release-notes/influxdb/#v290)
+    **Upgrading from 2.8.x or earlier?** Save your API token strings before upgrading.
   message: |
-    Hashed tokens authenticate exactly like unhashed tokens — clients
-    and integrations keep working.
+    Set a target hit rate and maximum cache size to control cache growth.
+    Adjust shrink conservatism to control how readily the cache shrinks.
 
-    **Also new in 2.9.0:**
+    **Upgrading from 2.8.x or earlier?** Save any API tokens you need.
+    Token hashing is enabled by default since 2.9.0; migrated token strings can't be recovered.
 
-    - Configurable backup compression
-    - Restore support for backups containing hashed tokens
-    - Tighter Edge Data Replication queue validation
-    - Flux upgrade
-    - Compaction reliability improvements
+    [Configure adaptive sizing](/influxdb/v2/reference/config-options/#storage-series-id-set-cache-max-size) |
+    [Release notes](/influxdb/v2/reference/release-notes/influxdb/#v2103) |
+    [Token hashing](/influxdb/v2/admin/tokens/#token-hashing)
 
-- id: explorer-1-11-key-enhancements
+- id: cloud-serverless-signups-paused
+  level: warn
+  scope:
+    - /influxdb/cloud/
+    - /influxdb3/cloud-serverless/
+    - /influxdb/v2/monitor-alert/templates/monitor/
+    - /influxdb/v2/write-data/replication/
+    - /influxdb/v2/api-guide/
+  title: InfluxDB Cloud sign-ups temporarily unavailable
+  slug: |
+    New account sign-ups for InfluxDB Cloud Serverless at cloud2.influxdata.com
+    are temporarily paused. Existing accounts are not affected, and you can
+    continue to log in and use the service.
+  message: |
+    We'll update this notice when sign-ups resume.
+
+- id: explorer-1-12-key-enhancements
   level: note
   scope:
     - /
     - /influxdb3/explorer/
     - /influxdb3/core/
     - /influxdb3/enterprise/
-  title: Explorer 1.11 is now available
+  title: Explorer 1.12 is now available
   slug: |
-    Six new visualization types, plus password and SSO sign-in and user
-    management for InfluxDB 3 Enterprise.
+    Forecasting, four new chart types, chart options, and a redesigned
+    dashboard experience.
   message: |
-    - **Password and SSO sign-in** with role-based access.
-    - **Manage Users** page under a new **Security** section.
-    - **New visualizations**: Area, Single Stat, Gauge, Pie, Scatter, and Ranking.
-    - **`EXPLAIN` and `EXPLAIN ANALYZE`** in the SQL editor.
+    - **Forecasting** for Line and Area charts with the Chronos plugin.
+    - **New charts**: Histogram, Heatmap, Candlestick, and State timeline.
+    - **Dashboards**: one time control, auto-refresh, rows, versions, and annotations.
+    - **Role authoring** for InfluxDB 3 Enterprise.
 
-    [Explorer 1.11 release notes](/influxdb3/explorer/release-notes/#v1110)
+    [Explorer 1.12 release notes](/influxdb3/explorer/release-notes/#v1120)
 
 - id: influxdb3-12-core-release
   level: note
@@ -136,7 +149,7 @@
     [Release notes](/influxdb3/enterprise/release-notes/) |
     [Announcement](https://www.influxdata.com/blog/influxdb-3-12/)
 
-- id: telegraf-controller-1-1
+- id: telegraf-controller-1-2
   level: note
   scope:
     - /
@@ -149,72 +162,64 @@
     - /influxdb3/
     - /influxdb/
     - /flux/
-  title: Telegraf Controller 1.1 now available
+  title: Telegraf Enterprise & Controller 1.2 now available
   slug: |
-    Telegraf Controller 1.1 adds high availability _(Telegraf Enterprise)_,
-    global constants, configuration groups, configuration aliases, and
-    configuration versioning.
+    Security advisory scanning _(Telegraf Enterprise)_, agent-level metrics
+    and logs, fleet health summaries, automated deployment tokens, and an
+    official Docker image.
   message: |
-    Telegraf Controller 1.1 lets teams make fleet-wide configuration changes
-    with a single edit using
-    [global constants](/telegraf/controller/configs/constants/),
-    [configuration groups](/telegraf/controller/config-groups/), and
-    [configuration aliases](/telegraf/controller/configs/aliases/).
-    [Configuration versioning](/telegraf/controller/configs/versions/) makes
-    every change traceable, comparable, and reversible.
-    [High availability](/telegraf/controller/high-availability/), available with
-    Telegraf Enterprise, automatically fails over between Controller instances
-    so agents can continue pulling configurations and reporting health if an
-    instance goes down.
+    - **[Security advisories](/telegraf/controller/security-advisories/)**
+      _(Telegraf Enterprise)_: see which agents run an affected Telegraf version.
+    - **[Agent heartbeat data](/telegraf/controller/agents/heartbeat-data/)**:
+      errors, warnings, and logs on the agent detail page.
+    - **[Fleet summary](/telegraf/controller/agents/monitor/)** and
+      **[heartbeat service health](/telegraf/controller/admin/monitor/#heartbeat-service-health)**
+      at a glance.
+    - **[Bootstrap](/telegraf/controller/tokens/bootstrap/)** and
+      **[pre-shared](/telegraf/controller/tokens/preshared/)** API tokens for
+      automated deployments.
 
-    - [Read the announcement](https://influxdata.com/blog/telegraf-controller-1-1/)
-    - [See the release notes](/telegraf/controller/reference/release-notes/#v110)
-    - [Download and install Telegraf Controller 1.1](/telegraf/controller/install/)
+    [Run Telegraf Controller in Docker](/telegraf/controller/install/docker/)  
+    [Release notes](/telegraf/controller/reference/release-notes/#v120)  
+    [Read the announcement](https://www.influxdata.com/blog/telegraf-enterprise-controller-1-2/)
 
-- id: influxdb-v1-13-release
+
+- id: influxdb-v1-13-2-release
   level: note
   scope:
     - /influxdb/v1/
-  title: 'InfluxDB OSS 1.13.0 is now available'
+  title: 'InfluxDB OSS 1.13.2 is now available'
   slug: |
-    InfluxDB OSS 1.13.0 adds mTLS support, adaptive TSI cache sizing, and
-    a hardening option to mitigate SSRF.
+    InfluxDB OSS 1.13.2 includes a bug fix and a Go version update.
 
-    [View InfluxDB OSS 1.13.0 release notes](/influxdb/v1/about_the_project/release-notes/#v1130)
+    [View InfluxDB OSS 1.13.2 release notes](/influxdb/v1/about_the_project/release-notes/#v1132)
   message: |
-    **Key updates in InfluxDB OSS 1.13.0:**
+    **Key updates in InfluxDB OSS 1.13.2:**
 
-    - **mTLS support** for the HTTP, OpenTSDB, and subscriber services.
-    - **Adaptive TSI cache sizing**—the series ID set cache can grow and
-      shrink based on measured query hit rate.
-    - **`hardening-enabled`** option to mitigate server-side request
-      forgery (SSRF) in Flux HTTP requests.
+    - Resolve an unimplemented interface member.
+    - Update Go to version 1.26.10.
 
     For details, see the
-    [InfluxDB OSS 1.13.0 release notes](/influxdb/v1/about_the_project/release-notes/#v1130).
+    [InfluxDB OSS 1.13.2 release notes](/influxdb/v1/about_the_project/release-notes/#v1132).
 
-# ROLLBACK-v1.13.0: Enterprise v1.13.0 was rolled back to v1.12.4.
-# Restore this notification when Enterprise v1.13.x ships.
-# - id: enterprise-influxdb-v1-13-release
-#   level: note
-#   scope:
-#     - /enterprise_influxdb/v1/
-#   title: 'InfluxDB Enterprise 1.13.0 is now available'
-#   slug: |
-#     InfluxDB Enterprise 1.13.0 adds mTLS support and changes the default
-#     replication factor from 3 to 2.
-#
-#     [View InfluxDB Enterprise 1.13.0 release notes](/enterprise_influxdb/v1/about-the-project/release-notes/#v1130)
-#   message: |
-#     **Key updates in InfluxDB Enterprise 1.13.0:**
-#
-#     - **Default replication factor changed to 2** (previously 3) for new
-#       databases and retention policies. Existing ones aren't affected.
-#     - **mTLS support** for Enterprise data and meta nodes.
-#     - All InfluxDB OSS 1.13.0 updates apply to Enterprise too.
-#
-#     For details, see the
-#     [InfluxDB Enterprise 1.13.0 release notes](/enterprise_influxdb/v1/about-the-project/release-notes/#v1130).
+- id: enterprise-influxdb-v1-13-release
+  level: note
+  scope:
+    - /enterprise_influxdb/v1/
+  title: 'InfluxDB Enterprise 1.13.1 is now available'
+  slug: |
+    InfluxDB Enterprise 1.13.1 adds mTLS support and includes the InfluxDB OSS
+    1.13.1 updates.
+
+    [View InfluxDB Enterprise 1.13.1 release notes](/enterprise_influxdb/v1/about-the-project/release-notes/#v1131)
+  message: |
+    **Key updates in InfluxDB Enterprise 1.13.1:**
+
+    - **mTLS support** for Enterprise data and meta nodes.
+    - All InfluxDB OSS 1.13.1 updates apply to Enterprise too.
+
+    For details, see the
+    [InfluxDB Enterprise 1.13.1 release notes](/enterprise_influxdb/v1/about-the-project/release-notes/#v1131).
 
 # - id: influxdb3.8-explorer-1.6
 #   level: note
@@ -237,64 +242,60 @@
 #     - [InfluxDB 3 Core release notes](/influxdb3/core/release-notes/)
 #     - [InfluxDB 3 Enterprise release notes](/influxdb3/enterprise/release-notes/)
 
-- id: influxdb-docker-latest-tag-sept
-  level: warn
+# PAUSED INDEFINITELY (November 19, 2026): the Docker latest-tag change
+# announcement is on hold. Keep this draft commented until it's rescheduled.
+# - id: influxdb-docker-latest-tag-sept
+#   level: warn
+#   scope:
+#     - /
+#   exclude:
+#     - /telegraf/
+#     - /platform/
+#     - /kapacitor/
+#     - /chronograf/
+#     - /enterprise_influxdb/
+#     - /influxdb3/explorer/
+#     - /influxdb3/cloud
+#     - /influxdb/cloud
+#   title: InfluxDB Docker latest tag changing to InfluxDB 3 Core
+#   slug: |
+#     On **September 15, 2026**, the `latest` tag for InfluxDB Docker images will
+#     point to InfluxDB 3 Core. To avoid unexpected upgrades, use specific version
+#     tags in your Docker deployments.
+#   message: |
+#     If using Docker to install and run InfluxDB, the `latest` tag will point to
+#     InfluxDB 3 Core. To avoid unexpected upgrades, use specific version tags in
+#     your Docker deployments. For example, if using Docker to run InfluxDB v2,
+#     replace the `latest` version tag with a specific version tag in your Docker
+#     pull command--for example:
+#
+#     ```sh
+#     docker pull influxdb:2
+#     ```
+
+# Replace the trial announcement when the release owner authorizes publication.
+# There is no date gate; keep this change unpublished until then.
+- id: influxdb3-cloud-general-availability
+  level: note
   scope:
     - /
+    - /influxdb3/
   exclude:
+    - /influxdb/
+    - /enterprise_influxdb/
     - /telegraf/
-    - /platform/
     - /kapacitor/
     - /chronograf/
-    - /enterprise_influxdb/
-    - /influxdb3/explorer/
-    - /influxdb3/cloud
-    - /influxdb/cloud
-  title: InfluxDB Docker latest tag changing to InfluxDB 3 Core
+    - /flux/
+    - /platform/
+    - /resources/
+    - /shared/
+  title: 'InfluxDB 3 Cloud is generally available on Microsoft Azure and AWS'
   slug: |
-    On **September 15, 2026**, the `latest` tag for InfluxDB Docker images will
-    point to InfluxDB 3 Core. To avoid unexpected upgrades, use specific version
-    tags in your Docker deployments.
+    Get the speed and scale of InfluxDB 3 Enterprise in a fully managed, single-tenant service.
   message: |
-    If using Docker to install and run InfluxDB, the `latest` tag will point to
-    InfluxDB 3 Core. To avoid unexpected upgrades, use specific version tags in
-    your Docker deployments. For example, if using Docker to run InfluxDB v2,
-    replace the `latest` version tag with a specific version tag in your Docker
-    pull command--for example:
+    InfluxData handles provisioning, upgrades, and scaling. You choose your instance size and manage backups, encryption keys, and access. Track usage and spending in the console.
 
-    ```sh
-    docker pull influxdb:2
-    ```
-
-# DRAFT — InfluxDB 3 Cloud release announcement.
-# Stub to edit before release. Kept commented so it does not render until ready.
-# Before uncommenting to go live, confirm:
-#   - Final title, slug, and message copy
-#   - scope/exclude paths (where the banner should appear)
-#   - The announcement blog URL (replace the placeholder below)
-#   - Any launch date or availability wording
-# - id: influxdb3-cloud-ga
-#   level: note
-#   scope:
-#     - /influxdb3/
-#   exclude:
-#     - /influxdb3/cloud/
-#   title: 'InfluxDB 3 Cloud is now available'
-#   slug: |
-#     InfluxDB 3 Cloud is a fully managed, single-tenant InfluxDB 3 service
-#     that InfluxData operates for you.
-#
-#     <a class="btn" href="/influxdb3/cloud/">Explore InfluxDB 3 Cloud</a>
-#   message: |
-#     **InfluxDB 3 Cloud** brings InfluxDB 3 to a fully managed, single-tenant
-#     service. InfluxData runs the cluster; you write, query, and administer
-#     your data.
-#
-#     **Highlights:**
-#
-#     - Fully managed and single-tenant
-#     - SQL and InfluxQL support
-#     - Native v3 write and query APIs
-#
-#     For more information, see the
-#     [InfluxDB 3 Cloud documentation](/influxdb3/cloud/).
+    [Read the blog post](https://www.influxdata.com/blog/influxdb-3-cloud-ga-azure-aws/) |
+    [Cloud docs](/influxdb3/cloud/) |
+    [Supported regions](/influxdb3/cloud/reference/regions/)

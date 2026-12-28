@@ -69,11 +69,26 @@ To install {{% product-name %}} on **Linux** or **macOS**, download and run the 
 installer script for {{% product-name %}}--for example, using [`curl`](https://curl.se/)
 to download the script:
 
+{{% show-in "core" %}}
+
 <!--pytest.mark.skip-->
+
 ```bash
 curl -O https://www.influxdata.com/d/install_influxdb3.sh \
-&& sh install_influxdb3.sh {{% show-in "enterprise" %}}enterprise{{% /show-in %}}
+&& sh install_influxdb3.sh
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+<!--pytest.mark.skip-->
+
+```bash
+curl -O https://www.influxdata.com/d/install_influxdb3.sh \
+&& sh install_influxdb3.sh enterprise
+```
+
+{{% /show-in %}}
 
 > [!Note]
 > The quick installer script is updated with each {{% product-name %}} release,
@@ -215,7 +230,7 @@ Use `apt-get` to install {{< product-name >}} from the InfluxData repository:
 ```bash
 curl --silent --location -O https://repos.influxdata.com/influxdata-archive.key
 gpg --show-keys --with-fingerprint --with-colons ./influxdata-archive.key 2>&1 \
-| grep -q '^fpr:\+24C975CBA61A024EE1B631787C3D57159FC2F927:$' \
+| grep -q '^fpr::*24C975CBA61A024EE1B631787C3D57159FC2F927:$' \
 && cat influxdata-archive.key \
 | gpg --dearmor \
 | sudo tee /usr/share/keyrings/influxdata-archive.gpg > /dev/null \
@@ -232,7 +247,7 @@ Use `yum` to install {{< product-name >}} from the InfluxData repository:
 curl --silent --location -O https://repos.influxdata.com/influxdata-archive.key
 test -d /usr/share/influxdata-archive-keyring/keyrings || sudo mkdir -p /usr/share/influxdata-archive-keyring/keyrings
 gpg --show-keys --with-fingerprint --with-colons ./influxdata-archive.key 2>&1 \
-| grep -q '^fpr:\+24C975CBA61A024EE1B631787C3D57159FC2F927:$' \
+| grep -q '^fpr::*24C975CBA61A024EE1B631787C3D57159FC2F927:$' \
 && sudo cp ./influxdata-archive.key /usr/share/influxdata-archive-keyring/keyrings/influxdata-archive.asc \
 && cat <<EOF | sudo tee /etc/yum.repos.d/influxdata.repo
 [influxdata]

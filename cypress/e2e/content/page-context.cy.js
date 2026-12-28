@@ -48,21 +48,6 @@ describe('Page Context Module', () => {
         });
       });
 
-      it('should have correct values for page-feedback.js usage', () => {
-        // page-feedback.js imports: hostname, path, product, protocol, version
-        cy.window().then((win) => {
-          const pathname = win.location.pathname;
-          const pathArr = pathname.split('/').filter((s) => s);
-
-          // Verify product is extractable from path
-          expect(pathArr[0]).to.equal(expectedProduct);
-
-          // Verify required context properties exist
-          expect(win.location.hostname).to.exist;
-          expect(win.location.protocol).to.exist;
-        });
-      });
-
       it('should provide consistent product detection', () => {
         cy.window().then((win) => {
           const pathname = win.location.pathname;

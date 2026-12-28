@@ -96,7 +96,7 @@ influxdb3 query \
 ```bash { placeholders="DATABASE_NAME" }
 cat ./query.sql | influxdb3 query \
   --database DATABASE_NAME \
-  --token AUTH_TOKEN \
+  --token AUTH_TOKEN
 ```
 
 {{% /code-tab-content %}}
@@ -186,7 +186,7 @@ influxdb3 query \
 cat ./query.sql | influxdb3 query \
   --format json \
   --database DATABASE_NAME \
-  --token AUTH_TOKEN \
+  --token AUTH_TOKEN
 ```
 
 {{% /code-tab-content %}}

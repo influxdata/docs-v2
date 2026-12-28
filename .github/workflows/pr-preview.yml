@@ -2,7 +2,7 @@ name: PR Preview
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, closed, ready_for_review, edited]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
     paths:
       - 'content/**'
       - 'layouts/**'
@@ -10,21 +10,30 @@ on:
       - 'data/**'
       - 'api-docs/**'
       - 'openapi/**'
+      - '.github/workflows/pr-preview.yml'
+      - '.github/scripts/preview-comment.js'
+      - '.github/scripts/test-preview-isolation.js'
+      - '.github/actions/build-docs-site/**'
+      - '.github/actions/setup-docs-env/**'
+      - '.s3deploy.yml'
+      # Scoped agent instructions do not change the published site.
+      # Keep exclusions after positive patterns so mixed content PRs still run.
+      - '!**/AGENTS.md'
+      - '!**/CLAUDE.md'
 
-permissions:
-  contents: read
-  pull-requests: write
+permissions: {}
 
 concurrency:
-  group: pr-preview-${{ github.event.number }}
+  # A skipped title edit must not cancel a pending or running content build.
+  # Explicit reruns join the normal preview group because they build below.
+  group: pr-preview-${{ github.event.number }}${{ github.event.action == 'edited' && !github.event.changes.body && github.run_attempt == 1 && '-metadata' || '' }}
   cancel-in-progress: true
 
 jobs:
-  # Skip draft PRs and check for re-runs that would overwrite successful status
+  # Skip drafts and automatic title-only edits; explicit reruns can rebuild.
   check-draft:
     runs-on: ubuntu-latest
     permissions:
-      checks: read
       pull-requests: read
     outputs:
       should-run: ${{ steps.check.outputs.should-run }}
@@ -43,67 +52,14 @@ jobs:
               return;
             }
 
-            // For 'edited' events, skip if only the title changed (body unchanged)
-            if (context.payload.action === 'edited' && !context.payload.changes?.body) {
+            // Automatic title-only edits can skip; an explicit rerun must
+            // get past this optimization to refresh an outdated preview.
+            if (runAttempt === 1 && context.payload.action === 'edited' && !context.payload.changes?.body) {
               core.info('PR title edited (body unchanged) - skipping');
               core.setOutput('should-run', 'false');
               return;
             }
 
-            // First attempts always proceed (after draft check)
-            if (runAttempt === 1) {
-              core.setOutput('should-run', 'true');
-              return;
-            }
-
-            // This is a re-run. Check if jobs would actually run or skip.
-            const isFork = pr?.head?.repo?.full_name !== pr?.base?.repo?.full_name;
-            const isClosed = context.payload.action === 'closed';
-
-            // For preview job: needs non-fork, non-closed
-            // For cleanup job: needs closed
-            // For fork-notice: needs fork, non-closed
-            // At least one job would run in most cases unless PR state changed
-            const previewWouldRun = !isFork && !isClosed;
-            const cleanupWouldRun = isClosed;
-            const forkNoticeWouldRun = isFork && !isClosed;
-            const anyJobWouldRun = previewWouldRun || cleanupWouldRun || forkNoticeWouldRun;
-
-            if (anyJobWouldRun) {
-              core.info('Re-run would execute jobs - proceeding');
-              core.setOutput('should-run', 'true');
-              return;
-            }
-
-            // Jobs would skip. Check for existing successful runs.
-            core.info('Re-run would skip jobs - checking for existing successful runs');
-
-            try {
-              const { data: checkRuns } = await github.rest.checks.listForRef({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                ref: context.sha,
-                per_page: 100,
-              });
-
-              const previewJobs = ['check-draft', 'preview', 'cleanup', 'fork-notice'];
-              const successfulOtherRuns = checkRuns.check_runs.filter(cr => {
-                const isOurJob = previewJobs.includes(cr.name);
-                const isSuccessful = cr.conclusion === 'success';
-                const fromDifferentRun = cr.html_url && !cr.html_url.includes(`/runs/${context.runId}/`);
-                return isOurJob && isSuccessful && fromDifferentRun;
-              });
-
-              if (successfulOtherRuns.length > 0) {
-                core.info(`Found ${successfulOtherRuns.length} successful runs - aborting to preserve status`);
-                core.setOutput('should-run', 'false');
-                return;
-              }
-            } catch (error) {
-              core.warning(`Could not check existing runs: ${error.message}`);
-            }
-
-            core.info('No existing successful runs - proceeding');
             core.setOutput('should-run', 'true');
 
   # Notify fork PRs that preview is not available
@@ -114,6 +70,8 @@ jobs:
       github.event.action != 'closed' &&
       github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
     steps:
       - name: Post fork notice comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -138,10 +96,10 @@ jobs:
               });
             }
 
-  # Build and deploy preview
-  preview:
+  # Build on a runner without deployment capability.
+  preview-build:
     needs: check-draft
-    # Skip fork PRs - forks can't assume the AWS OIDC role
+    # Fork previews remain unavailable.
     if: |
       needs.check-draft.outputs.should-run == 'true' &&
       github.event.action != 'closed' &&
@@ -149,15 +107,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
-      id-token: write # required for AWS OIDC
+      pull-requests: read
+      id-token: none
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      changed-pages: ${{ steps.detect.outputs.changed-pages }}
+      build-time: ${{ steps.build.outputs.build-time }}
+      upload-start: ${{ steps.upload-start.outputs.ts }}
     env:
       PREVIEW_BASE_URL: https://test2.docs.influxdata.com/pr-preview/pr-${{ github.event.number }}/
     steps:
+      - name: Verify build credential isolation
+        run: |
+          for variable in ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_WEB_IDENTITY_TOKEN_FILE; do
+            if [ -n "${!variable:-}" ]; then
+              printf 'Build job received deployment capability: %s\n' "$variable" >&2
+              exit 1
+            fi
+          done
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set Rust markdown converter version
         run: |
@@ -217,6 +189,9 @@ jobs:
       - name: Setup docs environment
         uses: ./.github/actions/setup-docs-env
 
+      - name: Verify preview credential boundary
+        run: node --test .github/scripts/test-preview-isolation.js
+
       - name: Fetch current PR body
         id: fetch-pr-body
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -263,98 +238,48 @@ jobs:
           hugo-log-level: info
           hugo-base-url: ${{ env.PREVIEW_BASE_URL }}
 
+      - name: Keep links within the PR preview
+        # Root-relative links in content and templates bypass Hugo's baseURL.
+        run: node .ci/scripts/check-preview-links.mjs public "$PREVIEW_BASE_URL" --rewrite
+
       - name: Record build time
         id: build
+        env:
+          BUILD_STARTED_AT: ${{ steps.timer-start.outputs.ts }}
         run: |
-          DURATION=$(( $(date +%s) - ${{ steps.timer-start.outputs.ts }} ))
+          if ! [[ "$BUILD_STARTED_AT" =~ ^[0-9]{1,10}$ ]]; then
+            echo "Invalid build start timestamp" >&2
+            exit 1
+          fi
+          DURATION=$(( $(date +%s) - 10#$BUILD_STARTED_AT ))
           echo "build-time=${DURATION}s" >> "$GITHUB_OUTPUT"
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: ${{ secrets.AWS_PR_PREVIEW_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
-
-      - name: Install s3deploy
+      - name: Prepare preview artifact
         env:
-          S3DEPLOY_VERSION: '2.11.0'
-          S3DEPLOY_VERSION_HASH: 'd3566a6a56735ea5710cf22c35f8f411164e6efc22ded98743a1d7a5a21c740e'
+          CHANGED_PAGES: ${{ steps.detect.outputs.changed-pages }}
+          BUILD_TIME: ${{ steps.build.outputs.build-time }}
         run: |
-          mkdir -p "$HOME/bin"
-          ./deploy/ci-install-s3deploy.sh
-          echo "$HOME/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/preview-artifact"
+          cp -a public "$RUNNER_TEMP/preview-artifact/public"
+          node --input-type=module <<'JS'
+          import { writeFileSync } from 'node:fs';
+          let pages = [];
+          try { pages = JSON.parse(process.env.CHANGED_PAGES || '[]'); } catch {}
+          const metadata = JSON.stringify({ pages, buildTime: process.env.BUILD_TIME, transferStartedAt: Date.now() });
+          writeFileSync(`${process.env.RUNNER_TEMP}/preview-artifact/preview-metadata.json`,
+            Buffer.byteLength(metadata) <= 65536 ? metadata : '{}');
+          JS
 
-      - name: Deploy full site to S3 preview prefix
-        run: |
-          s3deploy -source=public/ \
-            -bucket="${{ secrets.STAGING_BUCKET }}" \
-            -region="${{ vars.AWS_REGION }}" \
-            -path "pr-preview/pr-${{ github.event.number }}" \
-            -max-delete 50000 \
-            -v
-        # No -force: incremental sync compares against the prior deploy of
-        # this same prefix, so repeated pushes only upload the diff.
-        # No -distribution-id: invalidation is a separate explicit step
-        # below (avoids depending on s3deploy's path-normalization and the
-        # extra cloudfront:GetDistribution permission it would need).
-        # .s3deploy.yml route config gives production cache/gzip header
-        # parity on every deployed object.
+      - name: Start artifact transfer timer
+        id: upload-start
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
 
-      - name: Invalidate CloudFront preview prefix
-        run: |
-          aws cloudfront create-invalidation \
-            --distribution-id "${{ secrets.STAGING_CF_DISTRIBUTION_ID }}" \
-            --paths "/pr-preview/pr-${{ github.event.number }}/*"
-        # Mandatory, not just cache hygiene: the staging distribution's
-        # DefaultTTL is 30 days, and a 404 for a not-yet-deployed path can
-        # be cached for several minutes, so without this the first visit
-        # after each push can serve stale or missing content.
-
-      - name: Post success comment
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      - name: Upload preview artifact
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          script: |
-            const { upsertPreviewComment } = await import('${{ github.workspace }}/.github/scripts/preview-comment.js');
-            let pages = [];
-            try {
-              pages = JSON.parse('${{ steps.detect.outputs.changed-pages }}');
-            } catch {}
-            await upsertPreviewComment(github, context, {
-              status: 'success',
-              previewUrl: process.env.PREVIEW_BASE_URL,
-              pages,
-              buildTime: '${{ steps.build.outputs.build-time }}',
-              prNumber: context.issue.number
-            });
-
-  # Cleanup on PR close
-  cleanup:
-    if: github.event.action == 'closed'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-      id-token: write # required for AWS OIDC
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: ${{ secrets.AWS_PR_PREVIEW_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
-
-      - name: Delete preview from S3
-        run: |
-          aws s3 rm "s3://${{ secrets.STAGING_BUCKET }}/pr-preview/pr-${{ github.event.number }}/" --recursive
-          aws cloudfront create-invalidation \
-            --distribution-id "${{ secrets.STAGING_CF_DISTRIBUTION_ID }}" \
-            --paths "/pr-preview/pr-${{ github.event.number }}/*"
-
-      - name: Delete preview comment
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const { deletePreviewComment } = await import('${{ github.workspace }}/.github/scripts/preview-comment.js');
-            await deletePreviewComment(github, context);
+          name: pr-preview-${{ github.event.number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/preview-artifact/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1

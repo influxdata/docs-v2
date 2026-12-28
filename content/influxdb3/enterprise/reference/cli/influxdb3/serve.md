@@ -70,6 +70,7 @@ influxdb3 serve [OPTIONS]
 |                  | `--bucket`                                           | _See [configuration options](/influxdb3/enterprise/reference/config-options/#bucket)_                                           |
 |                  | `--catalog-sync-interval`                            | _See [configuration options](/influxdb3/enterprise/reference/config-options/#catalog-sync-interval)_                            |
 |                  | `--cluster-id`                                       | _See [configuration options](/influxdb3/enterprise/reference/config-options/#cluster-id)_                                       |
+|                  | `--compacted-data-max-generation-detail-size` | _See [configuration options](/influxdb3/enterprise/reference/config-options/#compacted-data-max-generation-detail-size)_ |
 |                  | `--compaction-check-interval`                        | _See [configuration options](/influxdb3/enterprise/reference/config-options/#compaction-check-interval)_                        |
 |                  | `--compaction-cleanup-wait`                          | _See [configuration options](/influxdb3/enterprise/reference/config-options/#compaction-cleanup-wait)_                          |
 |                  | `--compaction-gen2-duration`                         | _See [configuration options](/influxdb3/enterprise/reference/config-options/#compaction-gen2-duration)_                         |
@@ -151,6 +152,7 @@ influxdb3 serve [OPTIONS]
 |                  | `--permission-tokens-file`                           | _See [configuration options](/influxdb3/enterprise/reference/config-options/#permission-tokens-file)_                           |
 |                  | `--plugin-dir`                                       | _See [configuration options](/influxdb3/enterprise/reference/config-options/#plugin-dir)_                                       |
 |                  | `--plugin-dir-only` | _See [configuration options](/influxdb3/enterprise/reference/config-options/#plugin-dir-only)_ |
+|                  | `--plugin-package-allowlist` | _See [configuration options](/influxdb3/enterprise/reference/config-options/#plugin-package-allowlist)_ |
 |                  | `--plugin-repo` | _See [configuration options](/influxdb3/enterprise/reference/config-options/#plugin-repo)_ |
 |                  | `--preemptive-cache-age`                             | _See [configuration options](/influxdb3/enterprise/reference/config-options/#preemptive-cache-age)_                             |
 |                  | `--processing-engine-restart-state-snapshot-interval` | _See [configuration options](/influxdb3/enterprise/reference/config-options/#processing-engine-restart-state-snapshot-interval)_ |
@@ -279,9 +281,24 @@ influxdb3 serve \
   --data-dir ~/.influxdb3 \
   --node-id my-host-01 \
   --cluster-id my-cluster-01 \
-  --plugin-dir ~/.influxdb3/plugins \
-  --mode ingest,query,process
+  --mode ingest,query
 ```
+
+### Run a server specifically for the Processing Engine
+
+<!--pytest.mark.skip-->
+
+```bash { placeholders="my-host-01|my-cluster-01" }
+influxdb3 serve \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
+  --node-id my-host-01 \
+  --cluster-id my-cluster-01 \
+  --plugin-dir ~/.influxdb3/plugins \
+  --mode process
+```
+
+For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
 ### Run a server specifically for compacting data
 

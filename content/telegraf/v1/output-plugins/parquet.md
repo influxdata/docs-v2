@@ -54,6 +54,13 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
   ## Field name to use to store the timestamp. If set to an empty string, then
   ## the timestamp is omitted.
   # timestamp_field_name = "timestamp"
+
+  ## Timestamp type
+  ## "int64" stores the metric time as nanoseconds since the Unix epoch.
+  ## "timestamp_ns" types it as nanoseconds adjusted to UTC.
+  ## "timestamp_us" reduces precision to microseconds, but is better supported
+  ## by legacy readers.
+  # timestamp_type = "int64"
 ```
 
 ## Building Parquet Files
@@ -63,7 +70,8 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
 Parquet files require a schema when writing files. To generate a schema,
 Telegraf will go through all grouped metrics and generate an Apache Arrow schema
 based on the union of all fields and tags. If a field and tag have the same name
-then the field takes precedence.
+then the field takes precedence. Columns are ordered by name, with the
+timestamp column last.
 
 The consequence of schema generation is that the very first flush sequence a
 metric is seen takes much longer due to the additional looping through the
@@ -93,23 +101,31 @@ Parquet files must close properly or the file will not be readable. The parquet
 format requires a footer at the end of the file and if that footer is not
 present then the file cannot be read correctly.
 
-If Telegraf were to crash while writing parquet files there is the possibility
-of this occurring.
+Telegraf writes each file as `.<name>.parquet.inprogress` and renames it to
+`<name>.parquet` only after it writes the footer. Readers that match
+`*.parquet` only see complete files. If Telegraf crashes, the `.inprogress`
+file stays behind and parquet readers cannot open it. If Telegraf cannot write
+the footer during a rotation, it reports a write error, leaves the
+`.inprogress` file behind, and writes new metrics to a new file.
+
+If another file already has the published name, Telegraf keeps that file and
+publishes under a new name instead.
 
 ## File Rotation
 
-If a file with the same target name exists at start, the existing file is
-rotated to avoid over-writing it or conflicting schema.
+Files are named `<measurement>-<YYYYMMDDhhmmss>-<uuid>.parquet`, so existing
+files are never opened for writing and support multiple writers.
 
 File rotation is available via a time based interval that a user can optionally
 set, measured from the time the current file was created. Due to the usage of a
 buffered writer, a size based rotation is not possible as the file may not
 actually get data at each interval.
 
-The file is not inspected between rotations, so a file removed or replaced
-underneath the agent goes unnoticed and everything written to it is lost until
-the next rotation opens a new file. With `rotation_interval` unset there is no
-next rotation, so those metrics are lost for the lifetime of the agent.
+The `.inprogress` file is not inspected between rotations, so a file removed or
+replaced underneath the agent goes unnoticed and everything written to it is
+lost until the next rotation reports a write error and opens a new file. With
+`rotation_interval` unset there is no next rotation, so those metrics are lost
+for the lifetime of the agent.
 
 ## Explore Parquet Files
 

@@ -155,7 +155,7 @@ To retrieve a specific database token by ID, send a request to the following {{%
 curl \
  --location "https://console.influxdata.com/api/v0/accounts/ACCOUNT_ID/clusters/CLUSTER_ID/tokens/TOKEN_ID" \
  --header "Accept: application/json" \
- --header "Authorization: Bearer MANAGEMENT_TOKEN" \
+ --header "Authorization: Bearer MANAGEMENT_TOKEN"
 ```
 
 Replace the following:

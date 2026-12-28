@@ -14,6 +14,7 @@ import {
 } from './discovery.js';
 import { mapEntry, renderPluginDataYaml } from './plugin-data.js';
 import { stubPath, scaffoldStub } from './stub-template.js';
+import { syncCloudPlugins } from './cloud-plugins.js';
 import {
   collapseByPlugin,
   detectRemovedPlugins,
@@ -139,6 +140,12 @@ function convertRelativeLinks(content, pluginName) {
     }
   );
 
+  content = content.replace(
+    /\[([^\]]+)\]\((?:\.\/)?([\w-]+\.json)(#[^)]*)?\)/g,
+    (match, label, filename, fragment = '') =>
+      `[${label}](https://github.com/influxdata/influxdb3_plugins/blob/main/influxdata/${pluginName}/${filename}${fragment})`
+  );
+
   // Convert main README reference
   content = content.replace(
     '[influxdb3_plugins/README.md](/README.md)',
@@ -154,11 +161,12 @@ function convertRelativeLinks(content, pluginName) {
 function addProductShortcodes(content) {
   // Replace various forms of InfluxDB 3 references
   const replacements = [
+    [/(?<!\/)InfluxDB (?=3\.\d)/g, '{{% product-name %}} '],
     [/InfluxDB 3 Core\/Enterprise/g, '{{% product-name %}}'],
     [/InfluxDB 3 Core and InfluxDB 3 Enterprise/g, '{{% product-name %}}'],
     [/InfluxDB 3 Core, InfluxDB 3 Enterprise/g, '{{% product-name %}}'],
     // Be careful not to replace in URLs, code blocks, or product names like "InfluxDB 3 Explorer"
-    [/(?<!\/)InfluxDB 3(?! Explorer)(?![/_])/g, '{{% product-name %}}'],
+    [/(?<!\/)InfluxDB 3(?! Explorer)(?![/_.])/g, '{{% product-name %}}'],
   ];
 
   for (const [pattern, replacement] of replacements) {
@@ -166,6 +174,25 @@ function addProductShortcodes(content) {
   }
 
   return content;
+}
+
+function normalizeRequirementNotes(content) {
+  return content.replace(
+    /^> \*\*Note:\*\* (This plugin requires .+)$/gm,
+    '> [!Note]\n> $1'
+  );
+}
+
+function expandCurlOptions(content) {
+  const options = { '-X': '--request', '-H': '--header', '-d': '--data' };
+  return content.replace(/```(?:bash|sh|shell)\n([\s\S]*?)```/g, (fence) =>
+    fence.replace(/^[ \t]*curl\b(?:[^\n]*\\\n)*[^\n]*/gm, (command) =>
+      command.replace(
+        /'[^']*'|"(?:\\.|[^"\\])*"|\\[\s\S]|[^\s"'\\]+/g,
+        (token) => options[token] ?? token
+      )
+    )
+  );
 }
 
 /**
@@ -268,6 +295,26 @@ function fixCodeBlockFormatting(content) {
   return content;
 }
 
+function completeJsonObjectFragments(content) {
+  return content.replace(
+    /^```json([^\n]*)\n([\s\S]*?)^```/gm,
+    (match, attributes, body) => {
+      if (!/^\s*"[^"\n]+"\s*:/.test(body)) return match;
+      try {
+        JSON.parse(`{${body}}`);
+      } catch {
+        return match;
+      }
+      const indented = body
+        .trim()
+        .split('\n')
+        .map((line) => `  ${line}`)
+        .join('\n');
+      return `\`\`\`json${attributes}\n{\n${indented}\n}\n\`\`\``;
+    }
+  );
+}
+
 /**
  * Upstream READMEs use ellipses in abbreviated JSON request and response
  * examples. They are deliberately not parseable JSON, so exempt only those
@@ -294,8 +341,8 @@ function normalizeListIndentation(content) {
   );
 }
 
-function exemptGeneratedContentFromVale(content) {
-  return `<!-- vale off -->\n${content.trim()}\n<!-- vale on -->`;
+function exemptGeneratedContentFromProseLint(content) {
+  return `<!-- prose-lint off -->\n${content.trim()}\n<!-- prose-lint on -->`;
 }
 
 const GENERATED_REGION_BEGIN = '<!-- BEGIN GENERATED PLUGIN CONTENT -->';
@@ -355,9 +402,12 @@ function transformContent(content, pluginName) {
   content = expandAbbreviations(content);
   content = convertTomlReadmeLinks(content);
   content = addProductShortcodes(content);
+  content = normalizeRequirementNotes(content);
   content = enhanceOpeningParagraph(content);
   content = extractStyleAttributes(content);
   content = fixCodeBlockFormatting(content);
+  content = expandCurlOptions(content);
+  content = completeJsonObjectFragments(content);
   content = exemptAbbreviatedJsonExamples(content);
   content = normalizeListIndentation(content);
 
@@ -367,7 +417,7 @@ function transformContent(content, pluginName) {
   // Replace support section
   content = replaceSupportSection(content);
 
-  return exemptGeneratedContentFromVale(content);
+  return exemptGeneratedContentFromProseLint(content);
 }
 
 /**
@@ -428,7 +478,8 @@ async function scaffoldMissingStubs(discoveredPlugins, dryRun = false) {
  * would leave only the last plugin's outcome visible to the workflow.
  */
 function selectPlugins(configPlugins, pluginArg) {
-  const normalized = typeof pluginArg === 'string' ? pluginArg.trim() : pluginArg;
+  const normalized =
+    typeof pluginArg === 'string' ? pluginArg.trim() : pluginArg;
   const entries = Object.entries(configPlugins);
 
   if (!normalized || normalized === 'all') {
@@ -494,6 +545,27 @@ async function findRemovedPlugins(discoveredPlugins) {
     return [];
   }
   return detectRemovedPlugins(discoveredPlugins, filenames);
+}
+
+/** Remove only the known shared page and product stubs for one plugin. */
+async function prunePlugin(pluginName, paths, dryRun = false) {
+  const removed = [];
+  for (const targetPath of paths) {
+    try {
+      await fs.stat(targetPath);
+      if (!dryRun) await fs.unlink(targetPath);
+      removed.push(targetPath);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+  return {
+    plugin: pluginName,
+    status: removed.length ? 'pruned' : 'skipped',
+    detail: removed.length
+      ? `all registry versions yanked; ${dryRun ? 'would remove' : 'removed'} ${removed.join(', ')}`
+      : 'all registry versions yanked; no published pages to remove',
+  };
 }
 
 /**
@@ -704,6 +776,7 @@ async function main() {
   // entry. `main` collapses them to one row per plugin before reporting.
   const artifactResults = [];
   let discovered = null;
+  let retiredPlugins = [];
 
   if (shouldRunDiscovery(options.plugin)) {
     console.log('Discovering official plugins from the registry index...');
@@ -717,6 +790,7 @@ async function main() {
         exclude: config.exclude ?? [],
       });
       discovered = parsed.plugins;
+      retiredPlugins = parsed.retired;
 
       console.log(
         `Discovered ${discovered.length} official plugin(s) in the registry.`
@@ -773,12 +847,37 @@ async function main() {
       }
 
       artifactResults.push(
-        ...(await findRemovedPlugins(discovered)).map((slug) => ({
-          plugin: slug,
-          status: 'removed',
-          detail: 'shared page has no plugin in the registry index',
-        }))
+        ...(await findRemovedPlugins([...discovered, ...retiredPlugins])).map(
+          (slug) => ({
+            plugin: slug,
+            status: 'removed',
+            detail: 'shared page has no plugin in the registry index',
+          })
+        )
       );
+
+      for (const plugin of retiredPlugins) {
+        const mapping = mappingForDiscoveredPlugin(plugin, config.plugins);
+        try {
+          artifactResults.push(
+            await prunePlugin(
+              plugin.name,
+              [
+                mapping.target,
+                stubPath(plugin, 'core'),
+                stubPath(plugin, 'enterprise'),
+              ],
+              options.dryRun
+            )
+          );
+        } catch (error) {
+          artifactResults.push({
+            plugin: plugin.name,
+            status: 'error',
+            detail: `could not prune plugin pages: ${error.message}`,
+          });
+        }
+      }
     }
     console.log('');
   }
@@ -792,8 +891,17 @@ async function main() {
     options.plugin
   );
 
-  if (unknown.length > 0) {
-    console.error(`❌ Not found in configuration: ${unknown.join(', ')}`);
+  const cloudPlugins = config.cloud
+    ? yaml.load(await fs.readFile(config.cloud, 'utf8')).plugins
+    : {};
+  const unknownPlugins = unknown.filter(
+    (name) => !Object.hasOwn(cloudPlugins, name)
+  );
+
+  if (unknownPlugins.length > 0) {
+    console.error(
+      `❌ Not found in configuration: ${unknownPlugins.join(', ')}`
+    );
     process.exit(1);
   }
 
@@ -812,6 +920,24 @@ async function main() {
     artifactResults.push(
       await processPlugin(pluginName, mapping, options.dryRun)
     );
+  }
+
+  if (config.cloud) {
+    try {
+      artifactResults.push(
+        ...(await syncCloudPlugins(cloudPlugins, {
+          root: path.resolve('../..'),
+          dryRun: options.dryRun,
+          selection: options.plugin,
+        }))
+      );
+    } catch (error) {
+      artifactResults.push({
+        plugin: 'Cloud plugin pages',
+        status: 'error',
+        detail: error.message,
+      });
+    }
   }
 
   const results = collapseByPlugin(artifactResults);
@@ -853,4 +979,5 @@ export {
   selectPlugins,
   shouldRunDiscovery,
   mappingForDiscoveredPlugin,
+  prunePlugin,
 };

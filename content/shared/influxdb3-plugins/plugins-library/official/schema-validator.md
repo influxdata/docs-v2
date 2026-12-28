@@ -1,6 +1,7 @@
 <!-- BEGIN GENERATED PLUGIN CONTENT -->
-<!-- vale off -->
-> **Note:** This plugin requires {{% product-name %}}.8.2 or later.
+<!-- prose-lint off -->
+> [!Note]
+> This plugin requires {{% product-name %}} 3.8.2 or later.
 
 
 The Schema Validator Plugin validates incoming line protocol against a user-defined JSON schema and forwards only conforming rows to a target database or table. It runs on every WAL flush of the tables named by its trigger specification: each row is checked against the measurement whitelist, the required tags and their allowed values, and the required fields, their types and their allowed values. Valid rows are stripped down to the schema-defined tags and fields and written to the target; rejected rows are optionally logged and recorded in a `_schema_rejections` measurement.
@@ -160,7 +161,7 @@ For each row, in order:
 4. **Field types** — a present field must match its declared or inferred type.
 5. **Field values** — a field with `allowed_values` must carry one of them.
 
-If any check fails, the row is rejected and nothing is written for it. A row is also rejected when it carries no schema-defined field, or when a value cannot be written as its type (a non-finite float, an integer outside the `int64`/`uint64` range).
+If any check fails, the row is rejected and nothing is written for it. A row is also rejected when it carries no schema-defined field, when a value cannot be written as its type (a non-finite float, an integer outside the `int64`/`uint64` range), or when a name or tag value cannot be written as line protocol (an empty tag value, a value containing a newline or tab or ending with a backslash, a column named `time`).
 
 Tags and fields absent from the schema are stripped from the output. Tables absent from a non-empty `allowed_measurements` list are skipped, as are tables with no `tables` entry.
 
@@ -340,5 +341,5 @@ For plugin issues, see the Plugins repository [issues page](https://github.com/i
 
 The [InfluxDB Discord server](https://discord.gg/9zaNCW2PRT) is the best place to find support for InfluxDB 3 Core and InfluxDB 3 Enterprise.
 For other InfluxDB versions, see the [Support and feedback](#bug-reports-and-feedback) options.
-<!-- vale on -->
+<!-- prose-lint on -->
 <!-- END GENERATED PLUGIN CONTENT -->

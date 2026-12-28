@@ -53,13 +53,9 @@ Through the nature of the inputs plugins, the amounts of columns inserted within
 rows for a given metric may differ. Since the tables are created based on the
 tags and fields available within an input metric, it's possible the created
 table won't contain all the necessary columns. If you wish to automate table
-updates, check out the Schema updates".
-
-The mapping of metric types to sql column types can be customized through the
-convert settings.
-
-If your database server supports Prepared Statements / Batch / Bulk Inserts,
-you could improve the ingestion rate, by enabling `batch_transactions`
+updates, check out the Schema updates.
+If your database server does not support transactions or prepared statements,
+set `batch_transactions = false` to insert each metric individually.
 
 ## Global configuration options <!-- @/docs/includes/plugin_config.md -->
 
@@ -125,7 +121,7 @@ how to use them.
   # init_sql = ""
 
   ## Send metrics with the same columns and the same table as batches using prepared statements
-  # batch_transactions = false
+  # batch_transactions = true
 
   ## Maximum amount of time a connection may be idle. "0s" means connections are
   ## never closed due to idle time.
