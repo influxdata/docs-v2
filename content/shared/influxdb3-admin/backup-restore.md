@@ -280,7 +280,8 @@ curl --request POST "$HOST_URL/api/v3/enterprise/backup" \
 ```
 
 Poll the backup by name until its `status` is `completed` before using it as
-an incremental backup's parent:
+an incremental backup's parent. The status endpoint can return `404` before
+the backup is visible.
 
 ```bash
 curl --request GET "$HOST_URL/api/v3/enterprise/backup/base" \
@@ -312,41 +313,15 @@ curl --request POST "$HOST_URL/api/v3/enterprise/backup" \
   --data '{"type":"incremental","name":"inc-1","parent":"base"}'
 ```
 
-To inspect the incremental backup, request
-`GET /api/v3/enterprise/backup/inc-1`.
+The `202` response acknowledges the request. The server checks the parent in
+the background. If the parent is missing, the incremental backup might never
+appear. Check the parent and poll `GET /api/v3/enterprise/backup/inc-1` until
+the incremental backup reports `completed`.
 To list all full backups and their incremental chains, request the collection:
 
 ```bash
 curl --request GET "$HOST_URL/api/v3/enterprise/backup" \
   --header "Authorization: Bearer $AUTH_TOKEN"
-```
-
-### Delete or cancel backups with the API
-
-Delete a completed backup by name:
-
-```bash
-curl --request DELETE "$HOST_URL/api/v3/enterprise/backup/base" \
-  --header "Authorization: Bearer $AUTH_TOKEN"
-```
-
-To delete an incremental backup, add `?incremental=true`.
-This also deletes all of its descendant incremental backups:
-
-```bash
-curl --request DELETE \
-  "$HOST_URL/api/v3/enterprise/backup/inc-1?incremental=true" \
-  --header "Authorization: Bearer $AUTH_TOKEN"
-```
-
-To cancel an in-progress backup, send its name in the JSON body of
-`DELETE /api/v3/enterprise/backup`:
-
-```bash
-curl --request DELETE "$HOST_URL/api/v3/enterprise/backup" \
-  --header "Authorization: Bearer $AUTH_TOKEN" \
-  --header "Content-Type: application/json" \
-  --data '{"name":"inc-1"}'
 ```
 
 ### Restore and inspect restores with the API
@@ -362,30 +337,69 @@ curl --request POST "$HOST_URL/api/v3/enterprise/restore" \
 ```
 
 ```json
-{"restore_id":"01J8X9Z0ABCDEF","status":"in_progress"}
+{"restore_id":"af664658-3b40-4909-87f1-3aaec9cba304","status":"in_progress"}
 ```
 
-Use the returned `restore_id` to check status or cancel the in-progress restore:
+Set `RESTORE_ID` to the returned ID and use it to check status.
+The endpoint can return `404` before the restore is visible.
 
 ```bash
 curl --request GET \
-  "$HOST_URL/api/v3/enterprise/restore/01J8X9Z0ABCDEF" \
-  --header "Authorization: Bearer $AUTH_TOKEN"
-
-curl --request DELETE \
-  "$HOST_URL/api/v3/enterprise/restore/01J8X9Z0ABCDEF" \
+  "$HOST_URL/api/v3/enterprise/restore/$RESTORE_ID" \
   --header "Authorization: Bearer $AUTH_TOKEN"
 ```
 
 The status response reports the source `backup_name`, progress counts, and
 `in_progress`, `completed`, or `failed` status.
-The cancel request returns HTTP `204` with no body.
+To request cancellation while the restore is running, send a separate
+`DELETE` request. An accepted cancellation returns HTTP `204` with no body.
+A completed or unknown restore returns `404`.
+
+```bash
+curl --request DELETE \
+  "$HOST_URL/api/v3/enterprise/restore/$RESTORE_ID" \
+  --header "Authorization: Bearer $AUTH_TOKEN"
+```
 
 To list restores, request the restore collection:
 
 ```bash
 curl --request GET "$HOST_URL/api/v3/enterprise/restore" \
   --header "Authorization: Bearer $AUTH_TOKEN"
+```
+
+### Delete or cancel backups with the API
+
+Run these examples only after you finish using the backups. Deleting the
+full backup also deletes its incremental chain. To delete an incremental
+backup and its descendants while keeping its parent, add
+`?incremental=true`:
+
+```bash
+curl --request DELETE \
+  "$HOST_URL/api/v3/enterprise/backup/inc-1?incremental=true" \
+  --header "Authorization: Bearer $AUTH_TOKEN"
+```
+
+To delete the full backup and any remaining incremental backups, delete
+the parent by name:
+
+```bash
+curl --request DELETE "$HOST_URL/api/v3/enterprise/backup/base" \
+  --header "Authorization: Bearer $AUTH_TOKEN"
+```
+
+Both delete responses include a `deleted_incrementals` array with the names
+removed by the cascade. The array excludes the backup named in the request.
+
+To cancel a separate in-progress backup, send its name in the JSON body of
+`DELETE /api/v3/enterprise/backup`:
+
+```bash
+curl --request DELETE "$HOST_URL/api/v3/enterprise/backup" \
+  --header "Authorization: Bearer $AUTH_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{"name":"backup-in-progress"}'
 ```
 
 {{% /show-in %}}
