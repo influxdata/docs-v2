@@ -21,6 +21,16 @@ alt_links:
 
 <span id="v1.13.x"></span>
 
+## v1.13.2 {date="2026-11-02"}
+
+This release includes the [InfluxDB OSS v1.13.2 updates](/influxdb/v1/about_the_project/release-notes/#v1132).
+
+### Maintenance
+
+- Update Go to 1.26.10.
+
+For upgrade steps, see [Upgrade InfluxDB Enterprise](/enterprise_influxdb/v1/administration/upgrading/).
+
 ## v1.13.1
 
 ### Features
@@ -49,7 +59,7 @@ alt_links:
 - Update Go to 1.26.5.
 
 All OSS v1.13.1 updates, including the
-[adaptive TSI cache sizing](/influxdb/v1/about_the_project/release-notes/#v1131)
+[adaptive TSI cache sizing](/influxdb/v1/about_the_project/release-notes/#v1130)
 and the TSM file-store lock fix, apply to Enterprise v1.13.1 too.
 
 > [!Important]

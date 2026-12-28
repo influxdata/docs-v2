@@ -521,7 +521,7 @@ enterprise_influxdb:
   supports_flux: true
   latest: v1.13
   latest_patches:
-    v1: 1.13.1
+    v1: 1.13.2
   detector_config:
     query_languages:
       InfluxQL:
