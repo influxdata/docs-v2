@@ -264,6 +264,8 @@ the backup cutoff.
 ## Back up and restore with the HTTP API
 
 Use the Enterprise HTTP API to script these operations against a compactor node.
+For request parameters and response schemas, see the
+[Backup and restore API reference](/influxdb3/enterprise/api/backup-and-restore/).
 The [CLI requirements](#back-up-and-restore-with-the-influxdb3-cli) for the
 storage engine, node role, and authentication also apply to these endpoints.
 In the following examples, set `HOST_URL` to the compactor node URL and
