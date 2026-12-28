@@ -16,12 +16,17 @@ alt_links:
 ## v1.13.2 {date="2026-10-30"}
 
 ### Bug fixes
-- Resolve unimplemented interface member ([#27715](https://github.com/influxdata/influxdb/pull/27716))
+- Fix an error where `influx_tools compact-shard` failed with `not implemented`.
+  ([#27716](https://github.com/influxdata/influxdb/pull/27716))
 
 ### Maintenance
-- Update go version to 1.26.10 ([#27730](https://github.com/influxdata/influxdb/pull/27730))
+- Update Go to 1.26.10 ([#27730](https://github.com/influxdata/influxdb/pull/27730))
 
-## v1.13.1 {date="2026-07-23"}
+## v1.13.1 {date="2026-09-09"}
+
+This release uses the same code as [v1.13.0](#v1130) with an updated version number.
+
+## v1.13.0 {date="2026-07-23"}
 
 ### Features
 

@@ -187,15 +187,13 @@ brew install influxdb@1
 
 {{% note %}}
 ##### Multiple versions of InfluxDB with Homebrew
-Installing both InfluxDB 1.8 and InfluxDB 2.0 with Homebrew
+Installing both InfluxDB 1 and InfluxDB 2 with Homebrew
 can result in unexpected path and naming conflicts.
 You can always run the desired version by specifying the full path:
 
 ```sh
-$ /usr/local/opt/influxdb/bin/influxd version
-InfluxDB {{< latest-patch >}} (git: none) build_date: 2021-04-01T17:55:08Z
-$ /usr/local/opt/influxdb@1/bin/influxd version
-InfluxDB v{{< latest-patch version="1.8" >}} (git: unknown unknown)
+/usr/local/opt/influxdb/bin/influxd version
+/usr/local/opt/influxdb@1/bin/influxd version
 ```
 
 {{% /note %}}
@@ -234,21 +232,21 @@ If `gpg` is not available, see the [GnuPG homepage](https://gnupg.org/download/)
 
 1. Download and import InfluxData's public key:
 
-    ```
+    ```sh
     curl -s https://repos.influxdata.com/influxdata-archive.key | gpg --import
     ```
 
 2. Download the signature file for the release by adding `.asc` to the download URL.
    For example:
 
-    ```
-    wget https://download.influxdata.com/influxdb/releases/influxdb-{{< latest-patch >}}-linux-amd64.tar.gz.asc
+    ```sh
+    wget https://dl.influxdata.com/influxdb/releases/v{{< latest-patch >}}/influxdb-{{< latest-patch >}}_linux_amd64.tar.gz.asc
     ```
 
 3. Verify the signature with `gpg --verify`:
 
-    ```
-    gpg --verify influxdb-{{< latest-patch >}}_linux_amd64.tar.gz.asc influxdb-{{< latest-patch >}}-linux-amd64.tar.gz
+    ```sh
+    gpg --verify influxdb-{{< latest-patch >}}_linux_amd64.tar.gz.asc influxdb-{{< latest-patch >}}_linux_amd64.tar.gz
     ```
 
     The output from this command should include the following:
