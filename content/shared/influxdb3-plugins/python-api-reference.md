@@ -225,6 +225,12 @@ The trigger-local cache (the default) is scoped to the database and trigger pair
 Set `use_global=True` in cache calls to use the global cache.
 The server clears both caches on restart.
 
+{{% show-in "enterprise" %}}
+Each process node has its own caches.
+In a cluster with more than one process node, consecutive runs of a trigger can use different caches.
+See [Write plugins for a cluster](/influxdb3/enterprise/plugins/#write-plugins-for-a-cluster).
+{{% /show-in %}}
+
 Reading the `cache` property runs an expiry sweep, though the sweep only does work once per cleanup interval.
 Individual expired entries are dropped on read regardless.
 

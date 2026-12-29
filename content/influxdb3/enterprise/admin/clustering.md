@@ -346,6 +346,7 @@ The following rules apply to every architecture:
   If a node binds to a wildcard address such as `0.0.0.0`, set [`--conn-info`](/influxdb3/enterprise/reference/config-options/#conn-info) to an address that the process node can reach.
 - **Create triggers on the process node and pin them to it**:
   Set `--node-spec nodes:<process-node-id>` on every trigger.
+  If the cluster has more than one process node, see [Run multiple process nodes](/influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/).
 - **Send Processing Engine requests to the process node**:
   Send trigger creation, package installation, and request trigger calls (`/api/v3/engine/<path>`) to the process node.
   Other nodes return `405 Current node mode does not use the processing engine`.

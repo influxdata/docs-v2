@@ -49,7 +49,7 @@ Additional {{% product-name %}} option:
 
 | Option |               | Description                                                                                                                                                                 |
 | :----- | :------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|        | `--node-spec` | Selects the process nodes that run the trigger. `all` (default) selects every process node. `nodes:<node-id>[,<node-id>...]` selects the listed nodes. In a cluster, use `nodes:<process-node-id>`. See [Pin a trigger to the process node](#pin-a-trigger-to-the-process-node) |
+|        | `--node-spec` | Selects the process nodes that start the trigger's runs. `all` (default) selects every process node. `nodes:<node-id>[,<node-id>...]` selects the listed nodes. In a cluster, use `nodes:<process-node-id>`. See [Pin a trigger to the process node](#pin-a-trigger-to-the-process-node) |
 {{% /show-in %}}
 
 ### Reference a plugin from GitHub
@@ -354,7 +354,9 @@ influxdb3 create trigger \
 ```
 
 The default `--node-spec all` selects every process node.
-If you select multiple process nodes, WAL and schedule triggers can run more than once for the same event.
+If you select multiple process nodes, WAL and schedule triggers run once for each selected node.
+In 3.12 and later, `--node-spec` doesn't select the node that runs the plugin: the selected node can send runs to other process nodes.
+See [How process nodes share trigger runs](/influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/#how-process-nodes-share-trigger-runs).
 
 The node in `--node-spec` must exist and run `process` mode:
 

@@ -14,6 +14,7 @@ weight: 202
 aliases:
   - /influxdb3/enterprise/admin/processing-engine-cluster/
 related:
+  - /influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/
   - /influxdb3/enterprise/admin/clustering/
   - /influxdb3/enterprise/plugins/
   - /influxdb3/enterprise/reference/processing-engine/
@@ -63,7 +64,8 @@ Start every ingest node and every query node with `--internode-bind-addr`:
 - **Ingest nodes**: Receive plugin writes and plugin log messages.
 - **Query nodes**: Run plugin queries.
 
-The process node doesn't need `--internode-bind-addr`.
+A single process node doesn't need `--internode-bind-addr`.
+To add a second process node, see [Run multiple process nodes](/influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/).
 
 The smallest cluster is one combined node and the process node:
 
@@ -218,7 +220,7 @@ influxdb3 create trigger \
 
 Always set `--node-spec`.
 The default `--node-spec all` selects every process node.
-If you select multiple process nodes, WAL and schedule triggers can run more than once for the same event.
+If you select multiple process nodes, WAL and schedule triggers run once for each selected node.
 You can't change a trigger's `--node-spec` after you create it.
 
 If you use `--upload` to send a local plugin file, the file is stored on the process node.
@@ -460,6 +462,12 @@ Fix the plugin, then enable the trigger.
 Only the node in a trigger's `--node-spec` owns the trigger.
 If that node no longer runs `process` mode, the trigger never runs, but `system.processing_engine_triggers` still shows it as enabled.
 Delete the trigger and create it again with the new node ID in `--node-spec`.
+
+#### A WAL plugin doesn't receive a new column
+
+The process node can read a write before it loads the definition of a column that the write adds.
+The plugin then receives the row without the new column, and no error is logged.
+See [Create tables and columns before you write to them](/influxdb3/enterprise/plugins/#create-tables-and-columns-before-you-write-to-them).
 
 #### A plugin error doesn't appear in the logs table
 
