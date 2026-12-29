@@ -77,7 +77,6 @@ function categorizeChanges(files) {
 function setOutput(name, value) {
   const output = typeof value === 'string' ? value : JSON.stringify(value);
   appendFileSync(GITHUB_OUTPUT, `${name}=${output}\n`);
-  console.log(`::set-output name=${name}::${output}`);
 }
 
 // Main execution
