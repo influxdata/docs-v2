@@ -17,6 +17,10 @@ related:
   - /enterprise_influxdb/v1/introduction/installation/fips-compliant/
 ---
 
+> [!Warning]
+> Do not install or upgrade to InfluxDB Enterprise 1.13.1.
+> Install or upgrade directly to 1.13.2.
+
 Complete the following steps to install an InfluxDB Enterprise cluster in your own environment:
 
 1. [Install InfluxDB Enterprise meta nodes](/enterprise_influxdb/v1/introduction/installation/meta_node_installation/)

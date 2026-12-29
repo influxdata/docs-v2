@@ -23,6 +23,10 @@ alt_links:
 
 ## v1.13.2 {date="2026-11-02"}
 
+> [!Warning]
+> Do not install or upgrade to InfluxDB Enterprise 1.13.1.
+> Install or upgrade directly to 1.13.2.
+
 This release includes the [InfluxDB OSS v1.13.2 updates](/influxdb/v1/about_the_project/release-notes/#v1132).
 
 ### Maintenance
@@ -32,6 +36,10 @@ This release includes the [InfluxDB OSS v1.13.2 updates](/influxdb/v1/about_the_
 For upgrade steps, see [Upgrade InfluxDB Enterprise](/enterprise_influxdb/v1/administration/upgrading/).
 
 ## v1.13.1
+
+> [!Warning]
+> Do not install or upgrade to InfluxDB Enterprise 1.13.1.
+> Install or upgrade directly to 1.13.2.
 
 ### Features
 
