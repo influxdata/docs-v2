@@ -294,6 +294,17 @@ Each trigger has its own set of objects and can't access objects that belong to 
 If you delete and recreate a trigger, the new trigger starts with no objects.
 `influxdb3 test` runs use a separate set of objects, not the trigger's, and the objects that a test writes remain in the object store afterward.
 
+InfluxDB 3 Core doesn't have the `object_store` property.
+To write a plugin that runs on both Core and Enterprise, check for the property before you use it:
+
+```python
+if hasattr(influxdb3_local, "object_store"):
+    ...  # Enterprise
+else:
+    # Core fallback, e.g. influxdb3_local.cache (in memory, lost on restart)
+    ...
+```
+
 A key is a relative path, such as `state/counter`.
 The following keys raise `ValueError`:
 
