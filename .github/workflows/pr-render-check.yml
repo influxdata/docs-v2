@@ -146,8 +146,7 @@ jobs:
   playwright-render:
     name: Playwright render-regression spec (trial)
     runs-on: ubuntu-latest
-    # Runs beside cypress-render during the Playwright trial so both
-    # frameworks check the same pages on the same PRs.
+    # Runs beside cypress-render and also covers Playwright-only specs.
     if: |
       github.event_name == 'pull_request' &&
       (contains(github.event.pull_request.labels.*.name, 'render-regression') ||
@@ -181,12 +180,13 @@ jobs:
         if: steps.detect.outputs.should-run == 'true'
         run: npx playwright install --with-deps chromium
 
-      - name: Run render-regression and custom-timestamps specs
+      - name: Run render-regression, custom-timestamps, and TechArticle specs
         if: steps.detect.outputs.should-run == 'true'
         run: |
           yarn test:e2e:playwright \
             playwright/e2e/render-regression.spec.js \
-            playwright/e2e/custom-timestamps.spec.js
+            playwright/e2e/custom-timestamps.spec.js \
+            playwright/e2e/jsonld-techarticle.spec.js
 
       - name: Upload Playwright traces
         if: failure() && steps.detect.outputs.should-run == 'true'
