@@ -1,10 +1,13 @@
 <!-- BEGIN GENERATED PLUGIN CONTENT -->
 <!-- prose-lint off -->
-The Basic Transformation Plugin enables real-time and scheduled transformation of time series data in {{% product-name %}}. Transform field and tag names, convert values between units, and apply custom string replacements to standardize or clean your data. The plugin supports both scheduled batch processing of historical data and real-time transformation as data is written.
+The Basic Transformation Plugin enables real-time and scheduled transformation of time series data in InfluxDB 3. Transform field and tag names, convert values between units, and apply custom string replacements to standardize or clean your data. The plugin supports both scheduled batch processing of historical data and real-time transformation as data is written.
 
 ## Configuration
 
-Plugin parameters may be specified as key-value pairs in the `--trigger-arguments` flag (CLI) or in the `trigger_arguments` field (API) when creating a trigger. Some plugins support TOML configuration files, which can be specified using the plugin's `config_file_path` parameter.
+When you create a trigger with the CLI, pass plugin settings as comma-separated `key=value` pairs to `--trigger-arguments`.
+The CLI splits the list at every comma, so a value can't contain one.
+For the HTTP API, use the `trigger_arguments` field.
+Some plugins support TOML configuration files, which can be specified using the plugin's `config_file_path` parameter.
 
 If a plugin supports multiple trigger specifications, some parameters may depend on the trigger specification that you use.
 
@@ -18,7 +21,7 @@ This plugin includes a JSON metadata schema in its docstring that defines suppor
 |-----------------------|---------|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `measurement`         | string  | required         | Source measurement containing data to transform                                                                                                                                           |
 | `target_measurement`  | string  | required         | Destination measurement for transformed data                                                                                                                                              |
-| `target_database`     | string  | current database | Database for storing transformed data                                                                                                                                                     |
+| `target_database`     | string  | "default"        | Database for storing transformed data. If not set, the plugin writes to a database named `default`, not the trigger's database.                                                           |
 | `dry_run`             | string  | "false"          | When "true", logs transformations without writing                                                                                                                                         |
 | `enable_full_logging` | boolean | false            | When `true`, full exception messages are written to logs. When `false` (default), only the exception type is logged, to avoid leaking sensitive values. Enable temporarily for debugging. |
 
@@ -42,11 +45,11 @@ This plugin includes a JSON metadata schema in its docstring that defines suppor
 
 ### TOML configuration
 
-| Parameter          | Type   | Default | Description                                                                      |
-|--------------------|--------|---------|----------------------------------------------------------------------------------|
-| `config_file_path` | string | none    | TOML config file path relative to `PLUGIN_DIR` (required for TOML configuration) |
+| Parameter          | Type   | Default | Description                                                                                           |
+|--------------------|--------|---------|-------------------------------------------------------------------------------------------------------|
+| `config_file_path` | string | none    | TOML config file path, absolute or relative to the plugin directory (required for TOML configuration) |
 
-*To use a TOML configuration file, set the `PLUGIN_DIR` environment variable and specify the `config_file_path` in the trigger arguments.* This is in addition to the `--plugin-dir` flag when starting {{% product-name %}}.
+*To use a TOML configuration file, specify `config_file_path` in the trigger arguments.* The plugin resolves a relative path against `PLUGIN_DIR` if it's set in the server environment; otherwise it looks for the file in `INFLUXDB3_PLUGIN_DIR` and in the parent of `VIRTUAL_ENV`.
 
 #### Example TOML configurations
 
@@ -85,26 +88,42 @@ The plugin assumes that the table schema is already defined in the database, as 
 
 ### Scheduled transformation
 
-Run transformations periodically on historical data:
+Run transformations periodically on historical data.
+Before using this example, ensure that `mydb` contains a `temperature` table with a numeric `temp` field in degrees Celsius and data from the last 24 hours.
+The source schema must already contain the fields and tags the plugin reads.
+The plugin converts the values to degrees Fahrenheit.
+Set `target_database=mydb` to write the results to `temperature_normalized` in the example database.
+Without `target_database`, the plugin writes to a database named `default`.
 
 ```bash
 influxdb3 create trigger \
   --database mydb \
   --path "gh:influxdata/basic_transformation/basic_transformation.py" \
   --trigger-spec "every:1h" \
-  --trigger-arguments 'measurement=temperature,window=24h,target_measurement=temperature_normalized,names_transformations=temp:"snake",values_transformations=temp:"convert_degC_to_degF"' \
+  --trigger-arguments 'measurement=temperature,window=24h,target_measurement=temperature_normalized,target_database=mydb,names_transformations=temp:"snake",values_transformations=temp:"convert_degC_to_degF"' \
   hourly_temp_transform
 ```
+After the first hourly run, query the output in the same `mydb` database:
+
+```bash
+influxdb3 query --database mydb \
+  'SELECT * FROM temperature_normalized ORDER BY time DESC LIMIT 10'
+```
+Compare the transformed values with the source data.
+If no output appears, check the source schema and the 24-hour data window before checking again after the next scheduled run.
+To check whether the trigger ran, query its logs (see [Logging](#logging)).
+
 ### Real-time transformation
 
-Transform data as it's written:
+Transform data as it's written.
+`custom_regex=all:"%"` defines a pattern named `all` that matches every field and tag name, and `names_transformations=all:...` applies the rules to the names that match it.
 
 ```bash
 influxdb3 create trigger \
   --database mydb \
   --path "gh:influxdata/basic_transformation/basic_transformation.py" \
   --trigger-spec "all_tables" \
-  --trigger-arguments 'measurement=sensor_data,target_measurement=sensor_data_clean,names_transformations=.*:"snake remove_special_chars normalize_underscores"' \
+  --trigger-arguments 'measurement=sensor_data,target_measurement=sensor_data_clean,target_database=mydb,custom_regex=all:"%",names_transformations=all:"snake remove_special_chars normalize_underscores"' \
   realtime_clean
 ```
 ## Example usage
@@ -119,7 +138,7 @@ influxdb3 create trigger \
   --database weather \
   --path "gh:influxdata/basic_transformation/basic_transformation.py" \
   --trigger-spec "every:30m" \
-  --trigger-arguments 'measurement=raw_temps,window=1h,target_measurement=temps_fahrenheit,names_transformations=Temperature:"snake",values_transformations=temperature:"convert_degC_to_degF"' \
+  --trigger-arguments 'measurement=raw_temps,window=1h,target_measurement=temps_fahrenheit,target_database=weather,names_transformations=Temperature:"snake",values_transformations=Temperature:"convert_degC_to_degF"' \
   temp_converter
 
 # Write test data
@@ -153,13 +172,13 @@ influxdb3 create trigger \
   --database sensors \
   --path "gh:influxdata/basic_transformation/basic_transformation.py" \
   --trigger-spec "all_tables" \
-  --trigger-arguments 'measurement=raw_sensors,target_measurement=clean_sensors,names_transformations=.*:"remove_special_chars snake collapse_underscore trim_underscore"' \
+  --trigger-arguments 'measurement=raw_sensors,target_measurement=clean_sensors,target_database=sensors,custom_regex=all:"%",names_transformations=all:"remove_special_chars snake collapse_underscore trim_underscore"' \
   field_cleaner
 
 # Write data with inconsistent field names
 influxdb3 write \
   --database sensors \
-  "raw_sensors,device=sensor1 \"Room Temperature\"=20.1,\"__Humidity_%\"=45.2"
+  'raw_sensors,device=sensor1 Room\ Temperature=20.1,__Humidity_%=45.2'
 
 # Query cleaned data
 influxdb3 query \
@@ -174,7 +193,7 @@ influxdb3 query \
 
 **Transformation details:**
 
-- Before: `"Room Temperature"=20.1`, `"__Humidity_%"=45.2`
+- Before: `Room Temperature=20.1`, `__Humidity_%=45.2`
 - After: `room_temperature=20.1`, `humidity=45.2` (field names standardized)
 
 ### Example 3: Custom string replacements
@@ -187,26 +206,25 @@ influxdb3 create trigger \
   --database inventory \
   --path "gh:influxdata/basic_transformation/basic_transformation.py" \
   --trigger-spec "every:1d" \
-  --trigger-arguments 'measurement=products,window=7d,target_measurement=products_updated,values_transformations=status:"status_replace",custom_replacements=status_replace:"In Stock=available.Out of Stock=unavailable"' \
+  --trigger-arguments 'measurement=products,window=7d,target_measurement=products_updated,target_database=inventory,values_transformations=status:"status_replace",custom_replacements=status_replace:"In Stock=available.Out of Stock=unavailable"' \
   status_updater
 ```
 ## Using TOML Configuration Files
 
 This plugin supports using TOML configuration files to specify all plugin arguments. This is useful for complex configurations or when you want to version control your plugin settings.
 
-### Important Requirements
+### Config file location
 
-**To use TOML configuration files, you must set the `PLUGIN_DIR` environment variable in the {{% product-name %}} host environment.** This is required in addition to the `--plugin-dir` flag when starting {{% product-name %}}:
-
-- `--plugin-dir` tells {{% product-name %}} where to find plugin Python files
-- `PLUGIN_DIR` environment variable tells the plugins where to find TOML configuration files
+The plugin resolves a relative `config_file_path` against `PLUGIN_DIR` if it's set in the server environment.
+Otherwise, it looks for the file in `INFLUXDB3_PLUGIN_DIR` and in the parent of `VIRTUAL_ENV`.
+With the default virtual environment (`<plugin-dir>/.venv`), the parent of `VIRTUAL_ENV` is the `--plugin-dir` directory, so `PLUGIN_DIR` isn't required.
 
 ### Setting Up TOML Configuration
 
-1. **Start {{% product-name %}} with the PLUGIN_DIR environment variable set**:
+1. **Start {{% product-name %}} with the Processing Engine enabled**:
 
    ```bash
-   PLUGIN_DIR=~/.plugins influxdb3 serve \
+   influxdb3 serve \
      --node-id node0 \
      --object-store file \
      --data-dir ~/.influxdb3 \
@@ -365,7 +383,8 @@ chmod +x ~/.plugins/basic_transformation.py
 
 1. Check dry_run is not set to "true"
 2. Verify source measurement contains data
-3. Check logs for errors:
+3. If `target_database` isn't set, look for the target measurement in the database named `default`
+4. Check logs for errors:
 
    ```bash
    influxdb3 query \

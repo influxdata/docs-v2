@@ -18,11 +18,13 @@ canonical: self
 prepend: |
   > [!Note] 
   > InfluxDB 3 Core is purpose-built for real-time data monitoring and recent data.
-  > InfluxDB 3 Enterprise builds on top of Core with support for historical data
-  > analysis and extended features.
-  > querying, high availability, read replicas, and more.
-  > Enterprise will soon unlock
-  > enhanced security, row-level deletions, an administration UI, and more.
+  > InfluxDB 3 Enterprise builds on Core with support for historical queries,
+  > high availability, and read replicas.
+  > Enterprise also supports
+  > [user authentication and role-based access control](/influxdb3/enterprise/admin/security/manage-users/),
+  > [row-level deletion](/influxdb3/enterprise/admin/delete-data/), and an
+  > [integrated Explorer UI](/influxdb3/enterprise/admin/explorer-ui/).
+  > Row-level deletion requires the upgraded storage engine.
   > Learn more about [InfluxDB 3 Enterprise](/influxdb3/enterprise/).
 ---
 

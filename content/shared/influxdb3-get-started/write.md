@@ -205,7 +205,7 @@ and then enter the following command:
 influxdb3 write \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
-  --precision s \ 
+  --precision s \
   --accept-partial \
   --file path/to/sensor_data 
 ```

@@ -1,5 +1,9 @@
 const ANY_H2_RE = /^##\s+/;
 
+const BREAKING_CHANGE_WARNING_RE =
+  /^> :warning: \*\*Breaking Changes\*\*: (?<warningText>.+)$/;
+const CODE_FENCE_RE = /^ {0,3}(?<marker>`{3,}|~{3,})(?<trailingText>.*)$/;
+
 // Matches common changelog H1 variants.
 const CHANGELOG_H1_RE = /^#\s+(?:Changelog|Change\s+Log)\s*$/i;
 
@@ -89,6 +93,17 @@ function parseReleaseHeading(line) {
   return null;
 }
 
+function nextCodeFenceMarker(line, openFenceMarker) {
+  const delimiter = line.match(CODE_FENCE_RE);
+  if (!delimiter) return openFenceMarker;
+
+  const { marker, trailingText } = delimiter.groups;
+  if (openFenceMarker === null) return marker;
+
+  const closesFence = marker.startsWith(openFenceMarker) && !trailingText.trim();
+  return closesFence ? null : openFenceMarker;
+}
+
 export function transformChangelog(rawChangelog, meta, options = {}) {
   const excludeHeadings = options.excludeHeadings ?? DEFAULT_EXCLUDE_HEADINGS;
   const excludeMap = buildExcludeMap(excludeHeadings);
@@ -103,7 +118,9 @@ export function transformChangelog(rawChangelog, meta, options = {}) {
   let latestVersion = null;
   let latestReleaseDate = null;
 
+  let openFenceMarker = null;
   for (const line of lines) {
+    openFenceMarker = nextCodeFenceMarker(line, openFenceMarker);
     if (!seenFirstLine && CHANGELOG_H1_RE.test(line)) {
       seenFirstLine = true;
       continue;
@@ -147,6 +164,18 @@ export function transformChangelog(rawChangelog, meta, options = {}) {
       outLines.push(`- ${replacement}`);
       skippingExcluded = true;
       excludedLevel = headingLevel;
+      continue;
+    }
+
+    const warning =
+      openFenceMarker === null && line.match(BREAKING_CHANGE_WARNING_RE);
+    if (warning) {
+      outLines.push(
+        '> [!Important]',
+        '> #### Breaking changes',
+        '>',
+        normalizeLine(`> ${warning.groups.warningText}`)
+      );
       continue;
     }
 

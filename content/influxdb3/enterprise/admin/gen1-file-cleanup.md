@@ -122,3 +122,9 @@ Replace the following:
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}: the name of the database that contains the table
 - {{% code-placeholder-key %}}`TABLE_NAME`{{% /code-placeholder-key %}}: the name of the table
 - {{% code-placeholder-key %}}`AUTH_TOKEN`{{% /code-placeholder-key %}}: your {{% token-link "admin" %}}
+
+Starting in v3.12.4, the last column of `system.compacted_data` is
+`generation_detail_size_bytes`.
+It reports the size of the stored detail for the file's generation.
+To limit which generations load a file index, use
+[`--compacted-data-max-generation-detail-size`](/influxdb3/enterprise/reference/config-options/#compacted-data-max-generation-detail-size).

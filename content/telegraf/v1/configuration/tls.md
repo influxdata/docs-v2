@@ -171,24 +171,16 @@ The maximum acceptable TLS version. See
 
 ## Supported cipher suites
 
-Use the following values with [`tls_cipher_suites`](#tls_cipher_suites):
+Use the following values with [`tls_cipher_suites`](#tls_cipher_suites).
+Cipher suite selection applies to TLS 1.2 and earlier.
+Go doesn't support configuring TLS 1.3 cipher suites.
 
-- `TLS_RSA_WITH_RC4_128_SHA`
-- `TLS_RSA_WITH_3DES_EDE_CBC_SHA`
-- `TLS_RSA_WITH_AES_128_CBC_SHA`
-- `TLS_RSA_WITH_AES_256_CBC_SHA`
-- `TLS_RSA_WITH_AES_128_CBC_SHA256`
-- `TLS_RSA_WITH_AES_128_GCM_SHA256`
-- `TLS_RSA_WITH_AES_256_GCM_SHA384`
-- `TLS_ECDHE_ECDSA_WITH_RC4_128_SHA`
+### Secure cipher suites
+
 - `TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA`
 - `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA`
-- `TLS_ECDHE_RSA_WITH_RC4_128_SHA`
-- `TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA`
 - `TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA`
 - `TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA`
-- `TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256`
-- `TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256`
 - `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`
 - `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256`
 - `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384`
@@ -199,12 +191,35 @@ Use the following values with [`tls_cipher_suites`](#tls_cipher_suites):
 - `TLS_AES_256_GCM_SHA384`
 - `TLS_CHACHA20_POLY1305_SHA256`
 
+### Insecure cipher suites
+
+> [!Warning]
+> Go classifies the following cipher suites as insecure.
+> They use RC4, 3DES, CBC mode with SHA-256, or RSA key exchange, which
+> doesn't provide forward secrecy.
+> Use them only to connect to a system that supports nothing else.
+
+- `TLS_RSA_WITH_RC4_128_SHA`
+- `TLS_RSA_WITH_3DES_EDE_CBC_SHA`
+- `TLS_RSA_WITH_AES_128_CBC_SHA`
+- `TLS_RSA_WITH_AES_256_CBC_SHA`
+- `TLS_RSA_WITH_AES_128_CBC_SHA256`
+- `TLS_RSA_WITH_AES_128_GCM_SHA256`
+- `TLS_RSA_WITH_AES_256_GCM_SHA384`
+- `TLS_ECDHE_ECDSA_WITH_RC4_128_SHA`
+- `TLS_ECDHE_RSA_WITH_RC4_128_SHA`
+- `TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA`
+- `TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256`
+- `TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256`
+
 ## Supported TLS versions
 
 Use the following values with [`tls_min_version`](#tls_min_version) or
 [`tls_max_version`](#tls_max_version):
 
-- `TLS10`
-- `TLS11`
+- `TLS10` _(deprecated and insecure)_
+- `TLS11` _(deprecated and insecure)_
 - `TLS12`
 - `TLS13`
+
+Use `TLS13` when every system that Telegraf connects to supports it.

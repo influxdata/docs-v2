@@ -152,7 +152,7 @@ brew list | grep influxdb-cli
    ```bash
    # arm
    curl -O \
-   https://dl.influxdata.com/influxdb/releases/influxdb2-client-{{< latest-patch cli=true >}}-linux-arm64.tar.gz \
+   https://dl.influxdata.com/influxdb/releases/influxdb2-client-{{< latest-patch cli=true >}}-linux-arm64.tar.gz
    ```
 
 2. **Unpackage the downloaded package.**

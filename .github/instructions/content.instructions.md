@@ -22,6 +22,11 @@ the `docs` CLI or direct editing.
   person, long CLI options, and `python` rather than `py` fences.
 - Use `lp` for line protocol. Add `{lint="false"}` only to intentional invalid
   examples.
+- In commands, use placeholders for values that identify the reader's
+  resources, and include every required argument. Don't put `# ...` inside a
+  multi-line command. Don't use `show-in` or `hide-in` inside a code block;
+  write a separate, complete block for each product. See
+  [placeholders or literal values](../../DOCS-SHORTCODES.md#placeholders-or-literal-values).
 - Do not hardcode production docs URLs when a relative link or `relref` works.
 - Shared files have no frontmatter. A stub's `source:` must begin `/shared/`.
   Identify every consumer before editing shared content. When previewing changes

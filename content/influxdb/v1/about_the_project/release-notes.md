@@ -90,6 +90,10 @@ alt_links:
 Other updates include numerous compaction planning, locking, and stability
 improvements.
 
+### Maintenance
+
+- Update Go to 1.26.5.
+
 > [!Important]
 > #### We strongly recommend upgrading to v1.12.4 or later
 >
@@ -194,7 +198,7 @@ improvements.
 
 ### Other
 
-- Update Go to 1.23.5.
+- Update Go to 1.23.8.
 - Upgrade Flux to v0.196.1.
 - Upgrade InfluxQL to v1.4.1.
 - Various other dependency updates.

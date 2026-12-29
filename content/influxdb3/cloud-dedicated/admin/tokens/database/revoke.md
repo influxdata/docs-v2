@@ -22,7 +22,7 @@ list_code_example: |
     --location "https://console.influxdata.com/api/v0/accounts/ACCOUNT_ID/clusters/CLUSTER_ID/tokens/TOKEN_ID" \
     --request DELETE \
     --header "Accept: application/json" \
-    --header "Authorization: Bearer $MANAGEMENT_TOKEN" \
+    --header "Authorization: Bearer $MANAGEMENT_TOKEN"
   ```
 aliases:
   - /influxdb3/cloud-dedicated/admin/tokens/delete/
@@ -142,7 +142,7 @@ curl \
  --location "https://console.influxdata.com/api/v0/accounts/ACCOUNT_ID/clusters/CLUSTER_ID/tokens/TOKEN_ID" \
  --request DELETE \
  --header "Accept: application/json" \
- --header "Authorization: Bearer $MANAGEMENT_TOKEN" \
+ --header "Authorization: Bearer $MANAGEMENT_TOKEN"
 ```
 
 Replace the following:

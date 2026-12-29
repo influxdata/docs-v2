@@ -12,7 +12,7 @@ list_code_example: |
   influxdb3 show databases
 
   # HTTP API
-  curl --request GET "http://localhost:8181/api/v3/configure/database" \
+  curl --request GET "http://localhost:8181/api/v3/configure/database?format=pretty" \
     --header "Authorization: Bearer AUTH_TOKEN"
   ```
 related:

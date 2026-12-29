@@ -182,74 +182,15 @@ existing license if it's still valid.
 > When starting the server, only use one or the other.
 -->
 
-### Activate a commercial license
-
-1.  [Contact InfluxData Sales](https://influxdata.com/contact-sales/) to obtain
-    an {{< product-name >}} Commercial license. Provide the following:
-
-    - Cluster UUID
-    - Object Store Info
-
-    > [!Note]
-    > This information is provided in the output of the {{< product-name >}}
-    > server if you try to start the server without a valid license.
-
-    InfluxData will provide you with a commercial license file.
-    The license file is a JWT file that contains the license information.
-
-2.  When starting the {{< product-name >}} server, provide the license file
-    path using one of the following methods:
-
-    - **CLI option:** Use the [`--license-file`](/influxdb3/enterprise/reference/config-options/#license-file) option with the `influxdb3 serve` command
-    - **Environment variable:** Set the `INFLUXDB3_LICENSE_FILE` environment variable.
-    - **TOML config (DEB/RPM-only):** Set the [`license-file`](/influxdb3/enterprise/reference/config-options/#license-file) option in the [`/etc/influxdb3/influxdb3-enterprise.conf` file](/influxdb3/enterprise/install/#toml-configuration-linux) for a DEB or RPM install
-
-### License detection
-
-{{% product-name %}} checks for a license in the following order:
-
-1. `--license-file` CLI option or `license-file` TOML option
-2. `INFLUXDB3_LICENSE_FILE` environment variable
-3. Default commercial license path in the object store
-4. Default trial/home license path in the object store
-5. `--license-email` CLI option or `license-email` TOML option
-6. `INFLUXDB3_LICENSE_EMAIL` environment variable
-7. If no license is found, the server won't start
-
-#### Default license file location
-
-When using the default license path (items 3-4 above), {{% product-name %}}
-looks for the license file in your [object store directory](/influxdb3/enterprise/get-started/setup/#object-store-examples):
-
-```text
-<OBJECT_STORE>/<CLUSTER_ID>/commercial_license
-<OBJECT_STORE>/<CLUSTER_ID>/trial_or_home_license
-```
-
-### Move a valid license to another object store
-
-In v3.10 and later, you can copy a valid license file to the object store for
-another {{% product-name %}} deployment.
-Copy the file to the default license path that the new server checks:
-
-```text
-<NEW_OBJECT_STORE>/<NEW_CLUSTER_ID>/commercial_license
-<NEW_OBJECT_STORE>/<NEW_CLUSTER_ID>/trial_or_home_license
-```
-
-When the new server finds a valid license file in this location, it uses the
-file before checking license email options.
-Copying a license file doesn't renew an expired license or change its CPU
-limit.
-
-Treat license files as secrets.
-Don't commit a license file or include its contents in logs, support requests,
-or other shared artifacts.
-
-### Start the server with your license email
+#### Start the server with your license email
 
 The following examples show how to provide your license email for different
 {{% product-name %}} installation methods:
+
+These examples start a new {{% product-name %}} server.
+If you're upgrading from InfluxDB 3 Core, keep your Core node ID and data
+directory, and use the examples in
+[Upgrade from Core](/influxdb3/enterprise/admin/upgrade-from-core/).
 
 {{< code-tabs-wrapper >}}
 {{% code-tabs %}}
@@ -261,27 +202,27 @@ The following examples show how to provide your license email for different
 {{% code-tab-content %}}
 <!------------------------ BEGIN INFLUXDB3 CLI OPTIONS ------------------------>
 <!-- pytest.mark.skip -->
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
 --cluster-id CLUSTER_ID \
 --node-id NODE_ID \
 --license-type LICENSE_TYPE \
---license-email EMAIL_ADDRESS \
-# ...
+--license-email EMAIL_ADDRESS
 ```
 <!------------------------- END INFLUXDB3 CLI OPTIONS ------------------------->
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
 <!------------------------ BEGIN ENVIRONMENT VARIABLES ------------------------>
 <!-- pytest.mark.skip -->
-```bash { placeholders="EMAIL_ADDRESS|LICENSE_TYPE" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|EMAIL_ADDRESS|LICENSE_TYPE" }
 export INFLUXDB3_LICENSE_EMAIL=EMAIL_ADDRESS
 export INFLUXDB3_LICENSE_TYPE=LICENSE_TYPE
 
+# Include your other server options, such as object store settings.
 influxdb3 serve \
 --cluster-id CLUSTER_ID \
---node-id NODE_ID \
-# ...
+--node-id NODE_ID
 ```
 <!------------------------- END ENVIRONMENT VARIABLES ------------------------->
 {{% /code-tab-content %}}
@@ -295,13 +236,12 @@ services:
     container_name: influxdb3-enterprise
     image: influxdb:3-enterprise
     ports:
-      - 8181:8181
+      - "127.0.0.1:8181:8181"
     command:
       - influxdb3
       - serve
       - --node-id=NODE_ID
       - --cluster-id=CLUSTER_ID
-      - --license-type=LICENSE_TYPE
       - --object-store=file
       - --data-dir=/var/lib/influxdb3/data
       - --plugin-dir=/var/lib/influxdb3/plugins
@@ -311,12 +251,12 @@ services:
     volumes:
       - type: bind
         # Path to store data on your host system
-        source: ~/.influxdb3/data
+        source: ~/.influxdb3/enterprise/data
         # Path to store data in the container
         target: /var/lib/influxdb3/data
       - type: bind
         # Path to store plugins on your host system
-        source: ~/.influxdb3/plugins
+        source: ~/.influxdb3/enterprise/plugins
         # Path to store plugins in the container
         target: /var/lib/influxdb3/plugins
 ```
@@ -325,10 +265,10 @@ Replace the following:
 
 - {{% code-placeholder-key %}}`EMAIL_ADDRESS`{{% /code-placeholder-key %}}: Your email address for license activation
 - {{% code-placeholder-key %}}`LICENSE_TYPE`{{% /code-placeholder-key %}}: `trial` or `home`
-- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: Your existing node identifier from Core
-- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: A new cluster identifier for Enterprise
-- {{% code-placeholder-key %}}`~/.influxdb3/data`{{% /code-placeholder-key %}}: The same data directory you used with Core
-- {{% code-placeholder-key %}}`~/.influxdb3/plugins`{{% /code-placeholder-key %}}: The same plugins directory you used with Core
+- {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: A node identifier--for example, `node0`
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: A cluster identifier--for example, `cluster0`
+- `~/.influxdb3/enterprise/data`: The host directory where the server stores data
+- `~/.influxdb3/enterprise/plugins`: The host directory where the server stores plugins
 <!------------------------- END DOCKER COMPOSE ------------------------->
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
@@ -353,7 +293,29 @@ Replace the following:
 {{% /code-tab-content %}}
 {{< /code-tabs-wrapper >}}
 
-### Start the server with your license file
+### Activate a commercial license
+
+1.  [Contact InfluxData Sales](https://influxdata.com/contact-sales/) to obtain
+    an {{< product-name >}} Commercial license. Provide the following:
+
+    - Cluster UUID
+    - Object Store Info
+
+    > [!Note]
+    > This information is provided in the output of the {{< product-name >}}
+    > server if you try to start the server without a valid license.
+
+    InfluxData will provide you with a commercial license file.
+    The license file is a JWT file that contains the license information.
+
+2.  When starting the {{< product-name >}} server, provide the license file
+    path using one of the following methods:
+
+    - **CLI option:** Use the [`--license-file`](/influxdb3/enterprise/reference/config-options/#license-file) option with the `influxdb3 serve` command
+    - **Environment variable:** Set the `INFLUXDB3_LICENSE_FILE` environment variable.
+    - **TOML config (DEB/RPM-only):** Set the [`license-file`](/influxdb3/enterprise/reference/config-options/#license-file) option in the [`/etc/influxdb3/influxdb3-enterprise.conf` file](/influxdb3/enterprise/install/#toml-configuration-linux) for a DEB or RPM install
+
+#### Start the server with your license file
 
 The following examples show how to provide your license file for different
 {{% product-name %}} installation methods:
@@ -367,25 +329,25 @@ The following examples show how to provide your license file for different
 {{% code-tab-content %}}
 <!------------------------ BEGIN INFLUXDB3 CLI OPTIONS ------------------------>
 <!-- pytest.mark.skip -->
-```bash
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
---cluster-id cluster01 \
---node-id node01 \
---license-file /path/to/license-file.jwt \
-# ...
+--cluster-id CLUSTER_ID \
+--node-id NODE_ID \
+--license-file /path/to/license-file.jwt
 ```
 <!------------------------- END INFLUXDB3 CLI OPTIONS ------------------------->
 {{% /code-tab-content %}}
 {{% code-tab-content %}}
 <!------------------------ BEGIN ENVIRONMENT VARIABLES ------------------------>
 <!-- pytest.mark.skip -->
-```bash { placeholders="/path/to/license-file.jwt" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|/path/to/license-file.jwt" }
 export INFLUXDB3_LICENSE_FILE=/path/to/license-file.jwt
 
+# Include your other server options, such as object store settings.
 influxdb3 serve \
---cluster-id cluster01 \
---node-id node01 \
-# ...
+--cluster-id CLUSTER_ID \
+--node-id NODE_ID
 ```
 <!------------------------- END ENVIRONMENT VARIABLES ------------------------->
 {{% /code-tab-content %}}
@@ -420,6 +382,48 @@ influxdb3 serve \
 For more information about `influxdb3 serve` options, see the
 [CLI reference](/influxdb3/enterprise/reference/cli/influxdb3/serve/).
 
+### License detection
+
+{{% product-name %}} checks for a license in the following order:
+
+1. `--license-file` CLI option or `license-file` TOML option
+2. `INFLUXDB3_LICENSE_FILE` environment variable
+3. Default commercial license path in the object store
+4. Default trial/home license path in the object store
+5. `--license-email` CLI option or `license-email` TOML option
+6. `INFLUXDB3_LICENSE_EMAIL` environment variable
+7. If no license is found, the server won't start
+
+#### Default license file location
+
+When using the default license path (items 3-4 above), {{% product-name %}}
+looks for the license file in your [object store directory](/influxdb3/enterprise/get-started/setup/#run-directly-on-your-machine):
+
+```text
+<OBJECT_STORE>/<CLUSTER_ID>/commercial_license
+<OBJECT_STORE>/<CLUSTER_ID>/trial_or_home_license
+```
+
+### Move a valid license to another object store
+
+In v3.10 and later, you can copy a valid license file to the object store for
+another {{% product-name %}} deployment.
+Copy the file to the default license path that the new server checks:
+
+```text
+<NEW_OBJECT_STORE>/<NEW_CLUSTER_ID>/commercial_license
+<NEW_OBJECT_STORE>/<NEW_CLUSTER_ID>/trial_or_home_license
+```
+
+When the new server finds a valid license file in this location, it uses the
+file before checking license email options.
+Copying a license file doesn't renew an expired license or change its CPU
+limit.
+
+Treat license files as secrets.
+Don't commit a license file or include its contents in logs, support requests,
+or other shared artifacts.
+
 ## Change your license type
 
 If you need to change your {{< product-name >}} license type, see the
@@ -431,7 +435,7 @@ Check your current license type and status:
 
 <!-- pytest.mark.skip -->
 ```bash
-influxdb3 show license --host http://localhost:8181
+influxdb3 show license info --host http://localhost:8181
 ```
 
 ### Switch between Trial and At-Home licenses
@@ -472,10 +476,11 @@ license in your object store.
 Start the server with the `--license-file` option:
 
 <!-- pytest.mark.skip -->
-```bash { placeholders="/path/to/commercial-license.jwt" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|/path/to/commercial-license.jwt" }
+# Include your other server options, such as object store settings.
 influxdb3 serve \
-  --license-file /path/to/commercial-license.jwt \
-  # ... other options
+  --cluster-id CLUSTER_ID --node-id NODE_ID \
+  --license-file /path/to/commercial-license.jwt
 ```
 
 Or set the environment variable:
@@ -490,7 +495,7 @@ Verify the new license:
 
 <!-- pytest.mark.skip -->
 ```bash
-influxdb3 show license --host http://localhost:8181
+influxdb3 show license info --host http://localhost:8181
 ```
 
 <!----------------------------- END QUICK INSTALL ----------------------------->
@@ -501,19 +506,20 @@ influxdb3 show license --host http://localhost:8181
 Mount the license file and set the environment variable:
 
 <!-- pytest.mark.skip -->
-```bash { placeholders="/path/to/commercial-license.jwt" }
+```bash { placeholders="CLUSTER_ID|NODE_ID|/path/to/commercial-license.jwt" }
+# Include your other server options, such as object store settings.
 docker run -d \
   -v /path/to/commercial-license.jwt:/license.jwt:ro \
   -e INFLUXDB3_LICENSE_FILE=/license.jwt \
-  # ... other options
-  influxdb:3-enterprise
+  influxdb:3-enterprise \
+  influxdb3 serve --cluster-id CLUSTER_ID --node-id NODE_ID
 ```
 
 Verify the new license:
 
 <!-- pytest.mark.skip -->
 ```bash
-influxdb3 show license --host http://localhost:8181
+influxdb3 show license info --host http://localhost:8181
 ```
 
 <!-------------------------------- END DOCKER --------------------------------->
@@ -549,7 +555,7 @@ influxdb3 show license --host http://localhost:8181
 
     <!-- pytest.mark.skip -->
     ```bash
-    influxdb3 show license --host http://localhost:8181
+    influxdb3 show license info --host http://localhost:8181
     ```
 
 <!------------------------------- END DEB/RPM --------------------------------->

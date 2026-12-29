@@ -148,7 +148,7 @@ compress the data with `gzip` and set the `Content-Encoding` header to `gzip`--f
 echo "mem,host=host1 used_percent=23.43234543 1641024000
 mem,host=host2 used_percent=26.81522361 1641027600
 mem,host=host1 used_percent=22.52984738 1641031200
-mem,host=host2 used_percent=27.18294630 1641034800" | gzip > system.gzip \
+mem,host=host2 used_percent=27.18294630 1641034800" | gzip > system.gzip
 
 curl --request POST "{{< influxdb/host-url >}}/api/v2/write?org=ignored&bucket=DATABASE_NAME" \
   --header "Authorization: Token AUTH_TOKEN" \

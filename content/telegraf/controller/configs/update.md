@@ -24,6 +24,12 @@ options.
 4.  Review the TOML preview and resolve any validation errors.
 5.  Click **Save**.
 
+**Save** appears when the configuration differs from the saved version,
+whether you edit in the Code Editor or the Telegraf Builder.
+If you leave the page with unsaved changes, the **Unsaved Changes** dialog
+opens: **Stay** keeps you on the page, and **Leave** discards the edits.
+Reloading or closing the browser tab also warns you.
+
 When you save changes to a configuration's TOML content, {{% product-name %}}
 records a new configuration version. Optionally describe your changes when
 saving to make versions easier to identify in the version history. To view,

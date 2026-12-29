@@ -16,7 +16,6 @@ import * as localStorage from './services/local-storage.js';
 import * as modals from './modals.js';
 import * as notifications from './notifications.js';
 import * as pageContext from './page-context.js';
-import * as pageFeedback from './page-feedback.js';
 import * as tabbedContent from './tabbed-content.js';
 import * as v3Wayfinding from './v3-wayfinding.js';
 import * as tcDownloads from './tc-downloads.js';
@@ -167,7 +166,6 @@ function initModules() {
   datetime.initialize();
   InfluxDBUrl();
   notifications.initialize();
-  pageFeedback.initialize();
   tabbedContent.initialize();
   v3Wayfinding.initialize();
   tcDownloads.initialize();

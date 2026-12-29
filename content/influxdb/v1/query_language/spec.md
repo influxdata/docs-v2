@@ -35,7 +35,7 @@ and providing features specific to storing and analyzing time series data.
 The syntax is specified using Extended Backus-Naur Form ("EBNF").
 EBNF is the same notation used in the [Go programming language specification](https://golang.org/ref/spec).
 
-```
+```ebnf
 Production  = production_name "=" [ Expression ] "." .
 Expression  = Alternative { "|" Alternative } .
 Alternative = Term { Term } .
@@ -47,7 +47,7 @@ Repetition  = "{" Expression "}" .
 
 Notation operators in order of increasing precedence:
 
-```
+```text
 |   alternation
 ()  grouping
 []  option (0 or 1 times)
@@ -60,7 +60,7 @@ Notation operators in order of increasing precedence:
 
 InfluxQL is Unicode text encoded in [UTF-8](http://en.wikipedia.org/wiki/UTF-8).
 
-```
+```ebnf
 newline             = /* the Unicode code point U+000A */ .
 unicode_char        = /* an arbitrary Unicode code point except newline */ .
 ```
@@ -71,7 +71,7 @@ Letters are the set of ASCII characters plus the underscore character _ (U+005F)
 
 Only decimal digits are supported.
 
-```
+```ebnf
 letter              = ascii_letter | "_" .
 ascii_letter        = "A" … "Z" | "a" … "z" .
 digit               = "0" … "9" .
@@ -89,7 +89,7 @@ The rules:
 - unquoted identifiers must start with an upper or lowercase ASCII character or "_"
 - unquoted identifiers may contain only ASCII letters, decimal digits, and "_"
 
-```
+```ebnf
 identifier          = unquoted_identifier | quoted_identifier .
 unquoted_identifier = ( letter ) { letter | digit } .
 quoted_identifier   = `"` unicode_char { unicode_char } `"` .
@@ -97,7 +97,7 @@ quoted_identifier   = `"` unicode_char { unicode_char } `"` .
 
 #### Examples
 
-```
+```text
 cpu
 _cpu_stats
 "1h"
@@ -107,7 +107,7 @@ _cpu_stats
 
 ## Keywords
 
-```
+```text
 ALL           ALTER         ANY           AS            ASC           BEGIN
 BY            CREATE        CONTINUOUS    DATABASE      DATABASES     DEFAULT
 DELETE        DESC          DESTINATIONS  DIAGNOSTICS   DISTINCT      DROP
@@ -148,7 +148,7 @@ For more information, see [Frequently Asked Questions](/influxdb/v1/troubleshoot
 InfluxQL supports decimal integer literals.
 Hexadecimal and octal literals are not currently supported.
 
-```
+```ebnf
 int_lit             = ( "1" … "9" ) { digit } .
 ```
 
@@ -157,7 +157,7 @@ int_lit             = ( "1" … "9" ) { digit } .
 InfluxQL supports floating-point literals.
 Exponents are not currently supported.
 
-```
+```ebnf
 float_lit           = int_lit "." int_lit .
 ```
 
@@ -166,7 +166,7 @@ float_lit           = int_lit "." int_lit .
 String literals must be surrounded by single quotes.
 Strings may contain `'` characters as long as they are escaped (i.e., `\'`).
 
-```
+```ebnf
 string_lit          = `'` { unicode_char } `'` .
 ```
 
@@ -190,7 +190,7 @@ Durations can be specified with mixed units.
 | w      | week                                    |
 
 
-```
+```ebnf
 duration_lit        = int_lit duration_unit .
 duration_unit       = "ns" | "u" | "µ" | "ms" | "s" | "m" | "h" | "d" | "w" .
 ```
@@ -203,19 +203,19 @@ The reference date time is:
 
 InfluxQL reference date time: January 2nd, 2006 at 3:04:05 PM
 
-```
+```ebnf
 time_lit            = "2006-01-02 15:04:05.999999" | "2006-01-02" .
 ```
 
 ### Booleans
 
-```
+```ebnf
 bool_lit            = TRUE | FALSE .
 ```
 
 ### Regular Expressions
 
-```
+```ebnf
 regex_lit           = "/" { unicode_char } "/" .
 ```
 
@@ -244,7 +244,7 @@ InfluxQL supports using regular expressions when specifying:
 
 A query is composed of one or more statements separated by a semicolon.
 
-```
+```ebnf
 query               = statement { ";" statement } .
 
 statement           = alter_retention_policy_stmt |
@@ -298,7 +298,7 @@ statement           = alter_retention_policy_stmt |
 
 ### ALTER RETENTION POLICY
 
-```
+```ebnf
 alter_retention_policy_stmt  = "ALTER RETENTION POLICY" policy_name on_clause
                                retention_policy_option
                                [ retention_policy_option ]
@@ -324,7 +324,7 @@ ALTER RETENTION POLICY "policy1" ON "somedb" FUTURE LIMIT 6h PAST LIMIT 6h
 
 ### CREATE CONTINUOUS QUERY
 
-```
+```ebnf
 create_continuous_query_stmt = "CREATE CONTINUOUS QUERY" query_name on_clause
                                [ "RESAMPLE" resample_opts ]
                                "BEGIN" select_stmt "END" .
@@ -374,7 +374,7 @@ END;
 
 ### CREATE DATABASE
 
-```
+```ebnf
 create_database_stmt = "CREATE DATABASE" db_name
                        [ WITH
                            [ retention_policy_duration ]
@@ -413,7 +413,7 @@ CREATE DATABASE "bar" WITH DURATION 1d FUTURE LIMIT 6h PAST LIMIT 6h NAME "myrp"
 
 ### CREATE RETENTION POLICY
 
-```
+```ebnf
 create_retention_policy_stmt = "CREATE RETENTION POLICY" policy_name on_clause
                                retention_policy_duration
                                retention_policy_replication
@@ -449,7 +449,7 @@ CREATE RETENTION POLICY "10m.events" ON "somedb" DURATION 12h FUTURE LIMIT 6h PA
 
 Subscriptions tell InfluxDB to send all the data it receives to [Kapacitor](/kapacitor/v1/introduction/).
 
-```
+```ebnf
 create_subscription_stmt = "CREATE SUBSCRIPTION" subscription_name "ON" db_name "." retention_policy "DESTINATIONS" ("ANY"|"ALL") host { "," host} .
 ```
 
@@ -465,7 +465,7 @@ CREATE SUBSCRIPTION "sub0" ON "mydb"."autogen" DESTINATIONS ANY 'udp://h1.exampl
 
 ### CREATE USER
 
-```
+```ebnf
 create_user_stmt = "CREATE USER" user_name "WITH PASSWORD" password
                    [ "WITH ALL PRIVILEGES" ] .
 ```
@@ -485,7 +485,7 @@ CREATE USER "jdoe" WITH PASSWORD '1337password' WITH ALL PRIVILEGES
 
 ### DELETE
 
-```
+```ebnf
 delete_stmt = "DELETE" ( from_clause | where_clause | from_clause where_clause ) .
 ```
 
@@ -499,7 +499,7 @@ DELETE WHERE time < '2000-01-01T00:00:00Z'
 
 ### DROP CONTINUOUS QUERY
 
-```
+```ebnf
 drop_continuous_query_stmt = "DROP CONTINUOUS QUERY" query_name on_clause .
 ```
 
@@ -511,7 +511,7 @@ DROP CONTINUOUS QUERY "myquery" ON "mydb"
 
 ### DROP DATABASE
 
-```
+```ebnf
 drop_database_stmt = "DROP DATABASE" db_name .
 ```
 
@@ -523,7 +523,7 @@ DROP DATABASE "mydb"
 
 ### DROP MEASUREMENT
 
-```
+```ebnf
 drop_measurement_stmt = "DROP MEASUREMENT" measurement .
 ```
 
@@ -536,7 +536,7 @@ DROP MEASUREMENT "cpu"
 
 ### DROP RETENTION POLICY
 
-```
+```ebnf
 drop_retention_policy_stmt = "DROP RETENTION POLICY" policy_name on_clause .
 ```
 
@@ -549,7 +549,7 @@ DROP RETENTION POLICY "1h.cpu" ON "mydb"
 
 ### DROP SERIES
 
-```
+```ebnf
 drop_series_stmt = "DROP SERIES" ( from_clause | where_clause | from_clause where_clause ) .
 ```
 
@@ -564,7 +564,7 @@ DROP SERIES FROM "telegraf"."autogen"."cpu" WHERE cpu = 'cpu8'
 
 ### DROP SHARD
 
-```
+```ebnf
 drop_shard_stmt = "DROP SHARD" ( shard_id ) .
 ```
 
@@ -576,7 +576,7 @@ DROP SHARD 1
 
 ### DROP SUBSCRIPTION
 
-```
+```ebnf
 drop_subscription_stmt = "DROP SUBSCRIPTION" subscription_name "ON" db_name "." retention_policy .
 ```
 
@@ -588,7 +588,7 @@ DROP SUBSCRIPTION "sub0" ON "mydb"."autogen"
 
 ### DROP USER
 
-```
+```ebnf
 drop_user_stmt = "DROP USER" user_name .
 ```
 
@@ -616,13 +616,13 @@ The elements of `EXPLAIN` query plan include:
 - number of blocks
 - size of blocks
 
-```
+```ebnf
 explain_stmt = "EXPLAIN" select_stmt .
 ```
 
 #### Example
 
-```sql
+```text
 > explain select sum(pointReq) from "_internal"."monitor"."write" group by hostname;
 > QUERY PLAN
 ------
@@ -647,7 +647,7 @@ explain analyze select mean(usage_steal) from cpu where time >= '2018-02-22T00:0
 
 May produce an output similar to the following:
 
-```sql
+```text
 EXPLAIN ANALYZE
 ---------------
 .
@@ -736,7 +736,7 @@ For more information about storage blocks, see [TSM files](/influxdb/v1/concepts
 > [!Note]
 > Users can be granted privileges on databases that do not yet exist.
 
-```
+```ebnf
 grant_stmt = "GRANT" privilege [ on_clause ] to_clause .
 ```
 
@@ -758,7 +758,7 @@ Stop a currently-running query.
 KILL QUERY <query_id>
 ```
 
-```
+```ebnf
 kill_query_statement = "KILL QUERY" query_id .
 ```
 
@@ -773,7 +773,7 @@ KILL QUERY 36
 
 ### REVOKE
 
-```sql
+```ebnf
 revoke_stmt = "REVOKE" privilege [ on_clause ] "FROM" user_name .
 ```
 
@@ -789,7 +789,7 @@ REVOKE READ ON "mydb" FROM "jdoe"
 
 ### SELECT
 
-```
+```ebnf
 select_stmt = "SELECT" fields from_clause [ into_clause ] [ where_clause ]
               [ group_by_clause ] [ order_by_clause ] [ limit_clause ]
               [ offset_clause ] [ slimit_clause ] [ soffset_clause ] [ timezone_clause ] .
@@ -827,7 +827,7 @@ See the specific SHOW CARDINALITY commands for details:
 
 ### SHOW CONTINUOUS QUERIES
 
-```
+```ebnf
 show_continuous_queries_stmt = "SHOW CONTINUOUS QUERIES" .
 ```
 
@@ -840,7 +840,7 @@ SHOW CONTINUOUS QUERIES
 
 ### SHOW DATABASES
 
-```
+```ebnf
 show_databases_stmt = "SHOW DATABASES" .
 ```
 
@@ -857,7 +857,7 @@ Displays node information, such as build information, uptime, hostname, server c
 
 For more information on using the `SHOW DIAGNOSTICS` command, see [Using the SHOW DIAGNOSTICS command for monitoring InfluxDB](/influxdb/v1/administration/monitor/show-diagnostics/).
 
-```sql
+```ebnf
 show_diagnostics_stmt = "SHOW DIAGNOSTICS"
 ```
 
@@ -869,7 +869,7 @@ Estimates or counts exactly the cardinality of the field key set for the current
 > When using these query clauses, the query falls back to an exact count.
 > Filtering by `time` is only supported when Time Series Index (TSI) is enabled and `time` is not supported in the `WHERE` clause.
 
-```sql
+```ebnf
 show_field_key_cardinality_stmt = "SHOW FIELD KEY CARDINALITY" [ on_clause ] [ from_clause ] [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ]
 
 show_field_key_exact_cardinality_stmt = "SHOW FIELD KEY EXACT CARDINALITY" [ on_clause ] [ from_clause ] [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ]
@@ -886,7 +886,7 @@ SHOW FIELD KEY EXACT CARDINALITY ON mydb
 
 ### SHOW FIELD KEYS
 
-```
+```ebnf
 show_field_keys_stmt = "SHOW FIELD KEYS" [on_clause] [ from_clause ] .
 ```
 
@@ -902,7 +902,7 @@ SHOW FIELD KEYS FROM "cpu"
 
 ### SHOW GRANTS
 
-```
+```ebnf
 show_grants_stmt = "SHOW GRANTS FOR" user_name .
 ```
 
@@ -921,7 +921,7 @@ Estimates or counts exactly the cardinality of the measurement set for the curre
 > When using these query clauses, the query falls back to an exact count.
 > Filtering by `time` is only supported when TSI (Time Series Index) is enabled and `time` is not supported in the `WHERE` clause.
 
-```sql
+```ebnf
 show_measurement_cardinality_stmt = "SHOW MEASUREMENT CARDINALITY" [ on_clause ] [ from_clause ] [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ]
 
 show_measurement_exact_cardinality_stmt = "SHOW MEASUREMENT EXACT CARDINALITY" [ on_clause ] [ from_clause ] [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ]
@@ -938,7 +938,7 @@ SHOW MEASUREMENT EXACT CARDINALITY ON mydb
 
 ### SHOW MEASUREMENTS
 
-```
+```ebnf
 show_measurements_stmt = "SHOW MEASUREMENTS" [on_clause] [ with_measurement_clause ] [ where_clause ] [ limit_clause ] [ offset_clause ] .
 ```
 
@@ -957,7 +957,7 @@ SHOW MEASUREMENTS WITH MEASUREMENT =~ /h2o.*/
 
 ### SHOW QUERIES
 
-```
+```ebnf
 show_queries_stmt = "SHOW QUERIES" .
 ```
 
@@ -971,7 +971,7 @@ SHOW QUERIES
 
 ### SHOW RETENTION POLICIES
 
-```
+```ebnf
 show_retention_policies_stmt = "SHOW RETENTION POLICIES" [on_clause] .
 ```
 
@@ -984,7 +984,7 @@ SHOW RETENTION POLICIES ON "mydb"
 
 ### SHOW SERIES
 
-```
+```ebnf
 show_series_stmt = "SHOW SERIES" [on_clause] [ from_clause ] [ where_clause ] [ limit_clause ] [ offset_clause ] .
 ```
 
@@ -1008,7 +1008,7 @@ Estimates or counts exactly the cardinality of the series for the current databa
 > When using these query clauses, the query falls back to an exact count.
 > Filtering by `time` is not supported in the `WHERE` clause.
 
-```
+```ebnf
 show_series_cardinality_stmt = "SHOW SERIES CARDINALITY" [ on_clause ] [ from_clause ] [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ]
 
 show_series_exact_cardinality_stmt = "SHOW SERIES EXACT CARDINALITY" [ on_clause ] [ from_clause ] [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ]
@@ -1029,7 +1029,7 @@ SHOW SERIES EXACT CARDINALITY ON mydb
 
 ### SHOW SHARD GROUPS
 
-```
+```ebnf
 show_shard_groups_stmt = "SHOW SHARD GROUPS" .
 ```
 
@@ -1041,7 +1041,7 @@ SHOW SHARD GROUPS
 
 ### SHOW SHARDS
 
-```
+```ebnf
 show_shards_stmt = "SHOW SHARDS" .
 ```
 
@@ -1079,13 +1079,13 @@ use the [`SHOW STATS FOR 'indexes'`](#show-stats-for-indexes) command.
 
 For more information on using the `SHOW STATS` command, see [Using the SHOW STATS command to monitor InfluxDB](/influxdb/v1/administration/monitor/show-stats/).
 
-```
+```ebnf
 show_stats_stmt = "SHOW STATS [ FOR '<component>' | 'indexes' ]"
 ```
 
 #### Example
 
-```sql
+```text
 > show stats
 name: runtime
 -------------
@@ -1112,7 +1112,7 @@ Index memory use is not reported with `SHOW STATS` because it is a potentially e
 
 ### SHOW SUBSCRIPTIONS
 
-```
+```ebnf
 show_subscriptions_stmt = "SHOW SUBSCRIPTIONS" .
 ```
 
@@ -1131,7 +1131,7 @@ Estimates or counts exactly the cardinality of tag key set on the current databa
 > When using these query clauses, the query falls back to an exact count.
 > Filtering by `time` is only supported when TSI (Time Series Index) is enabled and `time` is not supported in the `WHERE` clause.
 
-```
+```ebnf
 show_tag_key_cardinality_stmt = "SHOW TAG KEY CARDINALITY" [ on_clause ] [ from_clause ] [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ]
 
 show_tag_key_exact_cardinality_stmt = "SHOW TAG KEY EXACT CARDINALITY" [ on_clause ] [ from_clause ] [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ]
@@ -1148,8 +1148,8 @@ SHOW TAG KEY EXACT CARDINALITY
 
 ### SHOW TAG KEYS
 
-```
-show_tag_keys_stmt = "SHOW TAG KEYS" [on_clause] [with_key_clause] [ from_clause ] [ where_clause ]
+```ebnf
+show_tag_keys_stmt = "SHOW TAG KEYS" [ on_clause ] [ from_clause ] [ with_tag_clause ] [ where_clause ]
                      [ limit_clause ] [ offset_clause ] .
 ```
 
@@ -1174,7 +1174,7 @@ SHOW TAG KEYS WITH KEY IN ("region", "host")
 
 ### SHOW TAG VALUES
 
-```
+```ebnf
 show_tag_values_stmt = "SHOW TAG VALUES" [on_clause] [ from_clause ] with_tag_clause [ where_clause ]
                        [ limit_clause ] [ offset_clause ] .
 ```
@@ -1204,10 +1204,10 @@ Estimates or counts exactly the cardinality of tag key values for the specified 
 > When using these query clauses, the query falls back to an exact count.
 > Filtering by `time` is only supported when TSI (Time Series Index) is enabled.
 
-```
-show_tag_values_cardinality_stmt = "SHOW TAG VALUES CARDINALITY" [ on_clause ] [ from_clause ] [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ] with_key_clause
+```ebnf
+show_tag_values_cardinality_stmt = "SHOW TAG VALUES CARDINALITY" [ on_clause ] [ from_clause ] with_tag_clause [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ] .
 
-show_tag_values_exact_cardinality_stmt = "SHOW TAG VALUES EXACT CARDINALITY" [ on_clause ] [ from_clause ] [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ] with_key_clause
+show_tag_values_exact_cardinality_stmt = "SHOW TAG VALUES EXACT CARDINALITY" [ on_clause ] [ from_clause ] with_tag_clause [ where_clause ] [ group_by_clause ] [ limit_clause ] [ offset_clause ] .
 ```
 
 #### Examples
@@ -1225,7 +1225,7 @@ SHOW TAG VALUES EXACT CARDINALITY WITH KEY = "myTagKey"
 
 ### SHOW USERS
 
-```
+```ebnf
 show_users_stmt = "SHOW USERS" .
 ```
 
@@ -1238,7 +1238,7 @@ SHOW USERS
 
 ## Clauses
 
-```
+```ebnf
 from_clause     = "FROM" measurements .
 
 group_by_clause = "GROUP BY" dimensions fill(fill_option).
@@ -1270,7 +1270,7 @@ with_tag_clause = "WITH KEY" ( "=" tag_key | "!=" tag_key | "=~" regex_lit | "IN
 
 ## Expressions
 
-```
+```ebnf
 binary_op        = "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "AND" |
                    "OR" | "=" | "!=" | "<>" | "<" | "<=" | ">" | ">=" .
 
@@ -1291,7 +1291,7 @@ Use comments with InfluxQL statements to describe your queries.
 
 ## Other
 
-```
+```ebnf
 alias            = "AS" identifier .
 
 back_ref         = ( policy_name ".:MEASUREMENT" ) |
@@ -1402,7 +1402,7 @@ Iterators are at the heart of the query engine. They provide a simple interface
 for looping over a set of points. For example, this is an iterator over Float
 points:
 
-```
+```go
 type FloatIterator interface {
     Next() *FloatPoint
 }
@@ -1410,7 +1410,7 @@ type FloatIterator interface {
 
 These iterators are created through the `IteratorCreator` interface:
 
-```
+```go
 type IteratorCreator interface {
     CreateIterator(opt *IteratorOptions) (Iterator, error)
 }
@@ -1439,7 +1439,7 @@ In this case, `MEAN(value)` is a `MeanIterator` wrapping an iterator from the
 underlying shards. However, if we can add an additional iterator to determine
 the derivative of the mean:
 
-```
+```sql
 SELECT DERIVATIVE(MEAN(value), 20m) FROM cpu GROUP BY time(10m)
 ```
 

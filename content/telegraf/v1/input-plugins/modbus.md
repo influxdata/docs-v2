@@ -127,6 +127,8 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
   ##               INT16, UINT16, INT32, UINT32, INT64, UINT64,
   ##               FLOAT16-IEEE, FLOAT32-IEEE, FLOAT64-IEEE (IEEE 754 binary representation)
   ##               FIXED, UFIXED (fixed-point representation on input)
+  ##               FLOAT_DEC_8E24M, FLOAT_UDEC_8E24M (8-bit exponent, 24-bit mantissa)
+  ##               BCD16, BCD32, BCD64 (binary-coded decimal)
   ##               STRING (byte-sequence converted to string)
   ## bit         - (optional) bit of the register, ONLY valid for BIT type
   ## scale       - the final numeric variable representation
@@ -202,6 +204,8 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
     ##                  INT8L, INT8H, UINT8L, UINT8H (low and high byte variants)
     ##                  INT16, UINT16, INT32, UINT32, INT64, UINT64 and
     ##                  FLOAT16, FLOAT32, FLOAT64 (IEEE 754 binary representation)
+    ##                  FLOAT_DEC_8E24M, FLOAT_UDEC_8E24M (8-bit exponent, 24-bit mantissa)
+    ##                  BCD16, BCD32, BCD64 (binary-coded decimal)
     ##                  STRING (byte-sequence converted to string)
     ## length *1,2    - (optional) number of registers, ONLY valid for STRING type
     ## bit *1,2       - (optional) bit of the register, ONLY valid for BIT type
@@ -314,6 +318,8 @@ plugin ordering. See [CONFIGURATION.md](/telegraf/v1/configuration/#plugins) for
     ##                 INT8L, INT8H, UINT8L, UINT8H (low and high byte variants)
     ##                 INT16, UINT16, INT32, UINT32, INT64, UINT64 and
     ##                 FLOAT16, FLOAT32, FLOAT64 (IEEE 754 binary representation)
+    ##                 FLOAT_DEC_8E24M, FLOAT_UDEC_8E24M (8-bit exponent, 24-bit mantissa)
+    ##                 BCD16, BCD32, BCD64 (binary-coded decimal)
     ##                 STRING (byte-sequence converted to string)
     ## length *1   - (optional) number of registers, ONLY valid for STRING type
     ## bit *1,2    - (optional) bit of the register, ONLY valid for BIT type
@@ -488,6 +494,35 @@ Select the type `FIXED` when the input type is declared to hold signed integer
 values. Your documentation of the modbus device should indicate this with a term
 like 'int32 containing fixed-point representation with N decimal places'.
 
+##### Decade-exponent Floating Point: `FLOAT_DEC_8E24M`, `FLOAT_UDEC_8E24M`
+
+The `FLOAT_DEC_8E24M` and `FLOAT_UDEC_8E24M` datatypes decode a 32-bit
+non-standard float value with an 8-bit signed exponent in the most significant
+byte and a 24-bit mantissa to the base 10. The resulting value is
+`mantissa * 10^exponent` decoded into an IEEE 64-bit floating point value. The
+mantissa is a two's complement signed integer for `FLOAT_DEC_8E24M` and an
+unsigned integer for `FLOAT_UDEC_8E24M`.
+
+For example, the registers `0xFD01 0xE240` decode to `123456 * 10^-3 = 123.456`
+for both types, while `0xFDFE 0x1DC0` decodes to `-123456 * 10^-3 = -123.456`
+for `FLOAT_DEC_8E24M`. These types occupy two registers.
+
+##### Binary-coded Decimal: `BCD16`, `BCD32`, `BCD64`
+
+The `BCD16`, `BCD32` and `BCD64` datatypes decode packed binary-coded decimal
+values of one, two or four registers. Every 4-bit nibble holds one decimal
+digit, with the most significant digit first, so the registers `0x0025 0x1124`
+decode to `251124` with `BCD32`. The decoded value is an unsigned integer and
+these types handle `byte_order`, `scale` and the output type like the unsigned
+integer types. A value with a nibble above 9 is not valid BCD and is left out of
+the metric.
+
+Devices often pack several numbers into BCD registers, for example a date as
+day, month and year. Use a processor such as [starlark](../../processors/starlark/README.md) to split the decoded
+value, e.g. `251124` into `25`, `11` and `24`.
+
+[starlark]: ../../processors/starlark/README.md
+
 ##### String: `STRING`
 
 This type is used to query the number of registers specified in the `address`
@@ -616,45 +651,11 @@ register and `H` is the higher byte.
 Furthermore, the types `INT16`, `UINT16`, `INT32`, `UINT32`, `INT64` or `UINT64`
 for integer types or `FLOAT16`, `FLOAT32` and `FLOAT64` for IEEE 754 binary
 representations of floating point values exist. `FLOAT16` denotes a
-half-precision float with a 16-bit representation.
-Usually the datatype of the register is listed in the datasheet of your modbus
-device in relation to the `address` described above.
-
-The `STRING` datatype is special in that it requires the `length` setting to
-be specified containing the length (in terms of number of registers) containing
-the string. The returned byte-sequence is interpreted as string and truncated
-to the first `null` byte found if any. The `scale` and `output` setting cannot
-be used for this `type`.
-
-This setting is ignored if the field's `omit` is set to `true` or if the
-`register` type is a bit-type (`coil` or `discrete`) and can be omitted in
-these cases.
-
-##### scaling
-
-You can use the `scale` setting to scale the register values, e.g. if the
-register contains a fix-point values in `UINT32` format with two decimal places
-for example. To convert the read register value to the actual value you can set
-the `scale=0.01`. The scale is used as a factor e.g. `field_value * scale`.
-
-This setting is ignored if the field's `omit` is set to `true` or if the
-`register` type is a bit-type (`coil` or `discrete`) and can be omitted in these
-cases.
-
-__Please note:__ The resulting field-type will be set to `FLOAT64` if no output
-format is specified.
-
-##### output datatype
-
-Using the `output` setting you can explicitly specify the output
-field-datatype. The `output` type can be `INT64`, `UINT64` or `FLOAT64`. If not
-set explicitly, the output type is guessed as follows: If `scale` is set to a
-non-zero value, the output type is `FLOAT64`. Otherwise, the output type
-corresponds to the register datatype _class_ (`INT*` will result in
-`INT64`, `UINT*` in `UINT64`, and `FLOAT*` in `FLOAT64`).
-
-This setting is ignored if the field's `omit` is set to `true` and can be
-omitted. In case the `register` type is a bit-type (`coil` or `discrete`) only
+half-precision float with a 16-bit representation. The types `FLOAT_DEC_8E24M`
+and `FLOAT_UDEC_8E24M` denote a non-standard 32-bit float representation, see
+above.
+The types `BCD16`, `BCD32` and `BCD64` decode binary-coded decimal values, see
+above only
 `UINT16` or `BOOL` are valid with the former being the default if omitted.
 For `coil` and `discrete` registers the field-value is output as zero or one in
 `UINT16` format or as `true` and `false` in `BOOL` format.
@@ -781,78 +782,11 @@ register and `H` is the higher byte.
 Furthermore, the types `INT16`, `UINT16`, `INT32`, `UINT32`, `INT64` or `UINT64`
 for integer types or `FLOAT16`, `FLOAT32` and `FLOAT64` for IEEE 754 binary
 representations of floating point values exist. `FLOAT16` denotes a
-half-precision float with a 16-bit representation.
-Usually the datatype of the register is listed in the datasheet of your modbus
-device in relation to the `address` described above.
-
-The `STRING` datatype is special in that it requires the `length` setting to
-be specified containing the length (in terms of number of registers) containing
-the string. The returned byte-sequence is interpreted as string and truncated
-to the first `null` byte found if any. The `scale` and `output` setting cannot
-be used for this `type`.
-
-This setting is ignored if the `register` is a bit-type (`coil` or `discrete`)
-and can be omitted in these cases.
-
-##### scaling
-
-You can use the `scale` setting to scale the register values, e.g. if the
-register contains a fix-point values in `UINT32` format with two decimal places
-for example. To convert the read register value to the actual value you can set
-the `scale=0.01`. The scale is used as a factor e.g. `field_value * scale`.
-
-This setting is ignored if the `register` is a bit-type (`coil` or `discrete`)
-and can be omitted in these cases.
-
-__Please note:__ The resulting field-type will be set to `FLOAT64` if no output
-format is specified.
-
-##### output datatype
-
-Using the `output` setting you can explicitly specify the output
-field-datatype. The `output` type can be `INT64`, `UINT64` or `FLOAT64`. If not
-set explicitly, the output type is guessed as follows: If `scale` is set to a
-non-zero value, the output type is `FLOAT64`. Otherwise, the output type
-corresponds to the register datatype _class_ (`INT*` will result in
-`INT64`, `UINT*` in `UINT64`, and `FLOAT*` in `FLOAT64`).
-
-In case the `register` is a bit-type (`coil` or `discrete`) only `UINT16` or
-`BOOL` are valid with the former being the default if omitted. For `coil` and
-`discrete` registers the field-value is output as zero or one in `UINT16` format
-or as `true` and `false` in `BOOL` format.
-
-#### Tags definitions
-
-Each `metric` can be accompanied by a set of tag. These tags directly correspond
-to the tags of the resulting metric.
-
-__Please note:__ These tags take precedence over predefined tags such as `name`,
-`type` or `slave_id`.
-
----
-
-## Troubleshooting
-
-### Strange data
-
-Modbus documentation is often a mess. People confuse memory-address (starts at
-one) and register address (starts at zero) or are unsure about the word-order
-used. Furthermore, there are some non-standard implementations that also swap
-the bytes within the register word (16-bit).
-
-If you get an error or don't get the expected values from your device, you can
-try the following steps (assuming a 32-bit value).
-
-If you are using a serial device and get a `permission denied` error, check the
-permissions of your serial device and change them accordingly.
-
-In case you get an `exception '2' (illegal data address)` error you might try to
-offset your `address` entries by minus one as it is very likely that there is
-confusion between memory and register addresses.
-
-If you see strange values, the `byte_order` might be wrong. You can either probe
-all combinations (`ABCD`, `CDBA`, `BADC` or `DCBA`) or set `byte_order="ABCD"
-data_type="UINT32"` and use the resulting value(s) in an online converter like
+half-precision float with a 16-bit representation. The types `FLOAT_DEC_8E24M`
+and `FLOAT_UDEC_8E24M` denote a non-standard 32-bit float representation, see
+above.
+The types `BCD16`, `BCD32` and `BCD64` decode binary-coded decimal values, see
+above in an online converter like
 [this](https://www.scadacore.com/tools/programming-calculators/online-hex-converter/). This especially makes sense if you don't want to mess
 with the device, deal with 64-bit values and/or don't know the `data_type` of
 your register (e.g. fix-point floating values vs. IEEE floating point).

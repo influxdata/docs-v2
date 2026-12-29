@@ -8,15 +8,17 @@ description: "Create, edit, and validate InfluxData documentation. Use for relea
 Use this skill for Markdown content and release updates. It routes work; it does not replace the
 frontmatter, shortcode, or contributor references.
 
-| Situation                                               | Do this                                                                   | Load when needed                                                   |
-| ------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Edit an existing PR                                     | Choose the publication route before publishing corrections                | [Collaborative PR review](../collaborative-pr-review/SKILL.md)     |
-| New page or direct edit                                 | Choose `docs` CLI or direct edit                                          | `../docs-cli-workflow/SKILL.md`                                    |
-| Release notes, notifications, or product patch versions | Reconcile the release update as one change                                | [references/release-updates.md](references/release-updates.md)     |
-| Shared source                                           | Identify and review every consumer; refresh the local preview when needed | [references/shared-content.md](references/shared-content.md)       |
-| Technical claim                                         | Verify against the documentation search MCP                               | [references/fact-checking.md](references/fact-checking.md)         |
-| Processing Engine triggers or process nodes             | Say process nodes run triggers                                            | [references/processing-engine.md](references/processing-engine.md) |
-| Validation                                              | Run the changed-file verifier                                             | `../docs-testing/SKILL.md`                                         |
+| Situation                                               | Do this                                                                   | Load when needed                                                                                         |
+| ------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Edit an existing PR                                     | Choose the publication route before publishing corrections                | [Collaborative PR review](../collaborative-pr-review/SKILL.md)                                           |
+| New page or direct edit                                 | Choose `docs` CLI or direct edit                                          | `../docs-cli-workflow/SKILL.md`                                                                          |
+| Feature or onboarding guide                             | Trace the customer's setup, action, result, and next step                 | [references/customer-journeys.md](references/customer-journeys.md)                                       |
+| Resume another agent's documentation work               | Recover the reviewed changes and decisions; identify missing context      | [references/customer-journeys.md#recover-prior-work](references/customer-journeys.md#recover-prior-work) |
+| Release notes, notifications, or product patch versions | Reconcile the release update as one change                                | [references/release-updates.md](references/release-updates.md)                                           |
+| Shared source                                           | Identify and review every consumer; refresh the local preview when needed | [references/shared-content.md](references/shared-content.md)                                             |
+| Technical claim                                         | Verify against the documentation search MCP                               | [references/fact-checking.md](references/fact-checking.md)                                               |
+| Processing Engine plugins, triggers, or process nodes   | Apply wording and Cloud evidence rules                                    | [references/processing-engine.md](references/processing-engine.md)                                       |
+| Validation                                              | Run the changed-file verifier                                             | `../docs-testing/SKILL.md`                                                                               |
 
 Prerequisites: resolve the exact product key from `data/products.yml`; read
 applicable frontmatter and shortcode references; preserve semantic line feeds.
@@ -32,6 +34,16 @@ yarn verify:changed -- <changed-content-files>
 Load `references/shared-content.md` only for shared sources. Load
 `references/fact-checking.md` only when verifying a technical claim. For full
 human guidance, see [DOCS-CONTRIBUTING.md](../../../DOCS-CONTRIBUTING.md).
+
+## Command examples
+
+Before you write or edit a command, apply
+[placeholders or literal values](../../../DOCS-SHORTCODES.md#placeholders-or-literal-values).
+Write a separate, complete block for each product. Don't use `show-in` or
+`hide-in` inside a code block.
+
+Run `yarn lint-codeblocks <files>`. It checks syntax and command structure.
+It doesn't find every missing required argument.
 
 ## Examples that continue across sections
 

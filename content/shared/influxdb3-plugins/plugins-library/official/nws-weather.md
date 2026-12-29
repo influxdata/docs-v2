@@ -11,7 +11,9 @@ The US NWS Weather Sampler Plugin provides real-time weather data from the Natio
 
 ## Configuration
 
-Plugin parameters may be specified as key-value pairs in the `--trigger-arguments` flag (CLI) or in the `trigger_arguments` field (API) when creating a trigger.
+When you create a trigger with the CLI, pass plugin settings as comma-separated `key=value` pairs to `--trigger-arguments`.
+The CLI splits the list at every comma, so a value can't contain one.
+For the HTTP API, use the `trigger_arguments` field.
 
 If a plugin supports multiple trigger specifications, some parameters may depend on the trigger specification that you use.
 
@@ -19,22 +21,21 @@ If a plugin supports multiple trigger specifications, some parameters may depend
 
 This plugin includes a JSON metadata schema in its docstring that defines supported trigger types and configuration parameters. This metadata enables the [InfluxDB 3 Explorer](https://docs.influxdata.com/influxdb3/explorer/) UI to display and configure the plugin.
 
-### Required parameters
-
-| Parameter  | Type   | Default                                            | Description                              |
-|------------|--------|----------------------------------------------------|------------------------------------------|
-| `stations` | string | KSEA.KORD.KJFK.KDEN.KATL.KDFW.KLAX.KMIA.KPHX.KBOS | Dot-separated list of NWS station IDs   |
-
 ### Optional parameters
 
-| Parameter             | Type    | Default                    | Description                                                                                                                                                                               |
-|-----------------------|---------|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `measurement`         | string  | weather_observations       | Destination measurement for weather data                                                                                                                                                  |
-| `user_agent`          | string  | InfluxDB3-NWS-Plugin/1.0   | Custom User-Agent header for NWS API requests                                                                                                                                             |
-| `use_data_timestamp`  | boolean | true                       | Use timestamp from weather observation data instead of current time when writing data                                                                                                     |
-| `enable_full_logging` | boolean | false                      | When `true`, full exception messages are written to logs. When `false` (default), only the exception type is logged, to avoid leaking sensitive values. Enable temporarily for debugging. |
+The plugin has no required parameters.
 
-**Note:** Station IDs are separated by dots (`.`) in trigger arguments. Example: `stations=KSEA.KSFO.KLAX`
+| Parameter             | Type    | Default                                           | Description                                                                                                                                                                               |
+|-----------------------|---------|---------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `stations`            | string  | KSEA.KORD.KJFK.KDEN.KATL.KDFW.KLAX.KMIA.KPHX.KBOS | Dot-separated list of NWS station IDs                                                                                                                                                     |
+| `measurement`         | string  | weather_observations                              | Destination measurement for weather data                                                                                                                                                  |
+| `user_agent`          | string  | InfluxDB3-NWS-Plugin/1.0                          | Custom User-Agent header for NWS API requests                                                                                                                                             |
+| `use_data_timestamp`  | boolean | true                                              | Use timestamp from weather observation data instead of current time when writing data                                                                                                     |
+| `enable_full_logging` | boolean | false                                             | When `true`, full exception messages are written to logs. When `false` (default), only the exception type is logged, to avoid leaking sensitive values. Enable temporarily for debugging. |
+
+The plugin has a default station list, so you can omit `--trigger-arguments` when you create the trigger.
+To select stations, separate station IDs with dots in the `stations` argument.
+For example, `stations=KSEA.KSFO.KLAX` selects those three stations.
 
 ## Software Requirements
 
@@ -59,9 +60,11 @@ This plugin includes a JSON metadata schema in its docstring that defines suppor
 
 ### Scheduled trigger
 
-Create a trigger for periodic weather data collection:
+Create the database and a trigger for periodic weather data collection:
 
 ```bash
+influxdb3 create database weather_demo
+
 influxdb3 create trigger \
   --database weather_demo \
   --path "gh:influxdata/nws_weather/nws_weather_sampler.py" \
@@ -71,6 +74,17 @@ influxdb3 create trigger \
 # Enable the trigger
 influxdb3 enable trigger --database weather_demo nws_weather_trigger
 ```
+After the first scheduled fetch, query the output in the same `weather_demo` database:
+
+```bash
+influxdb3 query --database weather_demo \
+  'SELECT * FROM weather_observations ORDER BY time DESC LIMIT 10'
+```
+Check for observations from the configured stations.
+Observation timestamps can precede the fetch time.
+An absent output table or an empty result alone doesn't tell you whether the trigger ran.
+To check whether the trigger ran, query its logs (see [Logging](#logging)).
+
 ## Example usage
 
 ### Example 1: Basic weather data collection
@@ -218,7 +232,7 @@ Major US airports make excellent weather stations:
 
 3. **Test a Station**:
    ```bash
-   curl -H "User-Agent: test" https://api.weather.gov/stations/KSEA/observations/latest
+   curl --header "User-Agent: test" https://api.weather.gov/stations/KSEA/observations/latest
    ```
 ## Example Queries
 
@@ -313,7 +327,7 @@ influxdb3 show summary --database weather_demo --token YOUR_TOKEN
 influxdb3 query --database YOUR_DATABASE "SELECT * FROM system.processing_engine_logs WHERE log_text LIKE '%NWS%' ORDER BY event_time DESC LIMIT 10"
 
 # Verify network connectivity
-curl -H "User-Agent: test" https://api.weather.gov/stations/KSEA/observations/latest
+curl --header "User-Agent: test" https://api.weather.gov/stations/KSEA/observations/latest
 ```
 #### Issue: Rate limiting from NWS API
 

@@ -27,7 +27,7 @@ The `influxdb3 show databases` command supports output formats:
 - `json`
 - `jsonl`
 - `csv`
-- `parquet` _(must [output to a file](#output-to-a-parquet-file))_
+{{% hide-in "core" %}}- `parquet` _(must [output to a file](#output-to-a-parquet-file))_{{% /hide-in %}}
 
 Use the `--format` flag to specify the output format:
 
@@ -82,6 +82,12 @@ noaa
 #### Output to a Parquet file
 
 [Parquet](https://parquet.apache.org/) is a binary format.
+{{% show-in "core" %}}
+To save the database list as a Parquet file, use the
+[HTTP API](/influxdb3/core/admin/databases/list/#list-databases-using-the-http-api)
+with `format=parquet` and `curl -o databases.parquet`.
+{{% /show-in %}}
+{{% hide-in "core" %}}
 Use the `--output` option to specify the file where you want to save the Parquet data.
 
 ```sh
@@ -89,6 +95,8 @@ influxdb3 show databases \
   --format parquet \
   --output databases.parquet
 ```
+
+{{% /hide-in %}}
 
 Alternatively, use the `influxdb3 query` command to query system tables:
 

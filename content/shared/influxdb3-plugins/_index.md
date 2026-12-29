@@ -52,7 +52,7 @@ See [Run plugins in a cluster](#run-plugins-in-a-cluster).
 | Binary/source | Disabled | No `plugin-dir` configured |
 
 If you installed {{% product-name %}} using Docker or a DEB/RPM package, the Processing Engine is already enabled—skip to [Add a Processing Engine plugin](#add-a-processing-engine-plugin).
-To disable the Processing Engine, see [Enable and disable the Processing Engine](/influxdb3/version/reference/processing-engine/#enable-and-disable-the-processing-engine).
+To disable the Processing Engine, see [Enable or disable the Processing Engine](/influxdb3/version/admin/processing-engine/enable-disable/).
 
 ### Enable the Processing Engine manually
 
@@ -71,15 +71,33 @@ To activate the Processing Engine when running from a binary or source build, st
 >
 > Add the parent directory to your PATH; do not move the binary out of this directory.
 
+{{% show-in "core" %}}
+
 ```bash {placeholders="NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
 influxdb3 serve \
-  --NODE_ID \
+  --node-id NODE_ID \
   --object-store OBJECT_STORE_TYPE \
   --plugin-dir PLUGIN_DIR
 ```
 
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash {placeholders="CLUSTER_ID|NODE_ID|OBJECT_STORE_TYPE|PLUGIN_DIR"}
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store OBJECT_STORE_TYPE \
+  --plugin-dir PLUGIN_DIR
+```
+
+{{% /show-in %}}
+
 In the example above, replace the following:
 
+{{% show-in "enterprise" %}}
+- {{% code-placeholder-key %}}`CLUSTER_ID`{{% /code-placeholder-key %}}: ID of your cluster
+{{% /show-in %}}
 - {{% code-placeholder-key %}}`NODE_ID`{{% /code-placeholder-key %}}: Unique identifier for your instance
 - {{% code-placeholder-key %}}`OBJECT_STORE_TYPE`{{% /code-placeholder-key %}}: Type of object store (for example, file or s3)
 - {{% code-placeholder-key %}}`PLUGIN_DIR`{{% /code-placeholder-key %}}: Absolute path to the directory where plugin files are stored. Store all plugin files in this directory or its subdirectories.
@@ -90,7 +108,7 @@ In the example above, replace the following:
 > By default, plugins referenced with the `gh:` prefix are fetched from the official
 > [influxdata/influxdb3_plugins](https://github.com/influxdata/influxdb3_plugins) repository.
 > To use a custom repository, add the `--plugin-repo` flag when starting the server.
-> See [Use a custom plugin repository](#option-3-use-a-custom-plugin-repository) for details.
+> See [Use a custom plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/#use-a-custom-plugin-repository) for details.
 
 {{% show-in "enterprise" %}}
 ### Configure a cluster
@@ -127,7 +145,7 @@ For community contributions, see the [influxdb3_plugins repository](https://gith
 
 #### Add example plugins
 
-You have two options for using plugins from the repository:
+You have three options for using plugins from the repository:
 
 ##### Option 1: Copy plugins locally
 
@@ -160,79 +178,15 @@ This approach:
 - Simplifies updates and maintenance
 - Reduces local storage requirements
 
-**Syntax:**
-
-```
-gh:<path-to-plugin-file>
-```
-
-The path after `gh:` is appended to the configured `--plugin-repo`.
-
-> [!Note]
-> #### The gh: prefix isn't GitHub-specific
->
-> Despite the name, `gh:` doesn't require GitHub or a Git repository. `--plugin-repo` accepts any HTTP/HTTPS URL that serves raw plugin files--for example, an internal static file host or object storage endpoint. `gh:` just tells {{% product-name %}} to fetch the plugin remotely from that URL instead of reading it from the local `--plugin-dir`.
-
-By default, `gh:`-prefixed plugins resolve against the official [`influxdata/influxdb3_plugins`](https://github.com/influxdata/influxdb3_plugins) repository at `https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/`.
-For example, `gh:examples/wal_plugin/wal_plugin.py` resolves to:
-
-```
-https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/examples/wal_plugin/wal_plugin.py
-```
-
-**How `gh:` plugin resolution works:**
-
-1. {{% product-name %}} detects the `gh:` prefix in the plugin path.
-2. It strips the prefix and appends the remaining path to the configured plugin repository URL.
-3. An HTTP `GET` request fetches the plugin source code.
-4. If the fetch succeeds (HTTP 2xx), {{% product-name %}} validates the plugin and creates the trigger.
-5. If the fetch fails, the command returns an error with the HTTP status code and URL--for example:
-
-   ```
-   error fetching plugin from repository: 404 Not Found https://raw.githubusercontent.com/influxdata/influxdb3_plugins/main/not_found.py
-   ```
-
-{{% product-name %}} fetches the plugin at trigger creation time (to validate it), and again each time the trigger starts--for example, on server startup or when you re-enable a disabled trigger.
-Unlike local plugins, GitHub plugins aren't automatically reloaded when the source changes.
-To fetch updates in v3.12.3 and later, pass the trigger's `gh:` path to [`influxdb3 update trigger --path`](/influxdb3/version/reference/cli/influxdb3/update/trigger/#update-a-gh-trigger).
-In earlier versions, disable and re-enable the trigger.
-Only single-file plugins are supported through the `gh:` prefix; multi-file plugin directories must be uploaded locally (see [Upload plugins from local machine](#upload-plugins-from-local-machine)).
+For how `gh:` paths resolve, how to reload a changed plugin, and the single-file limit, see [Configure a plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/).
 
 ##### Option 3: Use a custom plugin repository
 
-For organizations that maintain their own plugin repositories or need to use private/internal plugins,
-configure a custom plugin repository URL:
+To fetch `gh:` plugins from your own plugin repository instead of the official one--for example, to host private plugins or to use an internal mirror in an air-gapped environment--start the server with the `--plugin-repo` option.
+To configure one, see [Use a custom plugin repository](/influxdb3/version/admin/processing-engine/plugin-repository/#use-a-custom-plugin-repository).
 
-```bash
-# Start the server with a custom plugin repository
-influxdb3 serve \
-  --node-id node0 \
-  --object-store file \
-  --data-dir ~/.influxdb3 \
-  --plugin-dir ~/.plugins \
-  --plugin-repo "https://internal.company.com/influxdb-plugins/"
-```
-
-Then reference plugins from your custom repository using the `gh:` prefix:
-
-```bash
-# Fetches from: https://internal.company.com/influxdb-plugins/myorg/custom_plugin.py
-influxdb3 create trigger \
-  --trigger-spec "every:5m" \
-  --path "gh:myorg/custom_plugin.py" \
-  --database my_database \
-  custom_trigger
-```
-
-**Use cases for custom repositories:**
-
-- **Private plugins**: Host proprietary plugins not suitable for public repositories
-- **Air-gapped environments**: Use internal mirrors when external internet access is restricted
-- **Development and staging**: Test plugins from development branches before production deployment
-- **Compliance requirements**: Meet data governance policies requiring internal hosting
-
-The `--plugin-repo` option accepts any HTTP/HTTPS URL that serves raw plugin files. You can also set it with the `INFLUXDB3_PLUGIN_REPO` environment variable.
-See the [plugin-repo configuration option](/influxdb3/version/reference/config-options/#plugin-repo) for more details.
+Then create triggers with `gh:` paths as in Option 2.
+The server appends each path to your repository URL.
 
 Plugins have various functions such as: 
 
@@ -1240,14 +1194,31 @@ For air-gapped deployments or environments with strict security requirements, yo
 
 Start the server with `--package-manager disabled`:
 
-```bash
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID" }
 influxdb3 serve \
-  --node-id node0 \
+  --node-id NODE_ID \
   --object-store file \
   --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
   --package-manager disabled
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
+  --plugin-dir ~/.plugins \
+  --package-manager disabled
+```
+
+{{% /show-in %}}
 
 When package installation is disabled:
 - The Processing Engine continues to function normally for triggers
@@ -1259,15 +1230,39 @@ When package installation is disabled:
 
 Before disabling the package manager, install all required Python packages:
 
-```bash
+{{% show-in "core" %}}
+
+```bash { placeholders="NODE_ID" }
 # Install packages first
 influxdb3 install package pandas requests numpy
 
 # Then start with disabled package manager
 influxdb3 serve \
+  --node-id NODE_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
   --plugin-dir ~/.plugins \
   --package-manager disabled
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```bash { placeholders="CLUSTER_ID|NODE_ID" }
+# Install packages first
+influxdb3 install package pandas requests numpy
+
+# Then start with disabled package manager
+influxdb3 serve \
+  --node-id NODE_ID \
+  --cluster-id CLUSTER_ID \
+  --object-store file \
+  --data-dir ~/.influxdb3 \
+  --plugin-dir ~/.plugins \
+  --package-manager disabled
+```
+
+{{% /show-in %}}
 
 **Use cases for disabled package management:**
 - Air-gapped environments without internet access
@@ -1360,7 +1355,7 @@ For every trigger type, plugins reach data through other nodes over the internod
 `influxdb3_local.query()` runs on a query node, and `influxdb3_local.write()` and plugin log messages go to an ingest node.
 Start every ingest node and every query node with `--internode-bind-addr`.
 
-For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/).
+For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
 ### Pin triggers to the process node
 

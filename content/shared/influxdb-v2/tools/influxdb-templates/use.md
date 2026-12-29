@@ -52,7 +52,7 @@ influx template -f <FILE_PATH>
 <!--test:setup
 ```bash
 # Start InfluxDB service
-service influxdb start && \
+service influxdb start
 
 # Set up InfluxDB
 influx setup --username USERNAME --password PASSWORD --token API_TOKEN --org ORG_NAME \

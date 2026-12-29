@@ -73,7 +73,10 @@ sudo chmod 600 /etc/ssl/<private-key-file>
 
 #### Step 3: Review the TLS configuration settings
 
-By default, InfluxDB supports the values for TLS `ciphers`, `min-version`, and `max-version` listed in the [Constants section of the Go `crypto/tls` package documentation](https://golang.org/pkg/crypto/tls/#pkg-constants) and depends on the version of Go used to build InfluxDB. You can configure InfluxDB to support a restricted list of TLS cipher suite IDs and versions.
+When the `[tls]` options are not set, InfluxDB uses the TLS defaults of the Go
+version used to build it.
+In InfluxDB OSS v1.12.0 and later, those defaults allow TLS 1.2 and TLS 1.3.
+You can configure InfluxDB to allow only specific cipher suites and TLS versions.
 For more information, see [Transport Layer Security (TLS) configuration settings](/influxdb/v1/administration/config#transport-layer-security-tls-settings).
 
 #### Step 4: Enable HTTPS in the InfluxDB configuration file
@@ -153,7 +156,11 @@ chown influxdb:influxdb /etc/ssl/influxdb-selfsigned.*
 
 #### Step 2: Review the TLS configuration settings
 
-By default, InfluxDB supports the values for TLS `ciphers`, `min-version`, and `max-version` listed in the [Constants section of the Go `crypto/tls` package documentation](https://golang.org/pkg/crypto/tls/#pkg-constants) and depends on the version of Go used to build InfluxDB. You can configure InfluxDB to support a restricted list of TLS cipher suite IDs and versions. For more information, see [Transport Layer Security (TLS) settings `[tls]`](/influxdb/v1/administration/config#transport-layer-security-tls-settings).
+When the `[tls]` options are not set, InfluxDB uses the TLS defaults of the Go
+version used to build it.
+In InfluxDB OSS v1.12.0 and later, those defaults allow TLS 1.2 and TLS 1.3.
+You can configure InfluxDB to allow only specific cipher suites and TLS versions.
+For more information, see [Transport Layer Security (TLS) settings `[tls]`](/influxdb/v1/administration/config#transport-layer-security-tls-settings).
 
 #### Step 3: Enable HTTPS in the configuration file
 
@@ -182,7 +189,7 @@ Enable HTTPS in the `[http]` section of the configuration file (`/etc/influxdb/i
 ```
 
 > If setting up HTTPS for [InfluxDB Enterprise](/enterprise_influxdb), you also need to configure insecure TLS connections between both meta and data nodes in your cluster.
-> Instructions are provided in the [InfluxDB Enterprise HTTPS Setup guide](/enterprise_influxdb/v1/guides/https_setup/#set-up-https-with-a-self-signed-certificate).
+> Instructions are provided in the [InfluxDB Enterprise HTTPS Setup guide](/enterprise_influxdb/v1/administration/configure/security/enable_tls/#set-up-https-in-an-influxdb-enterprise-cluster).
 
 #### Step 4: Restart InfluxDB
 

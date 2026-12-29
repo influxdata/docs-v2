@@ -18,8 +18,7 @@ API requests made with client libraries, and tools like cURL.
 
 ```sh
 influx write \
-  --token API_TOKEN \
-  # ...
+  --token API_TOKEN
 ```
 
 ### Use environment variables

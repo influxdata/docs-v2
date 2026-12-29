@@ -85,13 +85,28 @@ The response includes version information in the **headers** and **body**:
 
 Example response:
 
+{{% show-in "core" %}}
+
 ```http
 HTTP/1.1 200 OK
-x-influxdb-build: {{% show-in "core" %}}Core{{% /show-in %}}{{% show-in "enterprise" %}}Enterprise{{% /show-in %}}
+x-influxdb-build: Core
 x-influxdb-version: {{% latest-patch %}}
 
 {"version":"{{% latest-patch %}}","revision":"abc123def","process_id":"..."}
 ```
+
+{{% /show-in %}}
+{{% show-in "enterprise" %}}
+
+```http
+HTTP/1.1 200 OK
+x-influxdb-build: Enterprise
+x-influxdb-version: {{% latest-patch %}}
+
+{"version":"{{% latest-patch %}}","revision":"abc123def","process_id":"..."}
+```
+
+{{% /show-in %}}
 
 {{% show-in "enterprise" %}}
 > [!Note]

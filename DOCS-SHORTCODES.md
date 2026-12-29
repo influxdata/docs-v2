@@ -886,6 +886,53 @@ influx query --host http://localhost:8086 --database DATABASE_NAME
 - Placeholder key descriptions should fit the context of the code snippet
 - Include examples for complex formats
 
+#### Placeholders or literal values
+
+A reader often pastes an example into a system they already run.
+Use a placeholder for any value that identifies their resources,
+such as a cluster ID, node ID, database, or path to their data.
+A literal value pasted into an existing deployment can point it somewhere else.
+For example, the cluster ID and node ID set the storage path,
+so a server started with `cluster0` and `node0` doesn't see its existing data.
+
+| Example                                               | Cluster ID   | Node ID                                      |
+| :---------------------------------------------------- | :----------- | :------------------------------------------- |
+| Adds an option to the reader's server                 | `CLUSTER_ID` | `NODE_ID`                                    |
+| Shows several node roles in one cluster               | `CLUSTER_ID` | Role names, such as `ingest0` and `compact0` |
+| Disposable local run, such as `--object-store memory` | `cluster0`   | `node0`                                      |
+
+Every command must run after the reader replaces the placeholders:
+
+- Include the required arguments. `influxdb3 serve` requires `--node-id`,
+  and InfluxDB 3 Enterprise also requires `--cluster-id`.
+- Don't put a `# ...` line inside a multi-line command.
+  A comment after a `\` ends the command.
+  To tell the reader to add options, write a comment above the command.
+- Don't use `show-in` or `hide-in` inside a code block.
+  Write a separate, complete block for each product,
+  so a reader can read and copy one block as it is:
+
+  ````markdown
+  {{%/* show-in "core" */%}}
+
+  ```bash
+  influxdb3 serve --node-id NODE_ID --object-store memory
+  ```
+
+  {{%/* /show-in */%}}
+  {{%/* show-in "enterprise" */%}}
+
+  ```bash
+  influxdb3 serve --node-id NODE_ID --cluster-id CLUSTER_ID --object-store memory
+  ```
+
+  {{%/* /show-in */%}}
+  ````
+
+`yarn lint-codeblocks` fails on a `show-in` or `hide-in` inside a code block,
+on a trailing `\` that continues onto nothing or has a space after it,
+and on an `influxdb3 serve --object-store` command without a node ID.
+
 #### Writing Placeholder Descriptions
 
 Descriptions should follow consistent patterns:

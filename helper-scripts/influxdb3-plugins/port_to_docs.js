@@ -14,6 +14,7 @@ import {
 } from './discovery.js';
 import { mapEntry, renderPluginDataYaml } from './plugin-data.js';
 import { stubPath, scaffoldStub } from './stub-template.js';
+import { syncCloudPlugins } from './cloud-plugins.js';
 import {
   collapseByPlugin,
   detectRemovedPlugins,
@@ -890,8 +891,17 @@ async function main() {
     options.plugin
   );
 
-  if (unknown.length > 0) {
-    console.error(`❌ Not found in configuration: ${unknown.join(', ')}`);
+  const cloudPlugins = config.cloud
+    ? yaml.load(await fs.readFile(config.cloud, 'utf8')).plugins
+    : {};
+  const unknownPlugins = unknown.filter(
+    (name) => !Object.hasOwn(cloudPlugins, name)
+  );
+
+  if (unknownPlugins.length > 0) {
+    console.error(
+      `❌ Not found in configuration: ${unknownPlugins.join(', ')}`
+    );
     process.exit(1);
   }
 
@@ -910,6 +920,24 @@ async function main() {
     artifactResults.push(
       await processPlugin(pluginName, mapping, options.dryRun)
     );
+  }
+
+  if (config.cloud) {
+    try {
+      artifactResults.push(
+        ...(await syncCloudPlugins(cloudPlugins, {
+          root: path.resolve('../..'),
+          dryRun: options.dryRun,
+          selection: options.plugin,
+        }))
+      );
+    } catch (error) {
+      artifactResults.push({
+        plugin: 'Cloud plugin pages',
+        status: 'error',
+        detail: error.message,
+      });
+    }
   }
 
   const results = collapseByPlugin(artifactResults);

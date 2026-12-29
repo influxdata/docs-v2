@@ -44,6 +44,10 @@ alt_links:
 - Fixed deadlocks in the meta store, including one on raft listener close.
 - Fixed read timeouts while waiting for RPC connection reuse.
 
+### Maintenance
+
+- Update Go to 1.26.5.
+
 All OSS v1.13.1 updates, including the
 [adaptive TSI cache sizing](/influxdb/v1/about_the_project/release-notes/#v1131)
 and the TSM file-store lock fix, apply to Enterprise v1.13.1 too.
@@ -239,7 +243,7 @@ Other updates include:
 
 ### Other
 
-- Update Go to 1.23.5.
+- Update Go to 1.23.8.
 - Upgrade Flux to v0.196.1.
 - Upgrade InfluxQL to v1.4.1.
 - Various other dependency updates.
@@ -468,7 +472,7 @@ Other updates include:
 
 ### Other
 
-- Upgrade to Go 1.19.6.
+- Update Go to 1.19.10.
 - Fix arm builds for macOS.
 - Fix issue when building `boringcrypto` builds on fresh containers.
 - Upgrade enterprise license key references.
@@ -614,7 +618,7 @@ and moved both of these functions from the experimental package to the date pack
 
 ### Maintenance updates
 - Upgrade to [Flux 0.170.0](/flux/v0/release-notes/#v01700).
-- Upgrade to Go 1.18.3.  
+- Update Go to 1.18.4.
 - Fixes issue with OSXCross and Darwin builds. This results in the new minimum OSX version being MacOSX10.14/darwin18.
 
 ---

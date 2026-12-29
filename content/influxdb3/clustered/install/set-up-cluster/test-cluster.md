@@ -50,7 +50,8 @@ for your InfluxDB cluster. Connection profiles are stored in a `config.toml`
 file on your local machine and contain the credentials necessary to connect to
 and authorize with your InfluxDB cluster.
 
-1.  Create a file named `config.toml` with the following contents:
+1.  Choose a hostname from `ingress.hosts` and confirm that it resolves to your ingress endpoint.
+2.  Create a file named `config.toml` with the following contents:
 
     ```toml { placeholders="INFLUXDB_(HOST|PORT)|DIRECTORY_PATH" }
     [[profile]]
@@ -66,7 +67,10 @@ and authorize with your InfluxDB cluster.
     In the example above, replace the following:
 
     - {{% code-placeholder-key %}}`INFLUXDB_PORT`{{% /code-placeholder-key %}}:
-      The port to use to connect to your InfluxDB cluster.
+      The port your client connects to.
+      If you connect directly to the generated Istio Gateway, check `ingress.tlsSecretName`.
+      If you set it to a secret name, use port `443` with TLS.
+      If you omit it or leave it empty, use port `80` without TLS.
     - {{% code-placeholder-key %}}`DIRECTORY_PATH`{{% /code-placeholder-key %}}:
       The directory path to your admin token file, `token.json`.
 
@@ -76,7 +80,18 @@ and authorize with your InfluxDB cluster.
     > and provide your cluster's host. This will update your cluster's host in all
     > code examples.
 
-2.  Make this configuration file available to `influxctl` in one of the following
+    By default, `influxctl` uses TLS.
+    For a plaintext test on an isolated, trusted network, append the following section to your profile.
+    Plaintext exposes credentials in transit.
+
+    ```toml
+    [profile.tls]
+      disable = true
+    ```
+
+    When you enable TLS, remove this section and update the port.
+
+3.  Make this configuration file available to `influxctl` in one of the following
     ways:
 
     - Include the `--config` flag with all `influxctl` commands to specify the

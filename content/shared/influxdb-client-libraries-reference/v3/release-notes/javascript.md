@@ -3,9 +3,9 @@
 ## v2.4.0 {date="2026-08-27"}
 
 > [!Important]
-> #### Breaking Change: Node v22 required for v2.4.0
+> #### Breaking changes
 >
-> With `v2.4.0`, Node v20 support is dropped. Node v22 or newer is now required ([#881](https://github.com/InfluxCommunity/influxdb3-js/pull/881)).
+> Node v20 support is dropped. Node v22 or newer is now required ([#881](https://github.com/InfluxCommunity/influxdb3-js/pull/881)).
 
 ### Bugfix
 
@@ -44,7 +44,10 @@
 
 ## v2.0.0 {date="2026-01-08"}
 
-> :warning: **Breaking Changes**: Node v18 support is dropped because it is end of life.
+> [!Important]
+> #### Breaking changes
+>
+> Node v18 support is dropped because it is end of life.
 
 ### Features
 

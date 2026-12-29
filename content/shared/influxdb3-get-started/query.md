@@ -21,12 +21,10 @@ the [update on InfluxDB 3 Core’s 72-hour limitation](https://www.influxdata.co
 - [SQL vs InfluxQL](#sql-vs-influxql)
   - [SQL](#sql)
   - [InfluxQL](#influxql)
-{{% hide-in "cloud" %}}
 - [Optimize queries](#optimize-queries)
   - [Last values cache](#last-values-cache)
   - [Distinct values cache](#distinct-values-cache)
  {{% show-in "enterprise" %}}- [File indexes](#file-indexes){{% /show-in %}}
-{{% /hide-in %}}
 
 <!-- /TOC -->
 
@@ -454,7 +452,6 @@ InfluxQL and the established InfluxQL-related APIs you have been using.
 - [InfluxQL reference](/influxdb3/version/reference/influxql/)
 - [InfluxQL feature support](/influxdb3/version/reference/influxql/feature-support/)
 
-{{% hide-in "cloud" %}}
 ## Optimize queries
 
 {{% product-name %}} provides the following optimization options to improve
@@ -494,7 +491,6 @@ or specific tables. For more information, see
 [Manage file indexes](/influxdb3/enterprise/admin/file-index/).
 
 {{% /show-in %}}
-{{% /hide-in %}}
 
 {{% hide-in "cloud" %}}
 {{% page-nav

@@ -41,6 +41,14 @@ This delay is tunable with the `--row-delete-min-age` server flag.
 > compactor processes the request.
 > Don't expect rows to disappear immediately after the command returns.
 
+> [!Note]
+> {{% product-name %}} allows at most **1000 pending delete requests** across the
+> cluster, counted from the oldest request that's still pending.
+> In versions earlier than v3.12.4 (or earlier than v3.11.11 in 3.11), completed
+> requests also count, so the cluster refuses every request after its 1000th.
+> If your cluster refuses delete requests for this reason, upgrade every node in
+> the cluster.
+
 ## Delete rows
 
 Use the `influxdb3 delete rows` command to delete rows from a database.
@@ -76,10 +84,6 @@ Deleting rows from the `_internal` database requires an admin token.
 
 Use the `influxdb3 cancel row-delete` command to cancel a pending delete request
 before the compactor applies it.
-
-> [!Note]
-> {{% product-name %}} allows at most **1000 pending delete requests** across the
-> cluster.
 
 ## Monitor row deletes
 

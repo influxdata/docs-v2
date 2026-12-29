@@ -39,5 +39,5 @@ influx telegrafs create \
 ```sh
 cat /path/to/telegraf.conf | influx telegrafs create \
   --name "Example configuration name" \
-  --description "Example Telegraf configuration description" \
+  --description "Example Telegraf configuration description"
 ```

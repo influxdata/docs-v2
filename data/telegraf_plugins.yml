@@ -1208,6 +1208,22 @@ input:
     introduced: v1.7.0
     os_support: [freebsd, linux, macos, solaris, windows]
     tags: [iot, network]
+  - name: Kafka
+    id: kafka
+    description: |
+      This plugin collects metrics from [Kafka](https://kafka.apache.org)
+      clusters directly from the brokers using the Kafka protocol, without
+      requiring an external component such as Burrow or a Prometheus exporter.
+      Currently, the plugin collects the lag of consumer groups.
+
+      The lag of a partition is the difference between the partition's log end
+      offset (fetched via `ListOffsets`) and the offset committed by the
+      consumer group (fetched via `OffsetFetch`). Metrics are emitted per
+      partition and aggregated per topic and per group, each level can be
+      disabled.
+    introduced: v1.41.0
+    os_support: [freebsd, linux, macos, solaris, windows]
+    tags: [messaging]
   - name: Apache Kafka Consumer
     id: kafka_consumer
     description: |
@@ -1989,7 +2005,8 @@ input:
     description: |
       This service plugin receives traces, metrics, logs and profiles from
       [OpenTelemetry](https://opentelemetry.io) clients and compatible agents
-      via gRPC.
+      via gRPC or HTTP using the [OpenTelemetry Protocol
+      (OTLP)](https://opentelemetry.io/docs/specs/otlp/).
 
       > [!NOTE]
       > Telegraf v1.32 through v1.35 support the Profiles signal using the v1
@@ -2128,6 +2145,17 @@ input:
     introduced: v0.12.0
     os_support: [freebsd, linux, macos, solaris, windows]
     tags: [datastore]
+  - name: Powercap
+    id: powercap
+    description: |
+      This plugin reads the energy counters of the power zones in the Linux
+      [power capping
+      framework](https://docs.kernel.org/power/powercap/powercap.html) and
+      reports the average power since the previous reading. On AMD processors
+      these zones are the Running Average Power Limit (RAPL) domains.
+    introduced: v1.41.0
+    os_support: [linux]
+    tags: [hardware, system]
   - name: PowerDNS
     id: powerdns
     description: |
@@ -2329,17 +2357,20 @@ input:
     introduced: v1.4.0
     os_support: [freebsd, linux, macos, solaris, windows]
     tags: [cloud, server]
-  - name: LM Sensors
+  - name: Sensors
     id: sensors
     description: |
-      This plugin collects metrics from hardware sensors using
-      [lm-sensors](https://en.wikipedia.org/wiki/Lm_sensors).
+      This plugin collects metrics from hardware sensors:
+      [lm-sensors](https://en.wikipedia.org/wiki/Lm_sensors) on Linux and the
+      [OpenBSD sensors framework](https://man.openbsd.org/sysctl.2#HW_SENSORS)
+      via `sysctl hw.sensors`.
 
       > [!NOTE]
-      > This plugin requires the lm-sensors package to be installed on the
-      > system and `sensors` to be executable from Telegraf.
+      > On Linux this plugin requires the lm-sensors package to be installed and
+      > `sensors` to be executable from Telegraf. On OpenBSD it requires
+      > `sysctl`.
     introduced: v0.10.1
-    os_support: [linux]
+    os_support: [linux, openbsd]
     tags: [hardware, system]
   - name: SIP
     id: sip
@@ -2745,6 +2776,16 @@ input:
     introduced: v1.5.0
     os_support: [freebsd, linux, macos, solaris, windows]
     tags: [network, server]
+  - name: UPower
+    id: upower
+    description: |
+      This plugin gathers battery and power-supply information of the local
+      machine and connected peripherals (e.g. wireless mice, keyboards or
+      headsets) from the [UPower](https://upower.freedesktop.org/) daemon via
+      D-Bus.
+    introduced: v1.41.0
+    os_support: [freebsd, linux]
+    tags: [hardware, system]
   - name: UPSD
     id: upsd
     description: |
@@ -3133,8 +3174,8 @@ output:
     description: |
       This plugin writes metrics to [Elasticsearch](https://www.elastic.co) via
       HTTP using the [Elastic client
-      library](http://olivere.github.io/elastic/). The plugin supports
-      Elasticsearch releases from v5.x up to v7.x.
+      library](https://github.com/elastic/go-elasticsearch). The plugin
+      supports Elasticsearch releases from v5.x up to v8.x.
     introduced: v0.1.5
     os_support: [freebsd, linux, macos, solaris, windows]
     tags: [datastore, logging]

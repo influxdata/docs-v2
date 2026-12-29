@@ -5,7 +5,7 @@ runs:
   using: 'composite'
   steps:
     - name: Setup Node.js
-      uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f  # v6.3.0
+      uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
       with:
         node-version-file: .nvmrc
         cache: 'yarn'
@@ -21,20 +21,73 @@ runs:
         echo "Node $CURRENT_MAJOR matches .nvmrc requirement"
       shell: bash
 
+    - name: Test Hugo setup
+      shell: bash
+      run: node --test "$GITHUB_ACTION_PATH/test-setup-docs-env.mjs"
+
+    - name: Resolve pinned Hugo binary
+      id: hugo
+      shell: bash
+      run: |
+        version=$(node -p "require('./package.json').devDependencies['hugo-extended']")
+        if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "hugo-extended must be pinned to an exact version: $version" >&2
+          exit 1
+        fi
+        if [[ "$RUNNER_OS" != Linux ]]; then
+          echo "The docs environment requires a Linux runner" >&2
+          exit 1
+        fi
+        case "$RUNNER_ARCH" in
+          X64) arch=amd64 ;;
+          ARM64) arch=arm64 ;;
+          *) echo "Unsupported Hugo architecture: $RUNNER_ARCH" >&2; exit 1 ;;
+        esac
+        directory="$HOME/.cache/docs-hugo/extended/$version/$arch"
+        {
+          echo "version=$version"
+          echo "arch=$arch"
+          echo "directory=$directory"
+        } >> "$GITHUB_OUTPUT"
+        {
+          echo "HUGO_BIN_PATH=$directory/hugo"
+          echo "HUGO_SKIP_DOWNLOAD=1"
+        } >> "$GITHUB_ENV"
+        echo "$directory" >> "$GITHUB_PATH"
+
+    - name: Cache verified Hugo Extended binary
+      id: hugo-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.hugo.outputs.directory }}/hugo
+        key: docs-hugo-v1-${{ runner.os }}-${{ runner.arch }}-extended-${{ steps.hugo.outputs.version }}
+
+    - name: Download and verify Hugo Extended
+      if: steps.hugo-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        HUGO_VERSION: ${{ steps.hugo.outputs.version }}
+        HUGO_ARCH: ${{ steps.hugo.outputs.arch }}
+        HUGO_DIRECTORY: ${{ steps.hugo.outputs.directory }}
+      run: bash "$GITHUB_ACTION_PATH/install-hugo.sh" "$HUGO_VERSION" "$HUGO_ARCH" "$HUGO_DIRECTORY"
+
+    - name: Verify pinned Hugo Extended binary
+      shell: bash
+      env:
+        HUGO_VERSION: ${{ steps.hugo.outputs.version }}
+      run: |
+        version=$("$HUGO_BIN_PATH" version)
+        echo "$version"
+        expected=${HUGO_VERSION//./\\.}
+        if [[ ! "$version" =~ ^hugo\ v$expected([[:space:]]|[-+]) || "$version" != *+extended* ]]; then
+          echo "Expected Hugo Extended $HUGO_VERSION at $HUGO_BIN_PATH" >&2
+          exit 1
+        fi
+
     - name: Install dependencies
       run: yarn install --frozen-lockfile --non-interactive --prefer-offline
       shell: bash
-    
-    - name: Verify Hugo installation
-      run: |
-        echo "Checking Hugo availability..."
-        if command -v hugo &> /dev/null; then
-          echo "✅ Hugo found on PATH: $(which hugo)"
-          hugo version
-        else
-          echo "⚠️ Hugo not found on PATH, will use project-local Hugo via yarn"
-        fi
-        
-        echo "Checking yarn hugo command..."
-        yarn hugo version || echo "⚠️ Project Hugo not available via yarn"
+
+    - name: Verify project Hugo command
+      run: yarn hugo version
       shell: bash
