@@ -27,7 +27,12 @@
       "inLanguage" "en"
   -}}
   {{- with or .Description .Summary -}}
-    {{- $article = merge $article (dict "description" (. | plainify | strings.TrimSpace)) -}}
+    {{- $description := . | plainify -}}
+    {{- /* Skip Markdown rendering for plain descriptions to preserve their text. */ -}}
+    {{- if findRE `\{\{[<%]` . 1 -}}
+      {{- $description = $.RenderString . | plainify | htmlUnescape -}}
+    {{- end -}}
+    {{- $article = merge $article (dict "description" ($description | strings.TrimSpace)) -}}
   {{- end -}}
   {{- with partial "product/landing.html" . -}}
     {{- /* Reference the product's SoftwareApplication node by @id only. A bare
