@@ -10,6 +10,10 @@ menu:
     parent: Administration
 ---
 
+> [!Warning]
+> Do not install or upgrade to InfluxDB Enterprise 1.13.1.
+> Install or upgrade directly to 1.13.2.
+
 To successfully perform a rolling upgrade of InfluxDB Enterprise clusters to {{< latest-patch >}}, complete the following steps:
 
 1. [Back up your cluster](#back-up-your-cluster).
