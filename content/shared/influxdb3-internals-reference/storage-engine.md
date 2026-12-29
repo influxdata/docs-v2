@@ -240,10 +240,17 @@ upgraded storage engine from object storage.
 >
 > The downgrade deletes all `.pt` files, including data written
 > after the upgrade.
-> **Only data that existed before the upgrade (original Parquet files) is
-> preserved.**
+> The downgrade can preserve only data in original Parquet files that still exist.
 > You can run the storage engine upgrade again later by restarting with
 > `--upgrade-pacha-tree`.
+
+> [!Important]
+> #### Check for prior Parquet cleanup
+>
+> If Parquet cleanup ran or might have started deleting files, don't use the
+> latest cleanup status or a later cleanup preview to determine whether you
+> can downgrade.
+> Contact InfluxData Support before reverting the storage engine.
 
 Before you downgrade:
 
