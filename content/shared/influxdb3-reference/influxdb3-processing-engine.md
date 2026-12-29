@@ -9,7 +9,8 @@ For defaults by deployment type and steps to disable it, see [Enable or disable 
 
 ### Architecture
 
-The Processing Engine runs Python code directly within a {{% product-name %}} server process. This design provides high performance and direct access to database resources.
+The Processing Engine runs Python code directly within the {{% product-name %}} server process.
+This design provides high performance and direct access to database resources.
 
 - **Embedded execution**: Code runs in the same process space as the database server
 - **Direct data access**: Zero-copy access to data
@@ -28,13 +29,13 @@ When specific events occur in the database, the Processing Engine handles them t
    - Data writes to specific tables or all tables
    - Scheduled events (time-based or cron expressions)
    - HTTP requests to configured endpoints
-2. The engine loads the associated **plugin** specified in the trigger configuration
+2. The Processing Engine loads the **plugin** specified in the trigger configuration
 3. The plugin receives context data specific to the trigger type:
    - Write triggers: the written data and table information
    - Schedule triggers: the scheduled call time
    - HTTP triggers: the request object with methods, headers, and body
 4. The plugin processes the received data, can query the database, call external tools, and write and cache data in the database
-5. Execution completes and the engine returns to waiting state
+5. The Processing Engine waits for the next event after execution completes
 
 ## Key components
 

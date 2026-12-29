@@ -54,11 +54,19 @@
     influxdata: InfluxData
     influxdb: InfluxDB
     iox: v3
+    '(?<!data )processing engine': Processing Engine
     vscode: VSCode
   examples:
-    flag: ['Install Influxdb.', 'Contact influxdata support.', 'The IOx engine.']
+    flag:
+      - 'Install Influxdb.'
+      - 'Contact influxdata support.'
+      - 'The IOx engine.'
+      - 'Enable the processing engine.'
+      - 'The Processing engine runs plugins.'
     pass:
       - 'Install InfluxDB.'
+      - 'Enable the Processing Engine.'
+      - 'Kapacitor is a data processing engine.'
       - 'Install InfluxDB 3 Core with influxdb3.'
       - 'See [the repo](https://github.com/influxdata/influxdb).'
       - 'Clone influxdata/influxdb or install @influxdata/influxdb-client.'

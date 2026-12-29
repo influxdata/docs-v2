@@ -26,9 +26,9 @@ In the HTTP API, it is the `plugin_filename` field of a `POST /api/v3/configure/
   Without the prefix, {{% product-name %}} reads the file from the local plugin directory.
 - Use a path that is relative to the base URL.
   Don't start the path with `/`.
-- Use the path of one Python file.
+- A `gh:` path must identify one Python file.
   The path can include subdirectories, such as `gh:team/alerts/check.py`.
-  The `gh:` prefix doesn't support multi-file plugin directories.
+  The path can't identify a multi-file plugin directory.
 - You can include a query string, such as `gh:alerts/check.py?version=2`.
   {{% product-name %}} sends the query string to the file server unchanged.
 
