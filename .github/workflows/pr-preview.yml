@@ -1,6 +1,5 @@
 name: PR Preview
 
-# Temporary trigger to verify preview output logging in PR #8187.
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, edited]
