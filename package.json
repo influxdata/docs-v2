@@ -60,7 +60,7 @@
     "winston": "^3.16.0"
   },
   "dependencies": {
-    "axios": "^1.18.0",
+    "axios": "^1.21.0",
     "dompurify": ">=3.5.0",
     "glob": "^14.0.6",
     "gray-matter": "^4.0.3",
