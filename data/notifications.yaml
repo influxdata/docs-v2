@@ -208,13 +208,15 @@
     - /enterprise_influxdb/v1/
   title: 'InfluxDB Enterprise 1.13.2 is now available'
   slug: |
-    Do not install or upgrade to InfluxDB Enterprise 1.13.1.
-    Install or upgrade directly to 1.13.2.
+    We recommend upgrading directly to InfluxDB Enterprise 1.13.2 for the
+    latest improvements.
+    Skip version 1.13.1 for both new installations and upgrades.
 
     [View InfluxDB Enterprise 1.13.2 release notes](/enterprise_influxdb/v1/about-the-project/release-notes/#v1132)
   message: |
-    Do not install or upgrade to InfluxDB Enterprise 1.13.1.
-    Install or upgrade directly to 1.13.2.
+    We recommend upgrading directly to InfluxDB Enterprise 1.13.2 for the
+    latest improvements.
+    Skip version 1.13.1 for both new installations and upgrades.
 
     InfluxDB Enterprise 1.13.2 updates Go to 1.26.10 and includes the
     InfluxDB OSS 1.13.2 updates.
