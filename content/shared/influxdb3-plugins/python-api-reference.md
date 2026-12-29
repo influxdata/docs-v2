@@ -1,5 +1,5 @@
 The InfluxDB 3 processing engine provides a Python API that plugins use at runtime.
-Nothing in this API is importable from a plugin—the runtime injects the objects instead.
+The runtime injects the API objects, so plugins don't need to import them.
 InfluxDB passes `influxdb3_local` (an `InfluxDB3Local` instance) as the first argument to every trigger entry point and installs `LineBuilder` into Python builtins before the plugin runs, so both single-file and multi-file plugins can use them without an import.
 
 - [Trigger entry points](#trigger-entry-points)
@@ -7,6 +7,7 @@ InfluxDB passes `influxdb3_local` (an `InfluxDB3Local` instance) as the first ar
 - [Query data](#query-data)
 - [Write data](#write-data)
 - [Cache data](#cache-data)
+{{% show-in "enterprise" %}}- [Store objects](#store-objects){{% /show-in %}}
 - [Plugin cancellation](#plugin-cancellation)
 - [LineBuilder](#linebuilder)
 - [TableBatch](#tablebatch)
@@ -225,6 +226,12 @@ The trigger-local cache (the default) is scoped to the database and trigger pair
 Set `use_global=True` in cache calls to use the global cache.
 The server clears both caches on restart.
 
+{{% show-in "enterprise" %}}
+In a cluster, each node has its own caches, including the global cache.
+Use the cache only for data that the plugin can rebuild.
+For state that every node must share, see [Store objects](#store-objects).
+{{% /show-in %}}
+
 Reading the `cache` property runs an expiry sweep, though the sweep only does work once per cleanup interval.
 Individual expired entries are dropped on read regardless.
 
@@ -272,9 +279,148 @@ influxdb3_local.cache.delete(
 Removes a cached value.
 Returns `True` when the key existed in the selected cache.
 
+{{% show-in "enterprise" %}}
+## Store objects {#store-objects metadata="v3.13+"}
+
+```python
+influxdb3_local.object_store: ObjectStore
+```
+
+The `influxdb3_local.object_store` property reads and writes objects in the cluster's object store.
+
+Unlike the [cache](#cache-data), filesystem, and Python globals, every node that runs the trigger shares the stored objects.
+Objects remain after a server restart, unless the server uses an in-memory object store.
+Each trigger has its own set of objects and can't access objects that belong to other triggers or to the server.
+If you delete and recreate a trigger, the new trigger starts with no objects.
+`influxdb3 test` runs use a separate set of objects, not the trigger's, and the objects that a test writes remain in the object store afterward.
+
+InfluxDB 3 Core doesn't have the `object_store` property.
+To write a plugin that runs on both Core and Enterprise, check for the property before you use it:
+
+```python
+if hasattr(influxdb3_local, "object_store"):
+    ...  # Enterprise
+else:
+    # Core fallback, e.g. influxdb3_local.cache (in memory, lost on restart)
+    ...
+```
+
+A key is a relative path, such as `state/counter`.
+The following keys raise `ValueError`:
+
+- Empty keys
+- Keys that start or end with `/`, or contain `//`
+- Keys with a `.` or `..` segment, such as `state/../counter`
+- Keys that contain a control character
+- Keys that end in `.lock`, `.staging`, or `#` followed by digits
+
+For the errors that these methods raise, see [Object store exceptions](#object-store-exceptions).
+
+### `object_store.put()`
+
+```python
+influxdb3_local.object_store.put(
+    path: str,
+    body: bytes,
+    *,
+    mode: str | ObjectMeta | UpdateVersion | None = None,
+) -> ObjectMeta
+```
+
+Writes `body` to the key and returns the object's metadata.
+`body` can be up to 128 MiB.
+
+`mode` sets the condition for the write:
+
+| `mode` | Behavior |
+| :----- | :------- |
+| `None` or `"overwrite"` | Always writes; the last write wins |
+| `"create"` | Writes only if the key has no object; otherwise raises `AlreadyExistsError` |
+| `ObjectMeta` or `UpdateVersion` | Writes only if the object still has the same version; otherwise raises `PreconditionError` |
+
+The following function increments a counter safely, even if runs overlap on different nodes:
+
+```python
+def increment(store, path):
+    while True:
+        try:
+            current = store.get(path)
+            count, mode = int(current.bytes()), current.meta
+        except FileNotFoundError:
+            count, mode = 0, "create"
+        try:
+            store.put(path, str(count + 1).encode(), mode=mode)
+            return count + 1
+        except (AlreadyExistsError, PreconditionError):
+            continue
+```
+
+### `object_store.get()`
+
+```python
+influxdb3_local.object_store.get(path: str) -> GetResult
+```
+
+Reads an object and its metadata.
+Raises `FileNotFoundError` when the key has no object.
+
+### `object_store.get_range()`
+
+```python
+influxdb3_local.object_store.get_range(
+    path: str,
+    start: int,
+    end: int,
+) -> bytes
+```
+
+Reads the bytes from `start` up to, but not including, `end`.
+Raises `ValueError` when `end` is not greater than `start`.
+Raises `FileNotFoundError` when the key has no object.
+
+### `object_store.head()`
+
+```python
+influxdb3_local.object_store.head(path: str) -> ObjectMeta
+```
+
+Reads an object's metadata without its body.
+Raises `FileNotFoundError` when the key has no object.
+
+### `object_store.list()`
+
+```python
+influxdb3_local.object_store.list(prefix: str | None = None) -> ListResult
+```
+
+Returns metadata for every object under `prefix`, or for all of the trigger's objects when you omit `prefix`.
+`prefix` matches whole path segments: `state` matches `state/counter`, but `stat` does not.
+
+### `object_store.delete()`
+
+```python
+influxdb3_local.object_store.delete(paths: str | Iterable[str]) -> None
+```
+
+Deletes one key or several keys.
+Ignores keys that have no object.
+
+### Object store types
+
+| Type | Members |
+| :--- | :------ |
+| `ObjectMeta` | `path: str`, `last_modified: datetime` (UTC), `size: int` (bytes), `e_tag: str \| None`, `version: str \| None` |
+| `GetResult` | `meta: ObjectMeta`, `bytes() -> bytes` |
+| `ListResult` | A sequence of `ObjectMeta`; `collect()` returns a `list` |
+| `UpdateVersion` | `e_tag: str \| None`, `version: str \| None`; create with `UpdateVersion(e_tag=..., version=...)` |
+{{% /show-in %}}
+
 ## Plugin cancellation
 
 Once the current plugin run has been cancelled—the server is shutting down, or the trigger was disabled or deleted—the logging, write, and query methods raise `KeyboardInterrupt`.
+{{% show-in "enterprise" %}}
+The [object store methods](#store-objects) also raise `KeyboardInterrupt`.
+{{% /show-in %}}
 
 `KeyboardInterrupt` subclasses `BaseException` rather than `Exception`, so a plugin's `except Exception` handler does not swallow it, and a long-running loop unwinds instead of hanging the shutdown or the disable.
 The message reads `influxdb3 is shutting down; aborting plugin execution` for every cancellation cause, including a plain trigger disable.
@@ -347,7 +493,7 @@ Time columns are nanosecond integers.
 
 ### Catching QueryError
 
-The `QueryError` class is defined by the engine's native extension module, which a plugin cannot import, and the name is not injected into plugin globals or builtins.
+The `QueryError` class is defined by the engine's native extension module, which does not export it, and the name is not injected into plugin globals or builtins.
 `except QueryError` therefore raises `NameError`.
 Catch `Exception` instead and inspect `type(err).__name__` to distinguish it:
 
@@ -358,3 +504,18 @@ except Exception as err:
     if type(err).__name__ == "QueryError":
         influxdb3_local.error("query failed:", err)
 ```
+
+{{% show-in "enterprise" %}}
+### Object store exceptions {#object-store-exceptions metadata="v3.13+"}
+
+The [object store methods](#store-objects) raise the following exceptions:
+
+| Exception | Raised |
+| :-------- | :----- |
+| `FileNotFoundError` | When `get`, `get_range`, or `head` finds no object at the key |
+| `AlreadyExistsError` | When `put` with `mode="create"` finds an object at the key; subclass of `FileExistsError` |
+| `PreconditionError` | When a conditional `put` finds that the object changed or no longer exists; subclass of `ObjectStoreError` |
+| `ObjectStoreError` | When the object store can't complete the operation; the server log has the details |
+| `ValueError` | When a key or `mode` value is invalid, a range is empty, or a body is too large |
+| `TypeError` | When an argument has the wrong type |
+{{% /show-in %}}
