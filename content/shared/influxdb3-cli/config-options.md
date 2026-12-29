@@ -2627,6 +2627,9 @@ the following side-effects:
 - [processing-engine-restart-state-snapshot-interval](#processing-engine-restart-state-snapshot-interval)
 - [plugin-dir-only](#plugin-dir-only)
 - [plugin-package-allowlist](#plugin-package-allowlist)
+- [plugin-secrets-vault](#plugin-secrets-vault)
+- [plugin-secrets-vault-file-path](#plugin-secrets-vault-file-path)
+- [plugin-secrets-vault-aws-region](#plugin-secrets-vault-aws-region)
 
 {{% /show-in %}}
 
@@ -2991,6 +2994,77 @@ doesn't limit [uninstalls](/influxdb3/enterprise/reference/cli/influxdb3/uninsta
 | influxdb3 serve option       | Environment variable                 |
 | :--------------------------- | :----------------------------------- |
 | `--plugin-package-allowlist` | `INFLUXDB3_PLUGIN_PACKAGE_ALLOWLIST` |
+
+***
+
+#### plugin-secrets-vault {#plugin-secrets-vault metadata="v3.13+"}
+
+Selects the vault that Processing Engine plugins read secrets from.
+Plugins read secrets by name, and the node reads the vault on every read.
+{{< product-name >}} doesn't store secrets.
+Takes effect only on nodes that have [`plugin-dir`](#plugin-dir).
+Other nodes log a warning and ignore it.
+Set the same value on every node that runs plugins.
+
+This option supports the following values:
+
+- `aws-secrets-manager`: AWS Secrets Manager, with credentials from the AWS SDK
+  default credential chain.
+  To set the region, use [`plugin-secrets-vault-aws-region`](#plugin-secrets-vault-aws-region).
+- `file`: A JSON file set with
+  [`plugin-secrets-vault-file-path`](#plugin-secrets-vault-file-path).
+  For testing and demos only.
+
+**Default:** Not set. A plugin that reads a secret gets an error.
+
+For setup instructions, see
+[Configure a secrets vault](/influxdb3/enterprise/admin/processing-engine/configure-secrets-vault/).
+
+| influxdb3 serve option   | Environment variable             |
+| :----------------------- | :------------------------------- |
+| `--plugin-secrets-vault` | `INFLUXDB3_PLUGIN_SECRETS_VAULT` |
+
+***
+
+#### plugin-secrets-vault-file-path {#plugin-secrets-vault-file-path metadata="v3.13+"}
+
+Specifies the JSON file that the `file` [secrets vault](#plugin-secrets-vault)
+reads.
+The file contains one object whose keys are secret names and whose values are
+strings.
+The file stores secrets in plain text, so use it for testing and demos only.
+
+Required with `--plugin-secrets-vault file`.
+With any other vault, or without `--plugin-secrets-vault`, the node doesn't
+start.
+A node that runs plugins reads the file at startup, and doesn't start if the
+file is missing or invalid.
+After startup, the node reads the file on every secret read, so edits apply
+without a restart.
+
+| influxdb3 serve option             | Environment variable                       |
+| :--------------------------------- | :----------------------------------------- |
+| `--plugin-secrets-vault-file-path` | `INFLUXDB3_PLUGIN_SECRETS_VAULT_FILE_PATH` |
+
+***
+
+#### plugin-secrets-vault-aws-region {#plugin-secrets-vault-aws-region metadata="v3.13+"}
+
+Specifies the AWS region of the Secrets Manager that the `aws-secrets-manager`
+[secrets vault](#plugin-secrets-vault) reads, such as `us-west-2`.
+If not set, the node uses `AWS_REGION` or `AWS_DEFAULT_REGION`, then the AWS
+profile files, then EC2 instance metadata.
+`AWS_DEFAULT_REGION` is also the environment variable for the S3 object store's
+[`aws-default-region`](#aws-default-region).
+A node that runs plugins doesn't start if none of these sources has a region.
+
+Valid only with `--plugin-secrets-vault aws-secrets-manager`.
+With any other vault, or without `--plugin-secrets-vault`, the node doesn't
+start.
+
+| influxdb3 serve option              | Environment variable                        |
+| :---------------------------------- | :------------------------------------------ |
+| `--plugin-secrets-vault-aws-region` | `INFLUXDB3_PLUGIN_SECRETS_VAULT_AWS_REGION` |
 
 {{% /show-in %}}
 
