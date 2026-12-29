@@ -12,6 +12,7 @@ The plugin API lets you:
   - [Build a counter](#building-a-counter)
 - [Guidelines for in-memory caching](#guidelines-for-in-memory-caching)
   - [Consider cache limitations](#consider-cache-limitations)
+{{% show-in "enterprise" %}}- [Read secrets, such as API keys, from a secrets vault](/influxdb3/enterprise/plugins/use-secrets/){{% /show-in %}}
 
 ## Get started with the shared API
 

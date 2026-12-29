@@ -37,7 +37,7 @@ To use a different virtual environment, set [`--virtual-env-location`](/influxdb
 
 {{% show-in "enterprise" %}}
 
-## Limit packages with an allowlist {#limit-packages-with-an-allowlist metadata="v3.12.3+"}
+## Limit packages with an allowlist {#limit-packages-with-an-allowlist metadata="v3.13+"}
 
 An allowlist is a pip requirements file that names the packages that users can install.
 The server rejects any install that includes a package or version outside the file.
@@ -66,24 +66,40 @@ The file uses one of two modes:
    `--only-binary :all:` blocks source packages.
    `pip` downloads build tools for source packages, and the server doesn't check those tools against the allowlist.
 
-2. Copy the file to every node that runs the Processing Engine.
+2. Copy the file to the scheduler node, which is the node with `pe-scheduler`, `process`, or `all` in its `--mode`.
 
-3. Add `--plugin-package-allowlist` to the `influxdb3 serve` command on each of those nodes, and then restart them:
+3. Add `--plugin-package-allowlist` to the `influxdb3 serve` command on the scheduler node and on every worker node (`--mode pe-worker`):
 
    ```bash { placeholders="ALLOWLIST_FILE" }
    influxdb3 serve ... --plugin-package-allowlist ALLOWLIST_FILE
    ```
 
    Replace {{% code-placeholder-key %}}`ALLOWLIST_FILE`{{% /code-placeholder-key %}} with the path to the allowlist file.
+   On a worker node, the option needs a value, but the server doesn't read the file and the path doesn't have to exist.
 
-To change the allowlist, update the file on every node, and then restart those nodes.
+4. Restart the scheduler node, and then restart the worker nodes.
 
-The allowlist has the following limits:
+To change the allowlist, update the file on the scheduler node, and then restart that node.
+Worker nodes use the new allowlist for the next install, without a restart.
 
-- It doesn't check or remove packages that are already installed.
-- It doesn't restrict plugin code. A plugin can run `pip` itself.
+To turn off the allowlist, restart the scheduler node and every worker node without the option.
+
+The allowlist doesn't check or remove packages that are already installed.
 
 For additional information, see [`--plugin-package-allowlist`](/influxdb3/enterprise/reference/config-options/#plugin-package-allowlist).
+
+### How nodes share the allowlist {#how-nodes-share-the-allowlist metadata="v3.13+"}
+
+When the scheduler node starts, it reads the file and publishes the allowlist to the object store.
+Worker nodes check each install against the published allowlist.
+
+- **No published allowlist**: A worker node with the option rejects every install with `503 Service Unavailable` until the scheduler node publishes an allowlist.
+- **Worker node without the option**: The node doesn't check installs, even if an allowlist is published.
+- **Scheduler node without the option**: The node doesn't check its own installs.
+  The published allowlist stays in the object store, and worker nodes with the option keep enforcing it.
+- **More than one scheduler node**: The last scheduler node to start with the option replaces the published allowlist.
+  An ingest, query, or compact node with a plugin directory is also a scheduler node.
+  The Docker images and the DEB and RPM packages [set a plugin directory by default](/influxdb3/enterprise/admin/processing-engine/enable-disable/#default-behavior-by-deployment-type).
 
 ### Find transitive dependencies
 

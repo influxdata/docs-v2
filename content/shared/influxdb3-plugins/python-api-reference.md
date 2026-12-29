@@ -1,5 +1,8 @@
 The InfluxDB 3 processing engine provides a Python API that plugins use at runtime.
 Nothing in this API is importable from a plugin—the runtime injects the objects instead.
+{{% show-in "enterprise" %}}
+The [secret exceptions](#secret-exceptions) are different: you import them from `influxdb3_py_api_enterprise`.
+{{% /show-in %}}
 InfluxDB passes `influxdb3_local` (an `InfluxDB3Local` instance) as the first argument to every trigger entry point and installs `LineBuilder` into Python builtins before the plugin runs, so both single-file and multi-file plugins can use them without an import.
 
 - [Trigger entry points](#trigger-entry-points)
@@ -7,6 +10,7 @@ InfluxDB passes `influxdb3_local` (an `InfluxDB3Local` instance) as the first ar
 - [Query data](#query-data)
 - [Write data](#write-data)
 - [Cache data](#cache-data)
+{{% show-in "enterprise" %}}- [Read secrets](#read-secrets){{% /show-in %}}
 - [Plugin cancellation](#plugin-cancellation)
 - [LineBuilder](#linebuilder)
 - [TableBatch](#tablebatch)
@@ -272,9 +276,39 @@ influxdb3_local.cache.delete(
 Removes a cached value.
 Returns `True` when the key existed in the selected cache.
 
+{{% show-in "enterprise" %}}
+
+## Read secrets {#read-secrets metadata="v3.13+"}
+
+```python
+influxdb3_local.get_secret(name: str) -> str
+```
+
+Returns the value of the secret `name` as a string.
+The server reads the secret from its secrets vault on every call and doesn't cache it, so a call after the secret changes in the vault returns the new value.
+
+Raises:
+
+- [`SecretNotFoundError`](#secret-exceptions) when the vault has no secret named `name`.
+- [`SecretError`](#secret-exceptions) when:
+  - The server has no secrets vault.
+  - `name` is empty.
+  - The vault fails or denies access, or a remote vault doesn't answer within 30 seconds.
+  - The call comes from a thread that the plugin started.
+- `KeyboardInterrupt` when the plugin run is cancelled, including while the call waits for the vault.
+  See [Plugin cancellation](#plugin-cancellation).
+
+For usage and examples, see [Use secrets in plugins](/influxdb3/enterprise/plugins/use-secrets/).
+
+{{% /show-in %}}
+
 ## Plugin cancellation
 
 Once the current plugin run has been cancelled—the server is shutting down, or the trigger was disabled or deleted—the logging, write, and query methods raise `KeyboardInterrupt`.
+
+{{% show-in "enterprise" %}}
+[`get_secret`](#read-secrets) raises `KeyboardInterrupt` too, including a call that is waiting for the secrets vault.
+{{% /show-in %}}
 
 `KeyboardInterrupt` subclasses `BaseException` rather than `Exception`, so a plugin's `except Exception` handler does not swallow it, and a long-running loop unwinds instead of hanging the shutdown or the disable.
 The message reads `influxdb3 is shutting down; aborting plugin execution` for every cancellation cause, including a plain trigger disable.
@@ -345,9 +379,29 @@ Time columns are nanosecond integers.
 | `InvalidLineError` | When building line protocol fails—for example, no fields were added |
 | `QueryError` | By [`query`](#query-data) when a query fails or names an invalid database |
 
+{{% show-in "enterprise" %}}
+
+### Secret exceptions {#secret-exceptions metadata="v3.13+"}
+
+[`get_secret`](#read-secrets) raises the following exceptions.
+Import them from `influxdb3_py_api_enterprise`:
+
+<!--pytest.mark.skip-->
+
+```python
+from influxdb3_py_api_enterprise import SecretError, SecretNotFoundError
+```
+
+| Exception | Raised |
+| :-------- | :----- |
+| `SecretError` | By [`get_secret`](#read-secrets) when it can't return the secret |
+| `SecretNotFoundError` | By [`get_secret`](#read-secrets) when the vault has no secret with the requested name; a subclass of `SecretError` |
+
+{{% /show-in %}}
+
 ### Catching QueryError
 
-The `QueryError` class is defined by the engine's native extension module, which a plugin cannot import, and the name is not injected into plugin globals or builtins.
+A plugin cannot import the `QueryError` class, and the name is not injected into plugin globals or builtins.
 `except QueryError` therefore raises `NameError`.
 Catch `Exception` instead and inspect `type(err).__name__` to distinguish it:
 
