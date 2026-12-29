@@ -146,6 +146,8 @@ jobs:
   playwright-render:
     name: Playwright render-regression spec (trial)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     # Runs beside cypress-render and also covers Playwright-only specs.
     if: |
       github.event_name == 'pull_request' &&
