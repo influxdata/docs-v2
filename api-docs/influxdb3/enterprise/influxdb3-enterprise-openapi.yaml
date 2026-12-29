@@ -26,7 +26,7 @@ info:
     name: InfluxData
     url: https://www.influxdata.com
     email: support@influxdata.com
-  x-source-hash: sha256:24c3cc46699dc72e1bbfe45f0a3d91b32ed9f7635526e0a44136a3982870f228
+  x-source-hash: sha256:6655b90e87e39ec1381f18c019fee64534c30caa4830b023938d2ac357a62e95
   x-influxdata-download-url: /openapi/influxdb3-enterprise-openapi.yaml
 servers:
   - url: https://{baseurl}
@@ -1627,8 +1627,10 @@ paths:
       operationId: PostEnterpriseBackup
       summary: Start a backup
       description: >-
-        Registers and asynchronously starts a full backup. Returns immediately with the resolved backup name and an
-        in-progress acknowledgement.
+        Registers and asynchronously starts a full or incremental backup. For an incremental backup, set `type` to
+        `incremental` and supply the name of a completed parent backup. The acknowledgement includes the resolved backup
+        name. The server checks the parent after acknowledging the request. If the parent is missing or incomplete, the
+        incremental backup may never appear in the backup status endpoint.
 
 
         Backups run asynchronously. Poll [List backups](#operation/GetEnterpriseBackup) or [Get a
@@ -1647,6 +1649,16 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CreateBackupRequest"
+            examples:
+              full:
+                value:
+                  type: full
+                  name: nightly-backup
+              incremental:
+                value:
+                  type: incremental
+                  name: nightly-backup-inc-1
+                  parent: nightly-backup
       responses:
         "202":
           description: Accepted. The backup has started.
@@ -1728,7 +1740,7 @@ paths:
       operationId: GetEnterpriseBackup
       summary: List backups
       description: >-
-        Lists all full backups.
+        Lists full backups and their nested incremental backup chains.
 
 
         Requires an admin (operator) token. Requires the upgraded storage engine (enabled with the `--use-pacha-tree`
@@ -1768,7 +1780,8 @@ paths:
       operationId: GetEnterpriseBackupByName
       summary: Get a backup
       description: >-
-        Returns a single backup's manifest.
+        Returns a single backup's manifest. The server may return `404` while a newly acknowledged backup has no
+        manifest yet.
 
 
         Requires an admin (operator) token or admin user. Requires the upgraded storage engine (enabled with the
@@ -1814,7 +1827,8 @@ paths:
       operationId: DeleteEnterpriseBackupByName
       summary: Delete a backup
       description: >-
-        Deletes a backup by name.
+        Deletes a full or incremental backup by name. Deleting a full backup also deletes its incremental backups. Set
+        `incremental=true` to delete an incremental backup and its descendants.
 
 
         Requires an admin (operator) token or admin user. Requires the upgraded storage engine (enabled with the
@@ -1830,6 +1844,13 @@ paths:
           schema:
             type: string
           description: The backup name. URL-encoded names are decoded by the server.
+        - name: incremental
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Set to `true` to delete an incremental backup and its descendants.
       responses:
         "200":
           description: Success. The backup has been deleted.
@@ -1837,6 +1858,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DeleteBackupResponse"
+        "400":
+          description: Bad request. Deleting an incremental backup requires `incremental=true`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorMessage"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2733,7 +2760,7 @@ paths:
       summary: Get a restore
       description: >-
         Reports a restore's state by `restore_id`. Reads the persisted manifest, so it works for in-flight and completed
-        restores.
+        restores. A recently acknowledged restore may return `404` until its manifest is available.
 
 
         Requires an admin (operator) token or admin user. Requires the upgraded storage engine (enabled with the
@@ -2779,7 +2806,7 @@ paths:
       operationId: DeleteEnterpriseRestoreById
       summary: Cancel a running restore
       description: >-
-        Cancels an in-flight restore by `restore_id`.
+        Requests cancellation of an in-flight restore by `restore_id`.
 
 
         Requires an admin (operator) token or admin user. Requires the upgraded storage engine (enabled with the
@@ -2876,14 +2903,22 @@ paths:
           schema:
             type: string
           description: The table name.
-        - name: windows
+        - name: window
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: The UTC start date of the window to export (for example, `2026-01-15`).
+        - name: format
           in: query
           required: false
           schema:
             type: string
-          description: |
-            Comma-separated list of window dates to export (for example, `2026-01-15,2026-01-16`).
-            If omitted, exports all available windows.
+            enum:
+              - parquet
+            default: parquet
+          description: The export file format.
       responses:
         "200":
           description: Success. Returns a tar archive containing Parquet files.
@@ -2892,6 +2927,8 @@ paths:
               schema:
                 type: string
                 format: binary
+        "400":
+          description: A required query parameter is missing or the export format is unsupported.
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -2899,7 +2936,7 @@ paths:
       x-enterprise-only: true
       summary: Export window data as Parquet
       description: |
-        Downloads compacted data for the specified windows as a tar archive containing Parquet files.
+        Downloads compacted data for the specified window as a tar archive containing Parquet files.
 
         > **Requires the upgraded storage engine**: This endpoint requires the
         > [upgraded storage engine](/influxdb3/enterprise/performance-preview/), which is the default for
@@ -2981,8 +3018,8 @@ paths:
       operationId: GetLoadcapProfiles
       summary: List load capture profiles
       description: >
-        Returns load capture profiles stored by a query-capable Enterprise node that has the upgraded storage engine
-        and an explicit `--mode` setting that includes `query`.
+        Returns load capture profiles stored by a query-capable Enterprise node that has the upgraded storage engine and
+        an explicit `--mode` setting that includes `query`.
 
 
         This endpoint requires an admin token.
@@ -3179,9 +3216,8 @@ paths:
     get:
       operationId: GetLoadcapProfileFiles
       summary: List files in a load capture profile
-      description: >
+      description: |
         Returns the name, size, and type of each file stored in a load capture profile.
-
 
         This endpoint requires an admin token.
       responses:
@@ -3219,8 +3255,8 @@ paths:
       operationId: GetLoadcapProfileFile
       summary: Download a single file from a load capture profile
       description: >
-        Downloads one anonymized file from a load capture profile---for example, `catalog.json`,
-        `queries.json.zst`, or a `.pt` write-ahead log file.
+        Downloads one anonymized file from a load capture profile---for example, `catalog.json`, `queries.json.zst`, or
+        a `.pt` write-ahead log file.
 
 
         This endpoint requires an admin token.
@@ -3371,12 +3407,15 @@ paths:
         resolves the trigger's `plugin_filename` and overwrites that file
         with the provided `content`.
 
-        This endpoint does not update triggers whose `plugin_filename` uses
-        the `gh:` prefix. To fetch updated code from the configured plugin
-        source, disable the trigger with
-        `POST /api/v3/configure/processing_engine_trigger/disable`, then
-        re-enable it with
-        `POST /api/v3/configure/processing_engine_trigger/enable`.
+        This endpoint cannot update the source of a trigger whose plugin
+        filename starts with `gh:`. To fetch updated code from the configured
+        plugin repository, use the procedure for your server version:
+
+        - In v3.12.3 and later, call `POST /api/v3/configure/processing_engine_trigger/refresh`
+          with the `db`, `trigger_name`, and `plugin_filename` query parameters.
+          Use the trigger's existing `gh:` path for `plugin_filename`.
+        - Before v3.12.3, call `POST /api/v3/configure/processing_engine_trigger/disable`,
+          then `POST /api/v3/configure/processing_engine_trigger/enable` for the same trigger.
 
         To upload a new plugin file before creating a trigger, use
         `POST /api/v3/plugins/files` instead. To update a multi-file
@@ -5437,6 +5476,12 @@ components:
         trigger_name:
           type: string
         trigger_settings:
+          description: |
+            Configuration for trigger error handling and execution behavior.
+            If omitted, the trigger runs serially and logs errors.
+          default:
+            run_async: false
+            error_behavior: log
           allOf:
             - $ref: "#/components/schemas/TriggerSettings"
         trigger_specification:
@@ -5550,20 +5595,18 @@ components:
         - trigger_specification
     TriggerSettings:
       type: object
+      description: |
+        Configuration settings for processing engine trigger error handling and execution behavior.
       properties:
         run_async:
           type: boolean
-          default: false
           description: |
             Whether invocations of the trigger can run concurrently.
             If `false`, invocations run serially--each invocation must finish before the next one starts.
-            In a cluster with multiple process nodes, the trigger runs on one process node at a time.
             If `true`, invocations can run concurrently, up to the `--async-trigger-concurrency-limit`
-            server option (default: `8`).
-            In a cluster with multiple process nodes, pending invocations are distributed across all process nodes.
+            server option (by default, unlimited).
         error_behavior:
           type: string
-          default: log
           enum:
             - log
             - retry
@@ -5577,6 +5620,9 @@ components:
             Errors identified as permanent aren't retried.
 
             - `disable`: Disable the trigger until you manually re-enable it.
+      required:
+        - run_async
+        - error_behavior
     ApiNodeSpec:
       x-enterprise-only: true
       description: |
@@ -5933,6 +5979,7 @@ components:
             metadata. Null for `query`-only captures.
     LoadCaptureFile:
       type: object
+      x-enterprise-only: true
       description: Metadata for a single file stored in a load capture profile.
       properties:
         name:
@@ -6453,14 +6500,22 @@ components:
           temp: f64
           time: time
     CreateBackupRequest:
+      oneOf:
+        - $ref: "#/components/schemas/CreateFullBackupRequest"
+        - $ref: "#/components/schemas/CreateIncrementalBackupRequest"
+      discriminator:
+        propertyName: type
+        mapping:
+          full: "#/components/schemas/CreateFullBackupRequest"
+          incremental: "#/components/schemas/CreateIncrementalBackupRequest"
+      description: Request body for starting a full or incremental backup.
+    CreateFullBackupRequest:
       type: object
-      description: Request body for starting a backup.
       properties:
         type:
           type: string
           enum:
             - full
-          description: The backup type. Only `full` backups are supported.
         name:
           type: string
           description: The backup name. Defaults to a generated name when omitted.
@@ -6473,6 +6528,31 @@ components:
       example:
         type: full
         name: nightly-backup
+        force: false
+    CreateIncrementalBackupRequest:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - incremental
+        parent:
+          type: string
+          description: The name of the parent full or incremental backup.
+        name:
+          type: string
+          description: The backup name. Defaults to a generated name when omitted.
+        force:
+          type: boolean
+          default: false
+          description: Overwrite an existing backup of the same name.
+      required:
+        - type
+        - parent
+      example:
+        type: incremental
+        parent: nightly-backup
+        name: nightly-backup-inc-1
         force: false
     CreateBackupResponse:
       type: object
@@ -6511,6 +6591,7 @@ components:
       properties:
         restore_id:
           type: string
+          format: uuid
           description: The handle used to track or cancel the restore.
         status:
           $ref: "#/components/schemas/CreateRestoreStatus"
@@ -6518,7 +6599,7 @@ components:
         - restore_id
         - status
       example:
-        restore_id: 01J8X9Z0ABCDEF
+        restore_id: af664658-3b40-4909-87f1-3aaec9cba304
         status: in_progress
     CreateRestoreStatus:
       type: string
@@ -6534,12 +6615,19 @@ components:
           description: The deleted backup name.
         type:
           $ref: "#/components/schemas/BackupKind"
+        deleted_incrementals:
+          type: array
+          description: Incremental backups deleted with this backup.
+          items:
+            type: string
       required:
         - backup_name
         - type
+        - deleted_incrementals
       example:
         backup_name: nightly-backup
         type: full
+        deleted_incrementals: []
     DeleteRequestProgressDto:
       type: object
       description: Progress tracking for a single row-delete request.
@@ -6641,13 +6729,15 @@ components:
         abort_reason: Predicate was too broad
     FullBackupListItem:
       type: object
-      description: A single backup's manifest.
+      description: A full backup and its incremental backup chain.
       properties:
         name:
           type: string
           description: The backup name.
         type:
-          $ref: "#/components/schemas/BackupKind"
+          type: string
+          enum:
+            - full
         status:
           $ref: "#/components/schemas/BackupStatus"
         created_at:
@@ -6658,6 +6748,11 @@ components:
           type: string
           format: date-time
           description: The completion timestamp. Omitted when the backup is not complete.
+        incrementals:
+          type: array
+          description: Incremental backups in this chain.
+          items:
+            $ref: "#/components/schemas/IncrementalBackupListItem"
         total_files:
           type: integer
           format: int64
@@ -6671,6 +6766,7 @@ components:
         - type
         - status
         - created_at
+        - incrementals
         - total_files
         - total_size_bytes
       example:
@@ -6679,12 +6775,51 @@ components:
         status: completed
         created_at: "2025-06-16T02:00:00Z"
         completed_at: "2025-06-16T02:05:30Z"
+        incrementals: []
         total_files: 128
         total_size_bytes: 524288000
+    IncrementalBackupListItem:
+      type: object
+      description: A single incremental backup's manifest.
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - incremental
+        status:
+          $ref: "#/components/schemas/BackupStatus"
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+          description: The completion timestamp. Omitted when the backup is not complete.
+        total_files:
+          type: integer
+          format: int64
+        total_size_bytes:
+          type: integer
+          format: int64
+      required:
+        - name
+        - type
+        - status
+        - created_at
+        - total_files
+        - total_size_bytes
     GetBackupResponse:
-      allOf:
+      oneOf:
         - $ref: "#/components/schemas/FullBackupListItem"
-      description: A single backup's manifest. Only full backups are returned.
+        - $ref: "#/components/schemas/IncrementalBackupListItem"
+      discriminator:
+        propertyName: type
+        mapping:
+          full: "#/components/schemas/FullBackupListItem"
+          incremental: "#/components/schemas/IncrementalBackupListItem"
+      description: A full or incremental backup's manifest.
     GetRestoreResponse:
       type: object
       description: The status of a single restore.
@@ -6722,7 +6857,7 @@ components:
         - total_files
         - total_size_bytes
       example:
-        restore_id: 01J8X9Z0ABCDEF
+        restore_id: af664658-3b40-4909-87f1-3aaec9cba304
         backup_name: nightly-backup
         status: in_progress
         created_at: "2025-06-16T03:00:00Z"
@@ -6750,7 +6885,7 @@ components:
       properties:
         backups:
           type: array
-          description: All full backups.
+          description: Full backups with nested incremental backup chains.
           items:
             $ref: "#/components/schemas/FullBackupListItem"
       required:
