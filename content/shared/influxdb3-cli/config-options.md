@@ -2929,13 +2929,18 @@ The server checks each install request against the allowlist, including the
 dependencies that the request brings in.
 A node without this option doesn't check installs.
 
+For setup steps and an example file, see
+[Limit packages with an allowlist](/influxdb3/enterprise/admin/processing-engine/manage-python-packages/#limit-packages-with-an-allowlist).
+
 To set where packages come from, use `--index-url`, or `--no-index` with
 `--find-links`.
 Without an index option, pip uses its default index, which is usually
 [PyPI](https://pypi.org).
 
 Each entry names a package from that source.
-List every package that an install can bring in, including dependencies.
+The file must also list the dependencies of each package.
+To list them, see
+[Find transitive dependencies](/influxdb3/enterprise/admin/processing-engine/manage-python-packages/#find-transitive-dependencies).
 Other content, such as `-r`, `-c`, `-e`, or an entry with a URL, a path, extras,
 or an environment marker, stops the scheduler node at startup.
 
@@ -2943,33 +2948,18 @@ or an environment marker, stops the scheduler node at startup.
   version range, and a bare name allows any version.
 - In _hash mode_, which applies when any entry has a `--hash` option or the
   file sets `--require-hashes`, every entry must have at least one hash.
-  Pin each entry to one version (`name==version`).
-
-```text
---index-url https://pypi.org/simple
---only-binary :all:
-requests>=2.32,<3
-certifi
-charset-normalizer
-idna
-urllib3
-```
 
 The node that runs the Processing Engine scheduler (`pe-scheduler`, `process`,
 or `all` in its [`--mode`](#mode)) reads the file once at startup and publishes
 it to the object store.
-Every other Processing Engine node with this option enforces the published
-allowlist.
-On those nodes, the option needs a value, but the server doesn't read the file
-and the path doesn't have to exist.
-To change the allowlist, update the file on the scheduler node and restart that
-node.
+Every Processing Engine node with this option, including the scheduler node,
+checks installs against the published allowlist.
+The option requires a non-empty value on every node, but only a scheduler node
+reads the file.
 
 The scheduler node doesn't start if the file can't be read or parsed.
 No node starts if you set this option with `--disable-package-management` or
 `--package-manager disabled`.
-
-For setup steps, see [Limit packages with an allowlist](/influxdb3/enterprise/admin/processing-engine/manage-python-packages/#limit-packages-with-an-allowlist).
 
 With an allowlist, the server responds to install requests as follows:
 

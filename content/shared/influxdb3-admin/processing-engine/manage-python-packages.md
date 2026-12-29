@@ -48,6 +48,8 @@ The file uses one of two modes:
 - **Hash**: Each entry pins one version and lists the hashes of the allowed files, such as `requests==2.34.2 --hash=sha256:<hash>`.
   If any entry has a hash, every entry must have one.
 
+To turn on the allowlist:
+
 1. Create the allowlist file.
    Set a package index, and then list each package **and its dependencies**.
    To get the full list, see [Find transitive dependencies](#find-transitive-dependencies).
@@ -67,6 +69,7 @@ The file uses one of two modes:
    `pip` downloads build tools for source packages, and the server doesn't check those tools against the allowlist.
 
 2. Copy the file to the scheduler node, which is the node with `pe-scheduler`, `process`, or `all` in its `--mode`.
+   Worker nodes don't need the file.
 
 3. Add `--plugin-package-allowlist` to the `influxdb3 serve` command on the scheduler node and on every worker node (`--mode pe-worker`):
 
@@ -75,12 +78,22 @@ The file uses one of two modes:
    ```
 
    Replace {{% code-placeholder-key %}}`ALLOWLIST_FILE`{{% /code-placeholder-key %}} with the path to the allowlist file.
-   On a worker node, the option needs a value, but the server doesn't read the file and the path doesn't have to exist.
+   On a worker node, the server doesn't read the file, so the path doesn't have to exist on that node.
+   The value can't be empty.
+   A node with an empty value doesn't start.
 
-4. Restart the scheduler node, and then restart the worker nodes.
+4. Restart the scheduler node and every worker node.
+   A node applies the option only when it starts.
 
-To change the allowlist, update the file on the scheduler node, and then restart that node.
-Worker nodes use the new allowlist for the next install, without a restart.
+5. Check each node's log to confirm that the allowlist is on:
+
+   - The scheduler node logs `plugin package allowlist published` with the SHA-256 hash of the file.
+   - Every node with the option logs `--plugin-package-allowlist is set; install requests are checked against the published package allowlist`.
+
+   A node that logs `--plugin-package-allowlist is not set` doesn't check installs.
+
+To change the allowlist later, update the file on the scheduler node, and then restart only the scheduler node.
+Worker nodes read the published allowlist for each install, so they don't need a restart.
 
 To turn off the allowlist, restart the scheduler node and every worker node without the option.
 
@@ -88,23 +101,20 @@ The allowlist doesn't check or remove packages that are already installed.
 
 For additional information, see [`--plugin-package-allowlist`](/influxdb3/enterprise/reference/config-options/#plugin-package-allowlist).
 
-### How nodes share the allowlist {#how-nodes-share-the-allowlist metadata="v3.13+"}
+### How nodes share the allowlist
 
-When the scheduler node starts, it reads the file and publishes the allowlist to the object store.
-Worker nodes check each install against the published allowlist.
+When a scheduler node starts with the option, it reads the file and publishes the allowlist to the object store.
+Every node with the option, including the scheduler node, checks each install against the published allowlist.
 
 - **No published allowlist**: A worker node with the option rejects every install with `503 Service Unavailable` until the scheduler node publishes an allowlist.
 - **Worker node without the option**: The node doesn't check installs, even if an allowlist is published.
 - **Scheduler node without the option**: The node doesn't check its own installs.
   The published allowlist stays in the object store, and worker nodes with the option keep enforcing it.
 - **More than one scheduler node**: The last scheduler node to start with the option replaces the published allowlist.
-  An ingest, query, or compact node with a plugin directory is also a scheduler node.
-  The Docker images and the DEB and RPM packages [set a plugin directory by default](/influxdb3/enterprise/admin/processing-engine/enable-disable/#default-behavior-by-deployment-type).
 
 ### Find transitive dependencies
 
-In version range mode, the allowlist must include the dependencies of each package, and the dependencies of those dependencies.
-Use [`uv`](https://docs.astral.sh/uv/) to find them:
+Use [`uv`](https://docs.astral.sh/uv/) to list a package and all of its dependencies for a version range allowlist:
 
 1. Create a file named `packages.txt` with the index options and the packages that users need:
 
