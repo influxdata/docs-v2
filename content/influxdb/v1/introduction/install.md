@@ -187,13 +187,23 @@ brew install influxdb@1
 
 {{% note %}}
 ##### Multiple versions of InfluxDB with Homebrew
-Installing both InfluxDB 1 and InfluxDB 2 with Homebrew
-can result in unexpected path and naming conflicts.
-You can always run the desired version by specifying the full path:
+
+Both versioned formulas must be installed to run the examples below.
+If you already installed `influxdb@1`, run `brew install influxdb@2` to add InfluxDB 2.
+The unversioned `influxdb` formula installs InfluxDB 3.
+
+Use `brew --prefix` to locate the `influxd` binary for each version.
+
+**InfluxDB 1**
 
 ```sh
-/usr/local/opt/influxdb/bin/influxd version
-/usr/local/opt/influxdb@1/bin/influxd version
+"$(brew --prefix influxdb@1)/bin/influxd" version
+```
+
+**InfluxDB 2**
+
+```sh
+"$(brew --prefix influxdb@2)/bin/influxd" version
 ```
 
 {{% /note %}}

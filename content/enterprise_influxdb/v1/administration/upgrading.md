@@ -10,11 +10,7 @@ menu:
     parent: Administration
 ---
 
-> [!Warning]
-> Do not install or upgrade to InfluxDB Enterprise 1.13.1.
-> Install or upgrade directly to 1.13.2.
-
-To successfully perform a rolling upgrade of InfluxDB Enterprise clusters to {{< latest-patch >}}, complete the following steps:
+**For a rolling upgrade, skip InfluxDB Enterprise 1.13.1 and upgrade your cluster directly to {{< latest-patch >}}.**
 
 1. [Back up your cluster](#back-up-your-cluster).
 2. [Upgrade meta nodes](#upgrade-meta-nodes).
