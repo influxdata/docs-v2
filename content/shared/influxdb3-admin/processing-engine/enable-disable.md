@@ -1,5 +1,5 @@
 The Processing Engine activates when [`--plugin-dir`](/influxdb3/version/reference/config-options/#plugin-dir) or `INFLUXDB3_PLUGIN_DIR` is configured.
-When not configured, the Python environment and PyO3 bindings aren't initialized, and the server runs without Processing Engine functionality.
+When neither is configured, the server runs without the Processing Engine and doesn't initialize the Python environment or PyO3 bindings.
 
 {{% show-in "enterprise" %}}
 ## Process mode and `--plugin-dir`
@@ -141,4 +141,4 @@ When the Processing Engine is disabled:
 - Plugin-related operations return a "No plugin directory configured" error
 - The server runs with reduced resource usage
 
-This is useful for deployments that don't require plugin functionality and want a minimal server footprint.
+This is useful for deployments that don't require plugin support and want a minimal server footprint.
