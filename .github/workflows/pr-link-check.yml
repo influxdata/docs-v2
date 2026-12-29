@@ -151,7 +151,7 @@ jobs:
             "https://api.github.com/repos/influxdata/docs-v2/releases/tags/link-checker-v1.5.0"
 
           # Extract download URL for linux binary
-          DOWNLOAD_URL=$(jq -r '.assets[] | select(.name | test("link-checker.*linux")) | .url' link-checker-info.json)
+          DOWNLOAD_URL=$(jq -r '.assets[] | select(.name == "link-checker-linux-x86_64") | .url' link-checker-info.json)
 
           if [[ "$DOWNLOAD_URL" == "null" || -z "$DOWNLOAD_URL" ]]; then
             echo "❌ No linux binary found in release"
@@ -163,7 +163,10 @@ jobs:
           echo "📥 Downloading: $DOWNLOAD_URL"
           curl -L -H "Accept: application/octet-stream" \
             -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-            -o link-checker "$DOWNLOAD_URL"
+            -o link-checker-linux-x86_64 "$DOWNLOAD_URL"
+
+          sha256sum -c .ci/link-checker/link-checker-linux-x86_64.sha256
+          mv link-checker-linux-x86_64 link-checker
 
           chmod +x link-checker
           ./link-checker --version

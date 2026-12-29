@@ -1,90 +1,166 @@
+# Requires a pr-preview Environment restricted to the master branch.
+# Set its AWS_PR_PREVIEW_ROLE_ARN and AWS_ACCOUNT_ID variables for the staging role.
 name: Cleanup Stale Previews
 
 on:
   schedule:
-    # Run every Sunday at midnight UTC
     - cron: '0 0 * * 0'
-  workflow_dispatch: # Allow manual trigger
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List candidates without deleting preview files
+        type: boolean
+        default: true
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  cleanup:
+  inventory:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    environment: pr-preview
     permissions:
       contents: read
-      id-token: write # required for AWS OIDC
+      pull-requests: read
+      id-token: write
+    outputs:
+      numbers: ${{ steps.plan.outputs.numbers }}
+    env:
+      STAGING_BUCKET: ${{ secrets.STAGING_BUCKET }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
     steps:
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - name: Checkout trusted cleanup instructions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          role-to-assume: ${{ secrets.AWS_PR_PREVIEW_ROLE_ARN }}
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/preview-lifecycle.js
+            .github/scripts/preview-comment.js
+            package.json
+          sparse-checkout-cone-mode: false
+      - name: Validate AWS account configuration
+        env:
+          EXPECTED_AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+        run: |
+          if ! [[ "$EXPECTED_AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]; then
+            echo "Set the pr-preview Environment variable AWS_ACCOUNT_ID to the expected 12-digit account ID." >&2
+            exit 1
+          fi
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_PR_PREVIEW_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-
-      - name: Get open PR numbers
-        id: open-prs
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          role-duration-seconds: 900
+          role-session-name: preview-inventory-${{ github.run_id }}-${{ github.run_attempt }}
+          unset-current-credentials: true
+      - name: Plan closed preview cleanup from all PR pages
+        id: plan
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const { data: prs } = await github.rest.pulls.list({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-            });
-            const prNumbers = prs.map((pr) => pr.number);
-            core.setOutput('numbers', JSON.stringify(prNumbers));
-            console.log(`Open PRs: ${prNumbers.join(', ')}`);
+            const { planPreviewCleanup } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            const numbers = await planPreviewCleanup(github, context, process.env);
+            core.setOutput('numbers', JSON.stringify(numbers));
+            core.info(`Cleanup candidates: ${numbers.join(', ') || 'none'}`);
 
-      - name: Remove stale preview prefixes
+  cleanup:
+    needs: inventory
+    if: needs.inventory.outputs.numbers != '[]' && github.ref == 'refs/heads/master'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        pr: ${{ fromJSON(needs.inventory.outputs.numbers) }}
+    runs-on: ubuntu-latest
+    environment: pr-preview
+    concurrency:
+      group: preview-write-${{ matrix.pr }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    env:
+      PR_NUMBER: ${{ matrix.pr }}
+      STAGING_BUCKET: ${{ secrets.STAGING_BUCKET }}
+      CF_DISTRIBUTION_ID: ${{ secrets.STAGING_CF_DISTRIBUTION_ID }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+    steps:
+      - name: Checkout trusted cleanup instructions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/preview-lifecycle.js
+            .github/scripts/preview-comment.js
+            package.json
+          sparse-checkout-cone-mode: false
+      - name: Validate AWS account configuration
         env:
-          OPEN_PRS: ${{ steps.open-prs.outputs.numbers }}
-          STAGING_BUCKET: ${{ secrets.STAGING_BUCKET }}
+          EXPECTED_AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
         run: |
-          PREFIXES=$(aws s3api list-objects-v2 \
-            --bucket "$STAGING_BUCKET" \
-            --prefix 'pr-preview/' \
-            --delimiter '/' \
-            --query 'CommonPrefixes[].Prefix' \
-            --output text)
-
-          REMOVED=0
-          INVALIDATION_PATHS=()
-
-          for prefix in $PREFIXES; do
-            PR_NUM=$(echo "$prefix" | grep -oP 'pr-preview/pr-\K\d+')
-
-            # Validate PR_NUM is numeric to prevent injection
-            if ! [[ "$PR_NUM" =~ ^[0-9]+$ ]]; then
-              echo "Skipping unrecognized prefix: $prefix"
-              continue
-            fi
-
-            if ! jq -e --argjson n "$PR_NUM" 'index($n) != null' <<< "$OPEN_PRS" > /dev/null; then
-              echo "Removing stale preview: $prefix (PR #$PR_NUM is closed)"
-              aws s3 rm "s3://${STAGING_BUCKET}/${prefix}" --recursive
-              INVALIDATION_PATHS+=("/${prefix}*")
-              REMOVED=$((REMOVED + 1))
-            else
-              echo "Keeping preview: $prefix (PR #$PR_NUM is open)"
-            fi
-          done
-
-          if [ "$REMOVED" -gt 0 ]; then
-            aws cloudfront create-invalidation \
-              --distribution-id "${{ secrets.STAGING_CF_DISTRIBUTION_ID }}" \
-              --paths "${INVALIDATION_PATHS[@]}"
-            echo "Cleaned up $REMOVED stale preview(s)"
-          else
-            echo "No stale previews to clean up"
+          if ! [[ "$EXPECTED_AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]; then
+            echo "Set the pr-preview Environment variable AWS_ACCOUNT_ID to the expected 12-digit account ID." >&2
+            exit 1
           fi
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_PR_PREVIEW_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          role-duration-seconds: 900
+          role-session-name: preview-sweep-${{ matrix.pr }}-${{ github.run_id }}-${{ github.run_attempt }}
+          unset-current-credentials: true
+      - name: Recheck PR state before removing a preview
+        id: cleanup
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { cleanupPreview } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            const removed = await cleanupPreview(github, context, process.env);
+            await core.summary.addRaw(`PR #${process.env.PR_NUMBER}: ${process.env.DRY_RUN === 'true' ? 'dry run; no files deleted' : removed ? 'removed' : 'kept'}`).write();
 
-          echo "removed=$REMOVED" >> "$GITHUB_OUTPUT"
-        id: remove
-
-      - name: Report cleanup summary
-        if: always()
-        run: |
-          echo "## Stale Preview Cleanup Summary" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Removed: ${{ steps.remove.outputs.removed || '0' }}" >> "$GITHUB_STEP_SUMMARY"
+  comment:
+    needs: [inventory, cleanup]
+    if: always() && needs.inventory.result == 'success' && needs.inventory.outputs.numbers != '[]' && github.ref == 'refs/heads/master'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        pr: ${{ fromJSON(needs.inventory.outputs.numbers) }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: preview-write-${{ matrix.pr }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ matrix.pr }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+    steps:
+      - name: Checkout trusted comment cleanup instructions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/preview-lifecycle.js
+            .github/scripts/preview-comment.js
+            package.json
+          sparse-checkout-cone-mode: false
+      - name: Remove closed preview bot comments
+        id: comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { removeClosedPreviewComments } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-lifecycle.js`);
+            if (process.env.DRY_RUN !== 'true') await removeClosedPreviewComments(github, context, process.env);

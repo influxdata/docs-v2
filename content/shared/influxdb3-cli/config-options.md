@@ -2052,6 +2052,13 @@ pruning for every table, as
 For a generation over the limit, queries return the same results but scan all of
 its files in the queried time range.
 
+This option applies to clusters that use the Parquet engine.
+On a cluster that uses the
+[upgraded storage engine](/influxdb3/enterprise/reference/internals/storage-engine/),
+`system.compacted_data` lists the `generation_detail_size_bytes` column, but
+queries to the table fail with
+`this node is not setup to run compaction or consume compacted data`.
+
 To choose a size, query the `generation_detail_size_bytes` column of the
 `system.compacted_data` table.
 Queries to this table must filter on `table_name`.

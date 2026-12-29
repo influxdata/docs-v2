@@ -27,6 +27,7 @@ function sanitizeForCodeBlock(text, maxLength = 1000) {
  * @param {string[]} [options.pages] - Array of changed page URLs (for success; deep links only — the full site deploys regardless)
  * @param {string} [options.buildTime] - Build duration string (for success)
  * @param {string} [options.errorMessage] - Error message (for failed)
+ * @param {string} [options.deploymentRunUrl] - Trusted controller run URL for a deployment failure
  * @param {string} [options.skipReason] - Skip reason (for skipped)
  * @returns {string} - Markdown comment body
  */
@@ -37,6 +38,7 @@ export function generatePreviewComment(options) {
     pages, // Array of changed page URLs (for success)
     buildTime, // Build duration string (for success)
     errorMessage, // Error message (for failed)
+    deploymentRunUrl,
     skipReason, // Skip reason (for skipped)
   } = options;
 
@@ -88,9 +90,9 @@ export function generatePreviewComment(options) {
       body += `|--------|----------|\n`;
       body += `| **Result** | ❌ FAILED |\n`;
       body += `| **Failed** | ${timestamp} |\n\n`;
-      body += `### Build Error\n\n`;
+      body += `### ${deploymentRunUrl ? 'Deployment error' : 'Build Error'}\n\n`;
       body += `\`\`\`\n${sanitizeForCodeBlock(errorMessage)}\n\`\`\`\n\n`;
-      body += `[View workflow logs](https://github.com/influxdata/docs-v2/actions)`;
+      body += `[View workflow logs](${deploymentRunUrl || 'https://github.com/influxdata/docs-v2/actions'})`;
       break;
 
     case 'skipped':

@@ -6,7 +6,8 @@ How you back up and restore that data depends on your storage engine:
 - **Enterprise on the upgraded storage engine** (the default for new
   clusters, or after running the storage engine upgrade with
   `--upgrade-pacha-tree`): use the
-  built-in [`influxdb3` backup and restore commands](#back-up-and-restore-with-the-influxdb3-cli).
+  built-in [`influxdb3` backup and restore commands](#back-up-and-restore-with-the-influxdb3-cli)
+  or [HTTP API](#back-up-and-restore-with-the-http-api).
   This is the recommended path on the upgraded engine.
 - **Enterprise on the Parquet engine** (clusters that started on 3.10 or
   earlier that have not run the storage engine upgrade): use the
@@ -93,6 +94,8 @@ The backup and restore subcommands map to the
 `/api/v3/enterprise/backup[/{name}]` and `/api/v3/enterprise/restore[/{id}]` HTTP
 API endpoints. For complete command syntax and flags, see the
 [`influxdb3` CLI reference](/influxdb3/version/reference/cli/influxdb3/).
+For HTTP requests, see the
+[HTTP API examples](#back-up-and-restore-with-the-http-api).
 
 ### Create a backup
 
@@ -158,9 +161,14 @@ influxdb3 status backup --name inc-1
 influxdb3 create backup --name inc-2 --incremental --parent inc-1
 ```
 
-Restoring an incremental backup walks the parent chain back to the full
-backup and produces a complete restore--you don't need to restore each link
-in the chain separately.
+To restore an incremental backup, select the backup at the desired cutoff.
+InfluxDB follows its parent chain back to the full backup automatically.
+
+> [!Warning]
+> On InfluxDB 3 Enterprise v3.11.11 and v3.12.4, an in-place incremental
+> restore can report `completed` and still omit rows that were persisted in
+> the selected incremental backup and awaiting compaction at the cutoff.
+> Query the restored data and verify that the expected rows are present.
 
 Deleting an incremental backup also deletes every incremental backup that
 depends on it:
@@ -235,16 +243,180 @@ restored state still references.
 > `GET /api/v3/enterprise/restore/{id}`.
 
 > [!Warning]
-> #### Row deletes may persist across restores
+> #### Verify pending row deletes after a restore {#row-deletes-may-persist-across-restores}
 >
-> Backup doesn't currently pick up row-delete state files in object storage,
-> so row deletes may persist across a restore.
+> Incremental backups created by InfluxDB 3 Enterprise v3.11.11 or v3.12.4
+> can omit row-delete requests that were pending at the backup cutoff.
+> When you restore such a backup chain into a fresh object store, rows targeted
+> by those requests can reappear.
+> A newer restore binary can't recover delete state missing from the backup chain.
 
 ### Disaster recovery
 
 To recover into a new object store, copy the backup directory
 `{cluster_id}/backups/{name}/` into an empty object store that uses the **same
 cluster ID and node ID** as the original deployment, then restart the node(s).
+For an incremental restore, copy the full backup and every incremental in the
+selected backup's parent chain.
+After restoring, query for rows targeted by any deletes that were pending at
+the backup cutoff.
+
+## Back up and restore with the HTTP API
+
+Use the Enterprise HTTP API to script these operations against a compactor node.
+For request parameters and response schemas, see the
+[Backup and restore API reference](/influxdb3/enterprise/api/backup-and-restore/).
+The [CLI requirements](#back-up-and-restore-with-the-influxdb3-cli) for the
+storage engine, node role, and authentication also apply to these endpoints.
+In the following examples, set `HOST_URL` to the compactor node URL and
+`AUTH_TOKEN` to an admin token:
+
+```bash
+export HOST_URL="http://localhost:8181"
+export AUTH_TOKEN="YOUR_ADMIN_TOKEN"
+```
+
+### Create and inspect backups with the API
+
+Send `type: full` to create a full backup.
+The request returns HTTP `202` immediately with the resolved backup name and
+`in_progress` status:
+
+```bash
+curl --request POST "$HOST_URL/api/v3/enterprise/backup" \
+  --header "Authorization: Bearer $AUTH_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{"type":"full","name":"base"}'
+```
+
+```json
+{"backup_name":"base","status":"in_progress"}
+```
+
+Poll the backup by name until its `status` is `completed` before using it as
+an incremental backup's parent. The status endpoint can return `404` before
+the backup is visible.
+
+```bash
+curl --request GET "$HOST_URL/api/v3/enterprise/backup/base" \
+  --header "Authorization: Bearer $AUTH_TOKEN"
+```
+
+When the full backup finishes, the response has `status: completed`:
+
+```json
+{
+  "name": "base",
+  "type": "full",
+  "status": "completed",
+  "created_at": "2026-10-03T10:00:00Z",
+  "completed_at": "2026-10-03T10:02:00Z",
+  "total_files": 128,
+  "total_size_bytes": 524288000,
+  "incrementals": []
+}
+```
+
+Create an incremental backup with `type: incremental` and the completed
+parent's name:
+
+```bash
+curl --request POST "$HOST_URL/api/v3/enterprise/backup" \
+  --header "Authorization: Bearer $AUTH_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{"type":"incremental","name":"inc-1","parent":"base"}'
+```
+
+The `202` response acknowledges the request. The server checks the parent in
+the background. If the parent is missing, the incremental backup might never
+appear. Check the parent and poll `GET /api/v3/enterprise/backup/inc-1` until
+the incremental backup reports `completed`.
+To list all full backups and their incremental chains, request the collection:
+
+```bash
+curl --request GET "$HOST_URL/api/v3/enterprise/backup" \
+  --header "Authorization: Bearer $AUTH_TOKEN"
+```
+
+### Restore and inspect restores with the API
+
+Pass a completed full or incremental backup name to start a restore.
+The request returns HTTP `202` with a `restore_id` for status checks:
+
+```bash
+curl --request POST "$HOST_URL/api/v3/enterprise/restore" \
+  --header "Authorization: Bearer $AUTH_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{"backup_name":"inc-1"}'
+```
+
+```json
+{"restore_id":"af664658-3b40-4909-87f1-3aaec9cba304","status":"in_progress"}
+```
+
+Set `RESTORE_ID` to the returned ID and use it to check status.
+The endpoint can return `404` before the restore is visible.
+
+```bash
+curl --request GET \
+  "$HOST_URL/api/v3/enterprise/restore/$RESTORE_ID" \
+  --header "Authorization: Bearer $AUTH_TOKEN"
+```
+
+The status response reports the source `backup_name`, progress counts, and
+`in_progress`, `completed`, or `failed` status.
+For an in-place incremental restore on InfluxDB 3 Enterprise v3.11.11 or
+v3.12.4, verify the restored rows even when the status is `completed`.
+To request cancellation while the restore is running, send a separate
+`DELETE` request. An accepted cancellation returns HTTP `204` with no body.
+A completed or unknown restore returns `404`.
+
+```bash
+curl --request DELETE \
+  "$HOST_URL/api/v3/enterprise/restore/$RESTORE_ID" \
+  --header "Authorization: Bearer $AUTH_TOKEN"
+```
+
+To list restores, request the restore collection:
+
+```bash
+curl --request GET "$HOST_URL/api/v3/enterprise/restore" \
+  --header "Authorization: Bearer $AUTH_TOKEN"
+```
+
+### Delete or cancel backups with the API
+
+Run these examples only after you finish using the backups. Deleting the
+full backup also deletes its incremental chain. To delete an incremental
+backup and its descendants while keeping its parent, add
+`?incremental=true`:
+
+```bash
+curl --request DELETE \
+  "$HOST_URL/api/v3/enterprise/backup/inc-1?incremental=true" \
+  --header "Authorization: Bearer $AUTH_TOKEN"
+```
+
+To delete the full backup and any remaining incremental backups, delete
+the parent by name:
+
+```bash
+curl --request DELETE "$HOST_URL/api/v3/enterprise/backup/base" \
+  --header "Authorization: Bearer $AUTH_TOKEN"
+```
+
+Both delete responses include a `deleted_incrementals` array with the names
+removed by the cascade. The array excludes the backup named in the request.
+
+To cancel a separate in-progress backup, send its name in the JSON body of
+`DELETE /api/v3/enterprise/backup`:
+
+```bash
+curl --request DELETE "$HOST_URL/api/v3/enterprise/backup" \
+  --header "Authorization: Bearer $AUTH_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{"name":"backup-in-progress"}'
+```
 
 {{% /show-in %}}
 

@@ -122,6 +122,9 @@
       {{ $schema := partial "api/resolve-schema.html" (dict "schema" . "spec" $spec) }}
       {{ if $schema.example }}
         {{ $bodyFlag = printf "--data-raw '%s'" (jsonify $schema.example) }}
+      {{ else if $schema.oneOf }}
+        {{ $value := partial "api/example-value.html" (dict "schema" $schema "name" "body" "spec" $spec "depth" 0) }}
+        {{ $bodyFlag = printf "--data-raw '%s'" (jsonify $value) }}
       {{ else if $schema.properties }}
         {{/* Build example JSON from schema properties */}}
         {{ $bodyObj := dict }}
