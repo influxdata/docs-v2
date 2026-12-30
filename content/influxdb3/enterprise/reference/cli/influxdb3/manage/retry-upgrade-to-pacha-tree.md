@@ -72,6 +72,9 @@ To reset the failed upgrade and resume the migration, follow these steps:
 1. [Query `system.upgrade_parquet_node`](/influxdb3/enterprise/admin/query-system-data/#query-storage-engine-tables)
    and check `last_message` for the file and error.
 2. Fix the cause of the conversion failure.
+   If the error is `table <ID> (db <ID>) not found in catalog` or
+   `database <ID> not found in catalog`, the table or database was hard-deleted.
+   Install v3.11.12, v3.12.5, or later, which skips these files.
 3. Restart each affected ingest node to retry its files.
 4. Run `influxdb3 manage retry-upgrade-to-pacha-tree` as shown in the [example](#example).
    If the command reports that an ingest node still lists unconverted files,

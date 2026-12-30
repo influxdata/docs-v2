@@ -6,6 +6,46 @@
 > All updates to Core are automatically included in Enterprise.
 > The Enterprise sections below only list updates exclusive to Enterprise.
 
+## v3.12.5 {date="2026-12-30"}
+
+<!-- Written from the influxdb_pro v3.12.5 tag (4f8ebe8eef), compared with v3.12.4 (8ddf93d3c1). Core had no v3.12.5 tag on 2026-12-30. -->
+
+### Core
+
+No adjustments in this release.
+Core remains on v3.12.4.
+
+### Enterprise
+
+#### Bug fixes
+
+- **Storage engine upgrade failed after a table was deleted**: The upgrade now skips Parquet files whose table or database was hard-deleted before or during the upgrade, and counts them in the new `conversion_table_dropped` column of [`system.upgrade_parquet_node`](/influxdb3/enterprise/admin/query-system-data/#query-storage-engine-tables).
+  Previously, an ingest node couldn't convert these files, so the cluster upgrade failed.
+  To resume an upgrade that already failed, install this release on your ingest nodes, and then follow the [retry procedure](/influxdb3/enterprise/reference/cli/influxdb3/manage/retry-upgrade-to-pacha-tree/#retry-after-an-ingest-conversion-failure).
+- **Storage engine upgrade slowed down on nodes with many Parquet files**: An ingest node now saves its list of converted files about once a minute, or less often if saving is slow.
+  Previously, it rewrote the whole list after every file, so each file took longer as the list grew.
+- Other bug fixes and performance improvements
+
+## v3.11.12 {date="2026-12-30"}
+
+<!-- Written from the influxdb_pro v3.11.12 tag (d602cd0dee), compared with v3.11.11 (36dfdcc25c). Core had no v3.11.12 tag on 2026-12-30. -->
+
+### Core
+
+No adjustments in this release.
+Core remains on v3.11.11.
+
+### Enterprise
+
+#### Bug fixes
+
+- **Storage engine upgrade failed after a table was deleted**: The upgrade now skips Parquet files whose table or database was hard-deleted before or during the upgrade, and counts them in the new `conversion_table_dropped` column of [`system.upgrade_parquet_node`](/influxdb3/enterprise/admin/query-system-data/#query-storage-engine-tables).
+  Previously, an ingest node couldn't convert these files, so the cluster upgrade failed.
+  To resume an upgrade that already failed, install this release on your ingest nodes, and then follow the [retry procedure](/influxdb3/enterprise/reference/cli/influxdb3/manage/retry-upgrade-to-pacha-tree/#retry-after-an-ingest-conversion-failure).
+- **Storage engine upgrade slowed down on nodes with many Parquet files**: An ingest node now saves its list of converted files about once a minute, or less often if saving is slow.
+  Previously, it rewrote the whole list after every file, so each file took longer as the list grew.
+- Other bug fixes and performance improvements
+
 ## v3.12.4 {date="2026-12-17"}
 
 <!-- Written from the influxdb_pro v3.12.4 tag (8ddf93d3c1), compared with v3.12.3 (f1be18d166). Core v3.12.4 is the influxdb tag at 4f12e593bd. -->

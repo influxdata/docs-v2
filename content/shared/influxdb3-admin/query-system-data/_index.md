@@ -331,8 +331,8 @@ A `stalled` value of `true` means the upgrade has stopped making progress;
 `stalled_since` reports when it stopped.
 Check `last_progress_at` for the last time the upgrade advanced and `restarts`
 for how many times the compactor restarted during the upgrade.
-The `conversion_*` and `import_*` columns report conversion and import
-progress.
+Except for `conversion_table_dropped`, the `conversion_*` and `import_*` columns
+report conversion and import progress.
 These columns are null on `ingest` rows.
 
 Starting in v3.11.8 and v3.12.2, if a Parquet file fails every conversion attempt,
@@ -340,6 +340,13 @@ the `status` column of the node's `ingest` row is `failed`.
 The `last_message` column identifies the file and its error.
 To resume the upgrade, follow the
 [retry procedure](/influxdb3/enterprise/reference/cli/influxdb3/manage/retry-upgrade-to-pacha-tree/#retry-after-an-ingest-conversion-failure).
+
+Starting in v3.11.12 and v3.12.5, the `conversion_table_dropped` column of an
+`ingest` row counts the Parquet files that the upgrade skipped because their
+table or database was hard-deleted.
+Skipped files don't block the upgrade.
+The column is null on `compactor` rows, and on `ingest` rows if an earlier
+release last saved the node's upgrade progress.
 
 **Query telemetry** — the query telemetry endpoint provides detailed
 execution statistics for analyzing query performance:
