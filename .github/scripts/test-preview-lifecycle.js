@@ -686,9 +686,9 @@ test('sticky comments update only the Actions bot comment and skip closed or sup
 });
 
 async function closePreview(scenario, env) {
-  const script = workflow('pr-preview-close.yml').jobs.cleanup.steps.find(
-    (entry) => entry.id === 'cleanup'
-  ).with.script;
+  const script = workflow(
+    'pr-preview-close-controller.yml'
+  ).jobs.cleanup.steps.find((entry) => entry.id === 'cleanup').with.script;
   const outputs = {};
   await new AsyncFunction('github', 'context', 'core', 'process', script)(
     scenario.github,
@@ -726,12 +726,12 @@ test('trusted close cleanup deletes only the API-confirmed closed PR prefix', as
       '/pr-preview/pr-123/*',
     ],
   ]);
-  const close = workflow('pr-preview-close.yml');
-  assert.deepEqual(close.on.pull_request_target.types, ['closed']);
+  const close = workflow('pr-preview-close-controller.yml');
+  assert.deepEqual(close.on.workflow_run.types, ['completed']);
   assert.equal(close.jobs.cleanup.environment, 'pr-preview');
   assert.equal(
     close.jobs.cleanup.concurrency.group,
-    'preview-write-${{ github.event.number }}'
+    'preview-write-${{ needs.admit.outputs.pr-number }}'
   );
   assert.equal(close.jobs.cleanup.concurrency['cancel-in-progress'], false);
 });
@@ -844,9 +844,9 @@ test('scheduled cleanup dry runs never delete and rechecks a candidate reopened 
 });
 
 async function closeComments(scenario, env) {
-  const script = workflow('pr-preview-close.yml').jobs.comment.steps.find(
-    (entry) => entry.id === 'comment'
-  ).with.script;
+  const script = workflow(
+    'pr-preview-close-controller.yml'
+  ).jobs.comment.steps.find((entry) => entry.id === 'comment').with.script;
   await new AsyncFunction('github', 'context', 'process', script)(
     scenario.github,
     scenario.context,
@@ -882,7 +882,7 @@ test('close cleanup removes only bot preview comments, even beyond the first com
   scenario.pr.state = 'open';
   await closeComments(scenario, f.env);
   assert.deepEqual(scenario.deletedComments, []);
-  const job = workflow('pr-preview-close.yml').jobs.comment;
+  const job = workflow('pr-preview-close-controller.yml').jobs.comment;
   assert.equal(job.environment, undefined);
   assert.equal(job.permissions['id-token'], undefined);
 });
@@ -891,7 +891,7 @@ test('every privileged preview job uses the protected Environment and pinned tru
   for (const filename of [
     'pr-preview-deploy.yml',
     'pr-preview-publish.yml',
-    'pr-preview-close.yml',
+    'pr-preview-close-controller.yml',
     'cleanup-stale-previews.yml',
   ]) {
     const definition = workflow(filename);
@@ -1013,7 +1013,7 @@ test('a success comment racing with PR closure removes its own newly created com
 test('storage jobs queue rather than replace pending deploys or cleanups for the same PR', () => {
   for (const [name, jobId] of [
     ['pr-preview-deploy.yml', 'deploy'],
-    ['pr-preview-close.yml', 'cleanup'],
+    ['pr-preview-close-controller.yml', 'cleanup'],
     ['cleanup-stale-previews.yml', 'cleanup'],
   ]) {
     const concurrency = workflow(name).jobs[jobId].concurrency;
@@ -1072,7 +1072,7 @@ test('AWS account configuration is validated before credentials are requested', 
   for (const name of [
     'pr-preview-deploy.yml',
     'pr-preview-publish.yml',
-    'pr-preview-close.yml',
+    'pr-preview-close-controller.yml',
     'cleanup-stale-previews.yml',
   ]) {
     for (const job of Object.values(workflow(name).jobs)) {
@@ -1148,7 +1148,9 @@ test('malformed transfer timestamps cannot fail the display metadata workflow st
 });
 
 test('preview publication and closed-comment cleanup share the per-PR storage queue', () => {
-  for (const [filename, storageJob] of [['pr-preview-close.yml', 'cleanup']]) {
+  for (const [filename, storageJob] of [
+    ['pr-preview-close-controller.yml', 'cleanup'],
+  ]) {
     const jobs = workflow(filename).jobs;
     assert.deepEqual(jobs.comment.concurrency, jobs[storageJob].concurrency);
     assert.equal(jobs.comment.concurrency.queue, 'max');
@@ -1452,7 +1454,7 @@ test('closed comment cleanup still runs when deletion succeeds but invalidation 
       ['aws', 'cloudfront', 'create-invalidation'],
     ]
   );
-  const closed = workflow('pr-preview-close.yml');
+  const closed = workflow('pr-preview-close-controller.yml');
   assert.match(closed.jobs.comment.if, /always\(\)/);
   assert.doesNotMatch(closed.jobs.comment.if, /outputs.removed/);
   await closeComments(scenario, f.env);
@@ -1522,4 +1524,143 @@ test('release-targeting PRs retain previews through the trusted controller', asy
   assert.equal((await admit(scenario)).eligible, 'true');
   const f = commandFixture(t);
   assert.deepEqual(await deploy(scenario, f.env), { outcome: 'deployed' });
+});
+
+test('a PR close emits only an unprivileged signal, with cleanup controlled from master', () => {
+  const signal = workflow('pr-preview-close.yml');
+  assert.deepEqual(signal.on.pull_request.types, ['closed']);
+  assert.equal(signal.on.pull_request_target, undefined);
+  for (const job of Object.values(signal.jobs)) {
+    assert.equal(job.environment, undefined);
+    assert.equal(job.permissions['id-token'], 'none');
+    assert.doesNotMatch(
+      JSON.stringify(job),
+      /secrets\.|configure-aws-credentials|checkout@/
+    );
+  }
+  const controller = workflow('pr-preview-close-controller.yml');
+  assert.deepEqual(controller.on.workflow_run.workflows, [
+    'Remove Closed PR Preview',
+  ]);
+  assert.match(controller.jobs.admit.if, /refs\/heads\/master/);
+});
+
+function closeSignalScenario() {
+  const scenario = buildScenario();
+  scenario.pr.state = 'closed';
+  scenario.run.path = '.github/workflows/pr-preview-close.yml';
+  scenario.run.pull_requests = []; // GitHub may omit associations after closure.
+  scenario.context.payload.workflow_run = structuredClone(scenario.run);
+  scenario.jobs = [{ name: 'close-pr-123', conclusion: 'success' }];
+  scenario.github.rest.actions.getWorkflow = async () => ({
+    data: { id: 17, path: '.github/workflows/pr-preview-close.yml' },
+  });
+  return scenario;
+}
+
+async function admitCloseSignal(scenario) {
+  const outputs = {};
+  const script = workflow(
+    'pr-preview-close-controller.yml'
+  ).jobs.admit.steps.find((step) => step.id === 'admit').with.script;
+  await new AsyncFunction('github', 'context', 'core', 'process', script)(
+    scenario.github,
+    scenario.context,
+    {
+      setOutput: (name, value) => {
+        outputs[name] = value;
+      },
+    },
+    { env: { GITHUB_WORKSPACE: new URL('../..', import.meta.url).pathname } }
+  );
+  return outputs;
+}
+
+test('the default-branch close controller admits a successful signal bound to an API-confirmed closed PR', async () => {
+  assert.deepEqual(await admitCloseSignal(closeSignalScenario()), {
+    eligible: 'true',
+    'pr-number': 123,
+  });
+});
+
+test('close admission rejects forged, stale, forked, reopened, or unrelated cleanup signals', async () => {
+  for (const change of [
+    (s) => {
+      s.context.eventName = 'pull_request';
+    },
+    (s) => {
+      s.run.event = 'workflow_dispatch';
+    },
+    (s) => {
+      s.run.conclusion = 'failure';
+    },
+    (s) => {
+      s.run.status = 'in_progress';
+    },
+    (s) => {
+      s.run.workflow_id = 99;
+    },
+    (s) => {
+      s.run.path = '.github/workflows/attacker.yml';
+    },
+    (s) => {
+      s.run.repository = { id: 2 };
+    },
+    (s) => {
+      s.run.head_repository = { id: 2 };
+    },
+    (s) => {
+      s.context.payload.workflow_run.run_attempt = 1;
+    },
+    (s) => {
+      s.context.payload.workflow_run.head_sha = 'b'.repeat(40);
+    },
+    (s) => {
+      s.jobs = [{ name: 'close-pr-123/../../other', conclusion: 'success' }];
+    },
+    (s) => {
+      s.jobs.push({ ...s.jobs[0] });
+    },
+    (s) => {
+      s.jobs[0].conclusion = 'failure';
+    },
+    (s) => {
+      s.pr.state = 'open';
+    },
+    (s) => {
+      s.pr.head = { ...s.pr.head, repo: { id: 2 } };
+    },
+    (s) => {
+      s.pr.base = { ...s.pr.base, repo: { id: 2 } };
+    },
+    (s) => {
+      s.pr.head.sha = 'b'.repeat(40);
+    },
+    (s) => {
+      s.jobs[0].name = 'close-pr-124';
+    },
+    (s) => {
+      s.github.rest.pulls.get = async () => {
+        throw Object.assign(new Error('Not a PR'), { status: 404 });
+      };
+    },
+  ]) {
+    const scenario = closeSignalScenario();
+    change(scenario);
+    assert.deepEqual(
+      await admitCloseSignal(scenario),
+      { eligible: 'false' },
+      change.toString()
+    );
+  }
+});
+
+test('close admission supports release targets and API-confirmed merge commits', async () => {
+  const scenario = closeSignalScenario();
+  scenario.pr.base.ref = 'release/influxdb3.13';
+  scenario.pr.merged = true;
+  scenario.pr.merge_commit_sha = 'b'.repeat(40);
+  scenario.run.head_sha = scenario.pr.merge_commit_sha;
+  scenario.context.payload.workflow_run.head_sha = scenario.run.head_sha;
+  assert.equal((await admitCloseSignal(scenario)).eligible, 'true');
 });

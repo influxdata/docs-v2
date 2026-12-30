@@ -14,7 +14,8 @@ A node with `--mode=process` but no `--plugin-dir` doesn't start.
 
 In a cluster, we recommend running the Processing Engine on a standalone process node, a node started with `--mode=process` and `--plugin-dir`.
 The process node runs triggers; plugin queries go to query nodes, and plugin writes go to ingest nodes.
-Pin each trigger to the process node with [`--node-spec`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/#options).
+In 3.12, pin each trigger to the process node with [`--node-spec`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/#options).
+In 3.13 and later, `--node-spec` has no effect.
 
 For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 {{% /show-in %}}

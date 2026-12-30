@@ -344,8 +344,12 @@ The following rules apply to every architecture:
   Its `influxdb3_local.write()` calls and log messages go to a node with `ingest` mode.
   If the process node doesn't run one of those modes itself, it reaches another node over the internode protocol, and every node with that mode needs `--internode-bind-addr`.
   If a node binds to a wildcard address such as `0.0.0.0`, set [`--conn-info`](/influxdb3/enterprise/reference/config-options/#conn-info) to an address that the process node can reach.
-- **Create triggers on the process node and pin them to it**:
-  Set `--node-spec nodes:<process-node-id>` on every trigger.
+- **Create triggers on the process node**:
+  In 3.12, also set `--node-spec nodes:<process-node-id>` on every trigger.
+  In 3.13 and later, `--node-spec` has no effect.
+- **Follow the instructions for your version to use more than one node**:
+  - **3.13 and later**: [Create a multi-node PE cluster](/influxdb3/enterprise/admin/processing-engine/scheduler-worker-nodes/)
+  - **3.12**: [Run multiple process nodes](/influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/)
 - **Send Processing Engine requests to the process node**:
   Send trigger creation, package installation, and request trigger calls (`/api/v3/engine/<path>`) to the process node.
   Other nodes return `405 Current node mode does not use the processing engine`.
@@ -387,7 +391,8 @@ If you run a mixed process node, follow the [requirements for every process node
 1. Add `process` to the node's `--mode` list and set `--plugin-dir`.
 2. If the node doesn't run `query`, restart every query node with `--internode-bind-addr`.
 3. If the node doesn't run `ingest`, restart every ingest node with `--internode-bind-addr`.
-4. Create each trigger on the mixed process node with `--node-spec nodes:PROCESS_NODE_ID`.
+4. Create each trigger on the mixed process node.
+   In 3.12, also set `--node-spec nodes:PROCESS_NODE_ID`.
    Replace `PROCESS_NODE_ID` with the mixed process node's ID.
 
 For an example of writing plugin results to ingest nodes over HTTP, see the reference architecture's [`plugins/_writeback.py` helper](https://github.com/influxdata/influxdb3-ref-network-telemetry/blob/main/plugins/_writeback.py).

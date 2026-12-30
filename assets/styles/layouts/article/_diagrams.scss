@@ -76,6 +76,23 @@
     }
   }
 
+  // Squares in node labels, such as the slots of a queue:
+  // &lt;i class=slot&gt;&lt;/i&gt; for an empty slot, or
+  // &lt;i class='slot blue'&gt;&lt;/i&gt; for a filled slot.
+  .slot {
+    display: inline-block;
+    box-sizing: border-box;
+    width: 1em;
+    height: 1em;
+    margin: 0 .12em;
+    border: 1.5px solid currentColor;
+    vertical-align: -.15em;
+
+    &.blue { border-color: #0b6fb8; background: #0b6fb8; }
+    &.orange { border-color: #c2540a; background: #c2540a; }
+    &.green { border-color: #0a8763; background: #0a8763; }
+  }
+
   &[data-processed="true"] {
     opacity: 1;
   }
