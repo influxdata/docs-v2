@@ -18,6 +18,9 @@ node scripts/docs-cli/__tests__/editor-resolver.test.js
 node scripts/docs-cli/__tests__/process-manager.test.js
 [ $? -ne 0 ] && FAILED=1
 
+node --test scripts/docs-cli/__tests__/content-utils.test.js
+[ $? -ne 0 ] && FAILED=1
+
 # Integration tests (catches import path errors)
 echo ""
 echo "━━━ Integration Tests ━━━"

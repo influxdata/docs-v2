@@ -105,7 +105,11 @@ export default [
 
   // Configuration for Node.js helper scripts
   {
-    files: ['helper-scripts/**/*.js', 'scripts/**/*.js'],
+    files: [
+      'helper-scripts/**/*.js',
+      'scripts/**/*.js',
+      '.ci/scripts/**/*.{js,mjs,cjs}',
+    ],
     languageOptions: {
       globals: {
         ...globals.node,

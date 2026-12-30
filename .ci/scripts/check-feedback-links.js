@@ -40,7 +40,7 @@
  * static regressions are caught even when the build step is skipped.
  */
 
-import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
@@ -318,7 +318,7 @@ for (const [key, p] of Object.entries(productsToCheck)) {
         console.log(
           `     docs    → ${docsHref.slice(0, 80)}${docsHref.length > 80 ? '...' : ''}`
         );
-        console.log(`     product → (hidden — licensed product)`);
+        console.log('     product → (hidden — licensed product)');
       }
     }
     checkedCount++;
