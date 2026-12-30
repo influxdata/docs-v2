@@ -1412,6 +1412,52 @@ For example, a cluster with three process nodes runs a WAL or schedule trigger a
 | `nodes:process0,process1` | `process0` and `process1`  | 2                                            |
 | `all` (default)           | All three                  | 3                                            |
 
+The following diagrams show how the same cluster distributes three writes for a WAL trigger.
+
+With `--node-spec nodes:process0`, one scheduler starts one run for each write and splits the runs across the process nodes.
+The plugin runs three times:
+
+{{% /show-in %}}
+
+{{< show-in "enterprise" >}}
+{{< diagram >}}
+%%{init: {"flowchart": {"nodeSpacing": 12}}}%%
+flowchart LR
+  W["3 writes"] --> S0["Scheduler<br/>on process0"]
+  S0 --> R00["Write 1 runs on process0"]
+  S0 --> R01["Write 2 runs on process1"]
+  S0 --> R02["Write 3 runs on process2"]
+{{< /diagram >}}
+{{< /show-in >}}
+
+{{% show-in "enterprise" %}}
+
+With `--node-spec all`, every scheduler starts its own run for each write and splits its runs across the same process nodes.
+The plugin runs nine times and processes each write three times:
+
+{{% /show-in %}}
+
+{{< show-in "enterprise" >}}
+{{< diagram >}}
+%%{init: {"flowchart": {"nodeSpacing": 12}}}%%
+flowchart LR
+  W["3 writes"] --> S0["Scheduler<br/>on process0"]
+  S0 --> R00["Write 1 runs on process0"]
+  S0 --> R01["Write 2 runs on process1"]
+  S0 --> R02["Write 3 runs on process2"]
+  W["3 writes"] --> S1["Scheduler<br/>on process1"]
+  S1 --> R10["Write 1 runs on process0"]
+  S1 --> R11["Write 2 runs on process1"]
+  S1 --> R12["Write 3 runs on process2"]
+  W["3 writes"] --> S2["Scheduler<br/>on process2"]
+  S2 --> R20["Write 1 runs on process0"]
+  S2 --> R21["Write 2 runs on process1"]
+  S2 --> R22["Write 3 runs on process2"]
+{{< /diagram >}}
+{{< /show-in >}}
+
+{{% show-in "enterprise" %}}
+
 The effect depends on the trigger type:
 
 | Trigger type | One process node | `all` or several process nodes |
