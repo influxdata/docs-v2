@@ -6,6 +6,14 @@
 > All updates to Core are automatically included in Enterprise.
 > The Enterprise sections below only list updates exclusive to Enterprise.
 
+## v3.13.0
+
+<!-- Add the release date and edition notes before merging. -->
+
+### Core
+
+### Enterprise
+
 ## v3.12.4 {date="2026-12-17"}
 
 <!-- Written from the influxdb_pro v3.12.4 tag (8ddf93d3c1), compared with v3.12.3 (f1be18d166). Core v3.12.4 is the influxdb tag at 4f12e593bd. -->
