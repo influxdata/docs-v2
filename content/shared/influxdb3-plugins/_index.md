@@ -1415,7 +1415,8 @@ For example, a cluster with three process nodes runs a WAL or schedule trigger a
 The following diagrams show how the same cluster runs a WAL trigger when three ingest nodes each receive one write.
 Each color is one write.
 
-With `--node-spec nodes:process0`, one scheduler starts one run for each write and splits the runs across all three process nodes.
+With `--node-spec nodes:process0`, only the scheduler on `process0` starts runs for the trigger.
+It starts one run for each write and splits the runs across all three process nodes.
 The plugin runs three times, once for each write:
 
 {{% /show-in %}}
@@ -1428,6 +1429,8 @@ flowchart LR
   I1["ingest1<br/>🟧"]
   I2["ingest2<br/>🟩"]
   S0["Scheduler<br/>on process0<br/>🟦 🟧 🟩"]
+  S1["Scheduler<br/>on process1<br/>no runs"]
+  S2["Scheduler<br/>on process2<br/>no runs"]
   P0["Worker<br/>on process0<br/>🟦"]
   P1["Worker<br/>on process1<br/>🟧"]
   P2["Worker<br/>on process2<br/>🟩"]
@@ -1437,6 +1440,10 @@ flowchart LR
   S0 --> P0
   S0 -- runs --> P1
   S0 --> P2
+  I1 ~~~ S1
+  I2 ~~~ S2
+  S1 ~~~ P1
+  S2 ~~~ P2
   linkStyle 0,3 stroke:#0b6fb8 !important,stroke-width:2px
   linkStyle 1,4 stroke:#c2540a !important,stroke-width:2px
   linkStyle 2,5 stroke:#0a8763 !important,stroke-width:2px
