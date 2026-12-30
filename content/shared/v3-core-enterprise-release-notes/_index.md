@@ -10,10 +10,13 @@
 
 <!-- Written from the influxdb_pro v3.12.5 tag (4f8ebe8eef), compared with v3.12.4 (8ddf93d3c1). Core had no v3.12.5 tag on 2026-12-30. -->
 
+Core remains on v3.12.4.
+
+<!-- Uncomment once Core v3.12.5 is released, and remove the preceding line
 ### Core
 
-No adjustments in this release.
-Core remains on v3.12.4.
+Maintenance release: v3.12.5 Core includes only build and dependency updates, with no user-facing changes.
+-->
 
 ### Enterprise
 
@@ -30,10 +33,13 @@ Core remains on v3.12.4.
 
 <!-- Written from the influxdb_pro v3.11.12 tag (d602cd0dee), compared with v3.11.11 (36dfdcc25c). Core had no v3.11.12 tag on 2026-12-30. -->
 
+Core remains on v3.11.11.
+
+<!-- Uncomment once Core v3.11.12 is released, and remove the preceding line
 ### Core
 
-No adjustments in this release.
-Core remains on v3.11.11.
+Maintenance release: v3.11.12 Core includes only build and dependency updates, with no user-facing changes.
+-->
 
 ### Enterprise
 
