@@ -14,6 +14,8 @@ weight: 202
 aliases:
   - /influxdb3/enterprise/admin/processing-engine-cluster/
 related:
+  - /influxdb3/enterprise/admin/processing-engine/scheduler-worker-nodes/
+  - /influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/
   - /influxdb3/enterprise/admin/clustering/
   - /influxdb3/enterprise/plugins/
   - /influxdb3/enterprise/reference/processing-engine/
@@ -39,6 +41,15 @@ For an overview of process node architectures, see [Configure a process node](/i
 > Before 3.12.0, a standalone process node can't read WAL files from other nodes, so its WAL triggers never run.
 > The trigger is accepted, and the node logs `Ingest mode not configured; processing engine will not run wal flush triggers.`
 
+> [!Note]
+> #### `--node-spec` applies only to 3.12
+>
+> This page applies to 3.12 and later, but the versions use `--node-spec` differently:
+>
+> - **3.13 and later**: `--node-spec` has no effect.
+>   Leave it out of the commands on this page.
+> - **3.12**: Always set `--node-spec` to the process node.
+
 ## How a process node runs plugins
 
 The process node starts each trigger type differently:
@@ -63,7 +74,11 @@ Start every ingest node and every query node with `--internode-bind-addr`:
 - **Ingest nodes**: Receive plugin writes and plugin log messages.
 - **Query nodes**: Run plugin queries.
 
-The process node doesn't need `--internode-bind-addr`.
+A single process node doesn't need `--internode-bind-addr`.
+To run plugins on more than one node, see the page for your version:
+
+- **3.13 and later**: [Create a multi-node PE cluster](/influxdb3/enterprise/admin/processing-engine/scheduler-worker-nodes/)
+- **3.12**: [Run multiple process nodes](/influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/)
 
 The smallest cluster is one combined node and the process node:
 
@@ -201,9 +216,22 @@ The following steps create a trigger in the example cluster from [Start the node
 
 1. Create the database on any node.
 2. Create the trigger on the process node.
-   Set `--node-spec` to `nodes:` followed by the process node's ID.
-   In the example cluster, use `nodes:process0`.
    Other nodes reject the request with `405 Current node mode does not use the processing engine`.
+
+**3.13 and later**:
+
+```bash { placeholders="PROCESS_HOST|AUTH_TOKEN|DATABASE_NAME|PLUGIN_FILE|TABLE_NAME|TRIGGER_NAME" }
+influxdb3 create trigger \
+  --host http://PROCESS_HOST:8181 \
+  --token AUTH_TOKEN \
+  --database DATABASE_NAME \
+  --path PLUGIN_FILE \
+  --trigger-spec "table:TABLE_NAME" \
+  TRIGGER_NAME
+```
+
+**3.12**: Set `--node-spec` to `nodes:` followed by the process node's ID.
+In the example cluster, use `nodes:process0`:
 
 ```bash { placeholders="PROCESS_HOST|AUTH_TOKEN|DATABASE_NAME|PLUGIN_FILE|TABLE_NAME|TRIGGER_NAME" }
 influxdb3 create trigger \
@@ -216,9 +244,9 @@ influxdb3 create trigger \
   TRIGGER_NAME
 ```
 
-Always set `--node-spec`.
+In 3.12, always set `--node-spec`.
 The default `--node-spec all` selects every process node.
-If you select multiple process nodes, WAL and schedule triggers can run more than once for the same event.
+If you select multiple process nodes, WAL and schedule triggers run once for each selected node.
 You can't change a trigger's `--node-spec` after you create it.
 
 If you use `--upload` to send a local plugin file, the file is stored on the process node.
@@ -303,11 +331,13 @@ If your WAL plugins must process every write, pause writes during the migration 
    Remove `process` from their `--mode` lists and don't use `all`.
    For Docker, unset the inherited variable with `-e INFLUXDB3_UNSET_VARS=INFLUXDB3_PLUGIN_DIR`.
 4. Delete each disabled trigger.
-   Recreate it on the new process node with its recorded settings, `--node-spec nodes:PROCESS_NODE_ID`, and `--disabled`.
+   Recreate it on the new process node with its recorded settings and `--disabled`.
+   In 3.12, also set `--node-spec nodes:PROCESS_NODE_ID`.
    If the original trigger ran asynchronously, include `--run-asynchronous`.
    Without it, the recreated trigger runs one call at a time.
    Replace `PROCESS_NODE_ID` with the new process node's ID.
    You can't change an existing trigger's `--node-spec`.
+   In 3.13 and later, you can skip this step, because `--node-spec` has no effect.
    If the new process node returns `409 Conflict`, it hasn't loaded the deletion yet.
    Wait for the next [catalog sync](/influxdb3/enterprise/reference/config-options/#catalog-sync-interval) (default `1s`), then retry.
 5. Send request trigger calls and package installation requests to the new process node.
@@ -335,7 +365,7 @@ It saves the state every [`--processing-engine-restart-state-snapshot-interval`]
 After a restart, the process node does the following:
 
 - **WAL triggers**: Resumes reading each ingest node's WAL where it stopped, if the required WAL files are still available.
-  For limitations after a long outage, see [Known issues](/influxdb3/enterprise/release-notes/#known-issues).
+  For limitations after a long outage, see [Known issues](/influxdb3/enterprise/release-notes/#processing-engine-known-issues).
 - **Schedule triggers**: Runs each scheduled call that came due while it was down.
 - **Request triggers**: Doesn't replay requests.
   During a graceful shutdown, in-progress requests return `503` with `{"error": "server is shutting down"}`.
@@ -439,7 +469,7 @@ Run [`influxdb3 install package`](#add-plugins-and-packages) against the process
 | `500 cannot write to a read-only server: must enable ingest mode`                     | You wrote data to the process node.                                                      | Write to an ingest node.                                   |
 | `405 this node does not run the query mode`                                           | You queried data or `system.processing_engine_logs` on the process node.                 | Query a query node.                                        |
 | `405 Current node mode does not use the processing engine`                            | You created a trigger, installed packages, or called `/api/v3/engine/<path>` on a node without the Processing Engine. | Send the request to the process node.                      |
-| `404 {error: "not found"}` on `/api/v3/engine/<path>`                                 | The trigger is disabled, deleted, or owned by another node.                              | Enable the trigger, or call the node in its `--node-spec`. |
+| `404 {error: "not found"}` on `/api/v3/engine/<path>`                                 | The trigger is disabled or deleted. In 3.12, the trigger can also use another `--node-spec`. | Enable the trigger. In 3.12, call the node in its `--node-spec`. |
 | `500 Node doesn't have proper mode, expect process`                                   | `--node-spec` names a node that isn't a process node.                                    | Set `--node-spec` to the process node.                     |
 | `500 invalid node name (<id>)`                                                        | `--node-spec` names a node that doesn't exist.                                           | Check the node ID in `system.nodes`.                       |
 | `500 Plugin not found: <plugin-dir>/<file>`                                           | The plugin file isn't in the process node's plugin directory.                            | Copy the file to the process node.                         |
@@ -457,9 +487,18 @@ Fix the plugin, then enable the trigger.
 
 #### A trigger stops running after you replace the process node
 
-Only the node in a trigger's `--node-spec` owns the trigger.
+This problem applies only to 3.12.
+In 3.13 and later, the new process node starts every trigger.
+
+In 3.12, only the node in a trigger's `--node-spec` starts the trigger's runs.
 If that node no longer runs `process` mode, the trigger never runs, but `system.processing_engine_triggers` still shows it as enabled.
 Delete the trigger and create it again with the new node ID in `--node-spec`.
+
+#### A WAL plugin doesn't receive a new column
+
+The process node can read a write before it loads the definition of a column that the write adds.
+The plugin then receives the row without the new column, and no error is logged.
+See [Create tables and columns before you write to them](/influxdb3/enterprise/plugins/#create-tables-and-columns-before-you-write-to-them).
 
 #### A plugin error doesn't appear in the logs table
 

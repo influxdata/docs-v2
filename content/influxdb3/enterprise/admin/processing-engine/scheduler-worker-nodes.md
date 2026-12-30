@@ -7,10 +7,12 @@ description: >
   run the plugins.
 menu:
   influxdb3_enterprise:
-    name: Create a multi-node PE cluster
+    name: Create a multi-node PE cluster (3.13+)
     parent: Manage the Processing Engine
 weight: 203
+metadata: [InfluxDB 3 Enterprise v3.13+]
 related:
+  - /influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/
   - /influxdb3/enterprise/admin/processing-engine/standalone-process-node/
   - /influxdb3/enterprise/admin/processing-engine/plugin-repository/
   - /influxdb3/enterprise/admin/clustering/
@@ -28,7 +30,9 @@ To create triggers and install packages, see [Run plugins in a cluster](/influxd
 > #### Requires {{% product-name %}} 3.13.0 or later
 >
 > Earlier versions don't have the `pe-scheduler` and `pe-worker` modes.
-> To run the Processing Engine on one node, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
+> To run the Processing Engine on more than one node in 3.12, see [Run multiple process nodes](/influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/).
+>
+> To run the Processing Engine on one node in either version, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
 ## How scheduler and worker nodes work
 
@@ -146,7 +150,7 @@ Any worker node can run any trigger, so every worker node must have the same plu
 
 Only the scheduler node answers calls to request triggers.
 Worker nodes reject them.
-If you use a load balancer, see [Route requests to the right node](/influxdb3/enterprise/plugins/#route-requests-to-the-right-node).
+If you use a load balancer, see [Route requests in 3.13 and later](/influxdb3/enterprise/plugins/#route-requests-3-13).
 
 ## Set Processing Engine options
 
@@ -227,7 +231,12 @@ Whether a failed run starts again depends on the trigger's [error handling](/inf
 
 ## Convert process nodes from 3.12 {#convert-process-nodes}
 
-In 3.13, every process node is a scheduler node, so each trigger runs once for each process node.
+In 3.12, you can [run multiple process nodes](/influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/), and `--node-spec` selects the node that starts each trigger's runs.
+In 3.13, `--node-spec` has no effect and every process node is a scheduler node, so each trigger runs once for each process node.
+You don't need to create the triggers again.
+
+If your cluster has only one process node, you don't need to convert it.
+
 If your cluster has more than one process node, convert them when you [upgrade the cluster](/influxdb3/enterprise/admin/upgrade/#upgrade-a-multi-node-cluster).
 After you upgrade the query nodes, do the following:
 
@@ -271,5 +280,8 @@ Look for the following messages there too, unless noted:
 - **`WAL object <path> is no longer available`**: A run started after the WAL file that it needs was deleted, so the plugin doesn't process those writes.
   Recover crashed worker nodes.
   If the trigger still can't keep up with the writes, see [Control trigger execution](/influxdb3/enterprise/plugins/#control-trigger-execution).
+- **`holds no data for database`**: A worker node ran a WAL trigger before it loaded the definition of a new table.
+  The run fails, and `--error-behavior retry` doesn't start it again.
+  See [Create tables and columns before you write to them](/influxdb3/enterprise/plugins/#create-tables-and-columns-before-you-write-to-them).
 
 For errors that contain `Cannot query` or `Cannot write`, see [Plugin query and write errors](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/#plugin-query-and-write-errors).

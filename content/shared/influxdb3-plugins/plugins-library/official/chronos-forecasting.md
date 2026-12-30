@@ -13,13 +13,15 @@ HuggingFace, with no training.
 A scheduled trigger forecasts on every run and writes the forecast back to InfluxDB; an HTTP trigger answers each
 request with the forecast.
 
-- **Zero-shot inference**: Chronos-Bolt, Chronos-2 and original Chronos (T5) models forecast any series without
-  training.
+- **Zero-shot inference**: Chronos-Bolt, Chronos-2, Chronos-3 and original Chronos (T5) models forecast any series
+  without training.
 - **A field or a query**: forecast a numeric field of a measurement, or the result of any SQL query, such as a chart's
   aggregating query.
 - **Per series**: `group_by` splits the data by tags, and every series is forecast in one model call.
 - **Prediction intervals**: any interval levels the model can produce, as `lower_<percent>` / `upper_<percent>`.
-- **Covariates**: Chronos-2 models take extra fields as past covariates.
+- **Covariates**: Chronos-2 and Chronos-3 models take extra fields as past covariates.
+- **Notes**: Chronos-3 models take notes, facts about the future such as a planned level shift, a limit or a cycle, from
+  a table or a request; see [Notes](#notes).
 - **Backtest**: on request, the forecast is checked on the latest history in the same model call: the share of points
   inside each interval and the mean absolute error.
 - **Shared forecasting interface**: requests, responses, errors and stored rows follow the contract shared by
@@ -29,9 +31,9 @@ request with the forecast.
 
 - **{{% product-name %}}**: 3.8.2 or later, with the Processing Engine enabled.
 - **Python packages** (the versions [`requirements.txt`](requirements.txt) allows):
-    - `chronos-forecasting` 2.x (Amazon Chronos model pipeline)
-    - `torch` 2.x (PyTorch for model inference)
-    - `influxdata-plugin-utils` 0.5 or later, before 1.0 (configuration loading)
+  - `chronos-forecasting` 3.x (Amazon Chronos model pipeline)
+  - `torch` 2.7 or later, before 3 (PyTorch for model inference)
+  - `influxdata-plugin-utils` 0.5 or later, before 1.0 (configuration loading)
 
 ### Installation steps
 
@@ -47,10 +49,12 @@ request with the forecast.
 2. Install required Python packages:
 
    ```bash
-   influxdb3 install package "chronos-forecasting>=2.0.0,<3"
-   influxdb3 install package "torch>=2.0.0,<3"
+   influxdb3 install package "chronos-forecasting>=3.0.0,<4"
+   influxdb3 install package "torch>=2.7,<3"
    influxdb3 install package "influxdata-plugin-utils>=0.5.0,<1"
    ```
+   A running server keeps the packages it has already loaded, so restart InfluxDB after installing or upgrading them.
+
 ### Plugin metadata
 
 This plugin includes a JSON metadata schema in its docstring that defines supported trigger types and configuration
@@ -86,11 +90,13 @@ In trigger arguments every value is a string; see [Value formats](#value-formats
 | `horizon_steps`       | integer ≥ 1     | required²                         | Forecast length in points at the data spacing                                                                                               |
 | `horizon_duration`    | duration        | required²                         | Forecast length as a duration, converted to points by the data spacing                                                                      |
 | `levels`              | list of numbers | `0.5 0.8`                         | Interval levels, each between 0 and 1; a level the model cannot produce is not written                                                      |
-| `model`               | string          | `amazon/chronos-bolt-tiny`        | HuggingFace model ID or a local path; see [Models](#models)                                                                                 |
+| `model`               | string          | `amazon/chronos-3-mini`           | HuggingFace model ID or a local path; see [Models](#models)                                                                                 |
 | `target_measurement`  | string          | `_forecasts.<source_measurement>` | Measurement the forecast is written to; required when `query` reads several measurements                                                    |
 | `target_database`     | string          | the trigger's database            | Database the forecast is written to                                                                                                         |
 | `forecast_id`         | string          | none                              | Tag `forecast_id` in every row, so forecasts of one series with different settings keep their own rows                                      |
-| `covariate_fields`    | list            | none                              | Numeric fields other than `field` passed to a Chronos-2 model as past covariates; see [Models](#models). Not with `query`                   |
+| `covariate_fields`    | list            | none                              | Numeric fields other than `field` passed to a Chronos-2 or Chronos-3 model as past covariates; see [Models](#models). Not with `query`      |
+| `notes_table`         | string          | none                              | Table of notes for a Chronos-3 model; unset: no notes, and the notes model is not downloaded; see [Notes](#notes)                           |
+| `notes_database`      | string          | the data's database               | Database that holds `notes_table`; requires `source_database`; see [Notes](#notes)                                                          |
 | `max_series`          | integer ≥ 1     | `100`                             | Most forecasts one run may produce (series × fields); more is refused unless `series_limit` keeps fewer                                     |
 | `max_forecast_points` | integer ≥ 1     | `1024`                            | Most forecast points per series; a longer horizon is refused                                                                                |
 | `config_file_path`    | string          | none                              | TOML file with more arguments; see [Scheduled trigger TOML configuration](#scheduled-trigger-toml-configuration)                            |
@@ -128,7 +134,8 @@ Every parameter can also come from an environment variable of the InfluxDB serve
 #### Example scheduled TOML configuration
 
 [chronos_forecasting_scheduler.toml](https://github.com/influxdata/influxdb3_plugins/blob/master/influxdata/chronos_forecasting/chronos_forecasting_scheduler.toml) lists every key a scheduled trigger accepts,
-with its default.
+with its default. Every key is commented out, as an active key overrides the trigger arguments: uncomment only the
+keys the file sets.
 A query, which has commas, set through a file:
 
 ```toml
@@ -228,12 +235,15 @@ The trigger's arguments and TOML file set defaults for the same keys; see
 | `horizon_steps`       | integer ≥ 1                     | required²                         | Forecast length in points at the data spacing                                                                                               |
 | `horizon_duration`    | duration                        | required²                         | Forecast length as a duration, converted to points by the data spacing                                                                      |
 | `levels`              | list of numbers                 | `[0.5, 0.8]`                      | Interval levels, each between 0 and 1; a level the model cannot produce is `null` in the response and not written                           |
-| `model`               | string                          | `amazon/chronos-bolt-tiny`        | HuggingFace model ID or a local path; see [Models](#models)                                                                                 |
+| `model`               | string                          | `amazon/chronos-3-mini`           | HuggingFace model ID or a local path; see [Models](#models)                                                                                 |
 | `write_results`       | boolean                         | `false`                           | Also write the forecast, as the scheduled trigger does; see [Output data structure](#output-data-structure)                                 |
 | `target_measurement`  | string                          | `_forecasts.<source_measurement>` | Measurement the forecast is written to; required when `query` reads several measurements                                                    |
 | `target_database`     | string                          | the trigger's database            | Database the forecast is written to                                                                                                         |
 | `forecast_id`         | string                          | none                              | Tag `forecast_id` in every written row, so forecasts of one series with different settings keep their own rows                              |
-| `covariate_fields`    | list                            | none                              | Numeric fields other than `field` passed to a Chronos-2 model as past covariates; see [Models](#models). Not with `query`                   |
+| `covariate_fields`    | list                            | none                              | Numeric fields other than `field` passed to a Chronos-2 or Chronos-3 model as past covariates; see [Models](#models). Not with `query`      |
+| `notes_table`         | string                          | none                              | Table of notes for a Chronos-3 model; unset: no notes from a table; see [Notes](#notes)                                                     |
+| `notes_database`      | string                          | the data's database               | Database that holds `notes_table`; requires `source_database`; see [Notes](#notes)                                                          |
+| `notes`               | list of objects                 | none                              | Notes for this request, at most 100, laid over the table's; request body only; see [Notes](#notes)                                          |
 | `max_series`          | integer ≥ 1                     | `100`                             | Most forecasts one request may produce (series × fields); more is refused unless `series_limit` keeps fewer                                 |
 | `max_forecast_points` | integer ≥ 1                     | `1024`                            | Most forecast points per series; a longer horizon is refused                                                                                |
 | `backtest_points`     | integer 1…`max_forecast_points` | none                              | Hold out the last N points of each series, forecast them from the points before and return `backtest`; see [Backtest](#backtest)            |
@@ -242,12 +252,14 @@ The trigger's arguments and TOML file set defaults for the same keys; see
 ² Exactly one of `horizon_steps` and `horizon_duration`.
 
 An unknown key, an invalid value, a body that is not a JSON object, or `config_file_path` answers `400 bad_request`.
+`notes` is a list of objects, so only the body carries it, not a header, the query string, a trigger argument, the
+TOML file or the environment; see [Notes in the request body](#notes-in-the-request-body).
 
 ### HTTP headers and query string
 
-Every request parameter can also come from a header `X-Influxdb3-Chronos-Forecasting-<parameter>` with underscores
-written as hyphens (`X-Influxdb3-Chronos-Forecasting-Horizon-Steps` sets `horizon_steps`), or from the query string
-under its own name (`?horizon_steps=12`).
+Every request parameter except `notes` can also come from a header `X-Influxdb3-Chronos-Forecasting-<parameter>` with
+underscores written as hyphens (`X-Influxdb3-Chronos-Forecasting-Horizon-Steps` sets `horizon_steps`), or from the
+query string under its own name (`?horizon_steps=12`).
 Their values are strings; see [Value formats](#value-formats).
 
 - Header names are matched regardless of case.
@@ -266,7 +278,8 @@ curl --request POST "http://localhost:8181/api/v3/engine/forecast?horizon_steps=
 ```
 ### HTTP trigger arguments
 
-The trigger's arguments hold defaults for every request: the same keys as the request, plus `config_file_path`.
+The trigger's arguments hold defaults for every request: the same keys as the request except `notes`, plus
+`config_file_path`.
 A request overrides an argument it names; an argument it does not name still applies.
 
 Two choices are made as a whole by the highest layer that sets either side:
@@ -281,7 +294,7 @@ An unknown trigger argument fails every request with `bad_request`.
 
 ### HTTP trigger environment variables
 
-Every parameter can also come from an environment variable of the InfluxDB server named
+Every parameter except `notes` can also come from an environment variable of the InfluxDB server named
 `INFLUXDB3_CHRONOS_FORECASTING_<PARAMETER>` in upper case, for example `INFLUXDB3_CHRONOS_FORECASTING_MAX_SERIES`.
 
 - The layers, lowest first: the environment, the trigger arguments, the TOML file, then the request's body, headers
@@ -297,13 +310,14 @@ can never name it.
 - The path is absolute or relative to the plugin directory: the first set of `PLUGIN_DIR`, `INFLUXDB3_PLUGIN_DIR` and
   the parent of the engine's virtual environment.
 - The file's keys override the trigger arguments, and the request overrides the file.
-- Every request key is accepted, with native lists and tables; keep the `[tag_filter]` table last.
+- Every request key except `notes` is accepted, with native lists and tables; keep the `[tag_filter]` table last.
 - An unknown key or `config_file_path` inside the file fails every request with `bad_request`.
 
 #### Example HTTP TOML configuration
 
 [chronos_forecasting_http.toml](https://github.com/influxdata/influxdb3_plugins/blob/master/influxdata/chronos_forecasting/chronos_forecasting_http.toml) lists every key an HTTP trigger accepts, with its
-default: the endpoint's model, levels and limits are set, the rest is left for each request.
+default. Every key is commented out, as an active key overrides the trigger arguments: uncomment only the keys the
+file sets.
 
 ```bash
 influxdb3 create trigger \
@@ -349,7 +363,7 @@ A series without enough history carries its own error instead of a forecast.
 ```json
 {
   "status": "ok",
-  "model": "amazon/chronos-bolt-tiny",
+  "model": "amazon/chronos-3-mini",
   "levels": [
     0.5,
     0.8
@@ -399,7 +413,9 @@ A series without enough history carries its own error instead of a forecast.
 | `results[].step_ms`                   | Spacing of the history and the forecast, in milliseconds                                                                     |
 | `results[].forecast[]`                | Points: `timestamp` (epoch ms), `forecast` (the median) and the interval bounds, `null` for a level the model cannot produce |
 | `results[].backtest`                  | With `backtest_points`; see [Backtest](#backtest)                                                                            |
+| `results[].notes`                     | With notes enabled: `applied` and `skipped` notes; see [Notes](#notes)                                                       |
 | `results[].status`, `code`, `message` | Instead of a forecast, when the series cannot be forecast (`too_few_points`)                                                 |
+| `notes_warnings`                      | With notes enabled and something to report: run-level warnings; see [Notes](#notes)                                          |
 
 The forecast starts one step after the last history point.
 
@@ -468,11 +484,304 @@ A request that fails as a whole answers with an HTTP error status and a JSON bod
 | Code                | HTTP  | When                                                                                                                                                                                                                                 |
 |---------------------|-------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `bad_request`       | `400` | Unknown or invalid parameter, unknown measurement, field or database, a query that does not plan, too many forecasts or forecast points, a series mixing tag sets without `sampling_interval`, a history outside the years 1 to 9999 |
-| `model_unavailable` | `503` | The model failed to download or load                                                                                                                                                                                                 |
+| `model_unavailable` | `503` | The model failed to download or load, or the notes model failed to load while a body note applies                                                                                                                                    |
 | `internal`          | `500` | A query, the inference or the write failed, or a forecast row cannot be built                                                                                                                                                        |
-| `too_few_points`    | —     | Per series, in `results`, with the request still `200`                                                                                                                                                                             |
+| `too_few_points`    | —     | Per series, in `results`, with the request still `200`                                                                                                                                                                               |
+
+`bad_request` also covers `notes_database` without `source_database`, more than 100 body notes, a body note that is
+invalid or contradicts another, and body notes sent with a model or a call length that cannot take them; see
+[Notes](#notes).
 
 The plugin logs a `bad_request` at `WARN` and the other codes at `ERROR`.
+
+## Notes
+
+A note tells a Chronos-3 model something the history cannot show: a planned level shift, a limit, a promotion spike or
+a cycle.
+The plugin turns each note into a sentence the model reads together with the history.
+Notes come from a table in InfluxDB, or from the `notes` list in the body of an HTTP request, or both.
+
+Notes are off until `notes_table` is set or a request carries `notes`; then the forecast of a series that has applicable
+notes runs with them, and the others run as without.
+They need a Chronos-3 model and a horizon of at most 1024 points; see
+[Notes with other models and long horizons](#notes-with-other-models-and-long-horizons).
+
+The library forecasts a series with notes with `symmetric_averaging`, `trend_differencing` and `context_upsampling`
+off, so its forecast can differ from the forecast without notes outside the notes' windows too.
+
+### Notes table
+
+`notes_table` names the table, read from `notes_database`, which defaults to the database the data is read from.
+A shared table can serve the triggers of every database: set `notes_database` to the database that holds it, and
+`source_database` to the database of the data, as the plugin cannot tell the database of its own trigger.
+Write notes like any other data:
+
+| Column               | InfluxDB type  | Meaning                                                                                         |
+|----------------------|----------------|-------------------------------------------------------------------------------------------------|
+| `time`               | row time       | Start of the event, or its moment                                                               |
+| `source_database`    | tag            | Database of the series; empty: any                                                              |
+| `source_measurement` | tag            | Table of the series; empty: any                                                                 |
+| `field`              | tag            | Field of the series; empty: any                                                                 |
+| `kind`               | tag            | Kind of the event; see [Kinds](#kinds)                                                          |
+| `direction`          | tag            | `up` or `down`; set in every row                                                                |
+| data tags            | tags           | Any other tag, such as `host` or `region`: the series must carry it with this value; empty: any |
+| `end_time`           | string         | End of the event, RFC 3339; empty: no end                                                       |
+| `value`              | float          | Level in the series' units                                                                      |
+| `change_pct`         | float, above 0 | Instead of `value`: change as a percent of the recent level, unsigned                           |
+| `exact`              | boolean        | States the level `value` itself (`shift` only); without it, see [Kinds](#kinds)                 |
+| `factor`             | float, above 1 | How many times noisier (`up`) or calmer (`down`) the series gets (`noise` only)                 |
+| `every`              | string         | Period of a recurrence or a cycle: a whole number and `s`, `min`, `h`, `d` or `w`               |
+| `until`              | string         | When a recurrence stops, RFC 3339                                                               |
+| `ramp_up`            | string         | Length of the rise to the new level (`shift`), as a duration                                    |
+| `ramp_down`          | string         | Length of the return (`shift`) or of the fade (`spike`), as a duration                          |
+| `shape`              | string         | Shape; its values depend on the kind                                                            |
+| `active`             | boolean        | `false`: the note is cancelled; empty: it applies                                               |
+| `comment`            | string         | Text for people; the model never sees it                                                        |
+
+- A time is RFC 3339, up to nanoseconds: `2026-12-15T02:00:00Z`. A time without an offset, or a date alone
+  (`2026-12-15`), is read as UTC.
+- `value`, `change_pct` and `factor` are unsigned; `direction` gives the sign.
+- Every column in the table above is reserved. Any other tag of the table is a data tag.
+  Any other field is ignored, as only tags scope a note: a data tag written as a field does not restrict the note, which
+  then applies to every series the other columns match. In line protocol a data tag goes before the space, with `kind`
+  and `direction`.
+  A data tag cannot be named like a field column (`value`, `end_time` and so on): InfluxDB refuses to write it.
+  A tag named `kind`, `field`, `direction`, `source_measurement` or `source_database` is read as that column, not as a
+  data tag.
+- The plugin reads the rows that start no later than the end of the forecast. Past 10,000 such rows, cancelled ones
+  included, only the newest 10,000 are read, and `notes_warnings` says so.
+- A table that does not exist or cannot be read is reported in `notes_warnings` and the log, and the forecast runs
+  without it.
+
+### Kinds
+
+| Kind      | `up`                      | `down`                    | Required                                    | Optional                                                                   |
+|-----------|---------------------------|---------------------------|---------------------------------------------|----------------------------------------------------------------------------|
+| `shift`   | level rises               | level falls               | `time`; `value` or `change_pct`             | `end_time`, `exact`, `ramp_up`, `ramp_down`, `shape`, `every` with `until` |
+| `anomaly` | history was too high      | history was too low       | `time`, `end_time`, both inside the history | none                                                                       |
+| `spike`   | shock up                  | shock down                | `time`; `value` or `change_pct`             | `ramp_down`, `shape`, `every` with `until`                                 |
+| `limit`   | ceiling                   | floor                     | `value`                                     | `time`, `end_time`, `every` with `until`                                   |
+| `trend`   | rising drift              | falling drift             | `time`, `end_time`; `value` or `change_pct` | `shape`                                                                    |
+| `target`  | series arrives from below | series arrives from above | `time` (when), `value`                      | none                                                                       |
+| `noise`   | noisier                   | calmer                    | `time`, `factor`                            | `end_time`                                                                 |
+| `cycle`   | peak of a cycle           | trough of a cycle         | `time` (a peak or trough), `every`          | `end_time`                                                                 |
+
+- A column a kind does not list makes the note invalid. Exactly one of `value` and `change_pct` where a kind takes
+  either; `exact` needs `value`.
+- `shift`: without `end_time` the shift is lasting. `shape` (`steady` or `curve`) describes the ramps, so it needs
+  `ramp_up` or `ramp_down`. A `shift` with `ramp_down` needs `end_time`. With `every`, `end_time` is the length of each
+  repeat and is required.
+  A lasting shift states `value` as the level the series goes to. A shift with `end_time` states it as a change from
+  the series' recent level, so on a series with a daily or weekly cycle the forecast in the window moves by that change
+  from its own level there and need not reach `value`. With `exact` the note states the level `value` itself; a model
+  follows an exact 0 most closely.
+- `anomaly`: marks a stretch of the history that was unusually high or low; the plugin measures its size from the data.
+  It has no `value`.
+- `spike`: `shape` is the fade, `exponential` or `linear`; without `ramp_down` the spike is a one-step impulse and the
+  fade is not stated. With `every` it is the shape of each spike, `bell`, `plateau` or `tent`, and `ramp_down` is not
+  allowed.
+- `limit`: `time` may be left out, which means the limit has held since before the history; a table row always has a
+  time, so this form is for a request body. A `limit` with `every` needs `time` and `end_time`.
+- `trend`: `shape` is `steady`, `accelerating` or `easing`.
+- `cycle`: a peak (`up`) or a trough (`down`) of a cycle of period `every`. The peak and the trough of one period are
+  two notes. A period the history repeats more than about 10 times is skipped, as the model sees such a cycle by
+  itself. `end_time` must be less than half of `every` after `time`.
+- `every` and `until` repeat a `shift`, `limit` or `spike`; `until` needs `every`, and `every` must be longer than the
+  event. Monthly repeats are not supported. The `value` of a repeated note is measured against the series' level
+  outside the note's own windows, so `time` can be its first occurrence however long ago.
+- `end_time` and `until` must be later than `time`; `change_pct` is above 0; `factor` is above 1.
+- Times snap to the grid of the series; a ramp is counted in grid steps (`ramp / step`, rounded). A ramp shorter than
+  2 steps is not stated.
+
+### Which series a note applies to
+
+A note applies to a series when all of these hold:
+
+- `source_database` is empty or equals the `source_database` setting. Without that setting the plugin does not know the
+  database of the series, so only notes with an empty `source_database` apply, and the others are counted in one
+  warning that advises setting `source_database`.
+- `source_measurement` is empty or equals the series' table. With `query`, the query's table when it reads only one.
+- `field` is empty or equals the series' field. With `query`, the name of the numeric column.
+- The series carries every data tag of the note, with the same value. A series without that tag does not match.
+
+Name the table, the field and the tags as they are written in the data.
+The tags the plugin adds to forecast rows, `model` and `forecast_id`, are not filters: a note is a fact about the
+series, not about a forecast.
+
+A note about an event that has already begun is measured against the level before it.
+
+### Cancelling and correcting rows
+
+- Cancel a note by writing the same row again, with the same tags and `time`, and `active=false`.
+- Correct a field (`value`, `end_time`, `comment`, and so on) by writing the same row again, with the same tags and
+  `time`: InfluxDB merges it into the existing point.
+- A rewrite changes values but cannot remove a field. To drop `end_time`, `exact` or a ramp, write a new row with
+  another `time` and cancel the old one.
+- A cancelled row applies again only when it is rewritten with `active=true`.
+- Correct a tag (`kind`, `direction`, a data tag) or `time` by cancelling the old row and writing a new one.
+
+### Notes in the request body
+
+`notes` is a list of at most 100 flat objects with the names of the table's columns; a key that is not a column is a
+data tag.
+`time`, `end_time` and `until` are RFC 3339 strings; a time without an offset, or a date alone, is read as UTC.
+
+```json
+{
+  "time": "2026-12-15T02:00:00Z",
+  "end_time": "2026-12-15T06:00:00Z",
+  "kind": "shift",
+  "direction": "down",
+  "value": 0,
+  "host": "web-1"
+}
+```
+Body notes are laid over the table's notes, as a new write over an old one.
+The key of a note is `source_database`, `source_measurement`, `field`, `kind`, `direction`, the data tags and `time`.
+
+- A key that is not in the table adds a note.
+- A key that is in the table replaces the table's note.
+- A key that is in the table with `"active": false` cancels the table's note for this request only.
+- A note with another `kind`, `direction`, tag or `time` is another key, so the table's note stays. To replace it with
+  such a note, send both: the old key with `"active": false` and the new note.
+
+### Skipped and refused notes
+
+A note is **invalid** when it breaks a rule of its kind: an unknown `kind` or `direction`, a missing or misplaced
+column, a value that is not a number or lies outside its bounds, an `end_time` that is not later than `time`, or a
+`direction` that contradicts the data (a `shift` down to a `value` above the series' recent level, an `anomaly` whose
+data in the window moved the other way).
+The recent level is the median of the last eighth of the observed history, at least 8 points.
+
+A note is **inapplicable** when it is valid but the series gives it nothing to say, for example:
+
+- its event lies wholly outside the history and the forecast;
+- an `anomaly` whose window is not inside the history;
+- a `value`, or an `anomaly`'s shift, within 2% of the history's range of the series' level;
+- an event that began before the model's history, whose `value` has no level before it to be measured against;
+- a recurrence with no occurrence in the forecast;
+- a `cycle` that is too short, too frequent or on a flat history, or a fourth cycle period: a series states at most 3,
+  the shortest;
+- a `target` before the forecast window, or a `limit` that ended before it;
+- a `limit` without `end_time` that is a ceiling below the lowest value of the history or a floor above its highest:
+  it states a move, so write a `shift` to that level instead;
+- a `change_pct` of a series whose recent level is 0;
+- a size or limit no sentence can state, such as a ramp longer than the sentence allows.
+
+A recurrence whose window is in force at the forecast start applies.
+
+Two notes **contradict** each other when they share steps of a series and cannot both hold: two `shift` notes with
+`exact` and different `value`, a `limit` down above a `limit` up, an `exact` shift beyond a limit, two `noise` notes of
+another direction or `factor`, an `anomaly` up and an `anomaly` down, two `target` notes at one moment with different
+`value`, or the peak and trough of one cycle on the same steps.
+Other overlaps are not contradictions: the model reads all the sentences.
+
+The model reads the notes of a series together, so several notes can weaken each other, also in separate windows, and
+their order changes the forecast: the table's notes come first, newest first, then the request's in the order they are
+sent.
+
+| Source of the note       | Invalid                                                       | Inapplicable                                                                        | Contradicting                                               |
+|--------------------------|---------------------------------------------------------------|-------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| Request body             | `400 bad_request` with the reason; nothing is forecast        | In `skipped` with the reason, also when wholly outside the history and the forecast | `400 bad_request` when either note is from the body         |
+| Table, HTTP trigger      | In `notes_warnings` or `skipped` with the reason, and the log | In `skipped` with the reason; wholly outside the history and the forecast: ignored  | Both notes in `skipped` with `contradicts ...`, and the log |
+| Table, scheduled trigger | In the log with the reason                                    | Not reported                                                                        | Both notes skipped, in the log                              |
+
+Each series is checked against its own horizon.
+
+A request also answers `400 bad_request` when `notes` is not a list of objects or holds more than 100 notes, or when two
+body notes have the same key.
+
+A run reports at most 20 invalid table notes one by one; the rest are counted in one line, such as
+`and 5 more invalid notes in 'forecast_notes'`. `notes_warnings` counts the rows that break a rule. The log also
+counts table notes refused for a series, against its data or for contradicting another note, once per series.
+The `skipped` list of a series is not capped.
+
+### Notes with other models and long horizons
+
+When the model is not a Chronos-3 model, or the horizon, or the length of the model call with `backtest_points`, is
+more than 1024 points:
+
+- notes from the table are not used and the forecast runs without them, with the reason in `notes_warnings` and the
+  log;
+- notes in the body, a cancelling note included, answer `400 bad_request`.
+
+When the notes model does not load, which is Qwen3 (see [Cost](#cost-and-offline-servers)):
+
+- a body note that applies answers `503 model_unavailable`;
+- notes from the table only: the forecast runs without notes, with a warning in `notes_warnings` and the log.
+
+### Result
+
+- The HTTP response of a series has `notes`: `applied`, the notes the model was told about, and `skipped`, the notes
+  that were not, each with a `reason`.
+  A note is shown as its `time`, `kind` and `direction`; a `limit` without `time` shows `null`.
+  `notes_warnings` in the response lists the warnings of the run: an unreadable table, table notes that break a rule,
+  notes that need `source_database`, the notes model that did not load.
+- A scheduled trigger returns no response: it logs the warnings and the notes that break a rule at `WARN`.
+- The rows the forecast writes carry the integer field `notes`, the number of applied notes of the series, when notes
+  are enabled in the run (`notes_table` set or `notes` in the request); otherwise the field is not written.
+  A `group_by` tag or a query key named `notes` is then refused, like the other names of the
+  [stored rows](#output-data-structure).
+- With `backtest_points` the backtest uses the same notes, with steps counted from the point where the history is cut.
+  A note about an event inside the held-out stretch becomes a note about the future for the backtest; a note that does
+  not hold at the cut is left out of the backtest.
+
+### Notes examples
+
+A table row, in line protocol, for a shift down to 0 on host `web-1` from 2026-01-15 02:00 UTC to 06:00 UTC:
+
+```text
+forecast_notes,kind=shift,direction=down,host=web-1 end_time="2026-01-15T06:00:00Z",value=0 1768442400000000000
+```
+A scheduled trigger that reads it:
+
+```bash
+influxdb3 create trigger \
+  --database mydb \
+  --path chronos_forecasting.py \
+  --trigger-spec "every:1h" \
+  --trigger-arguments "source_measurement=cpu,field=usage,group_by=host,model=amazon/chronos-3-small,horizon_steps=24,notes_table=forecast_notes" \
+  chronos_forecast_notes
+```
+An HTTP request with a note of its own and the cancellation of a table note:
+
+```bash
+curl --request POST "http://localhost:8181/api/v3/engine/forecast" \
+  --header "Authorization: Bearer $INFLUXDB3_ADMIN_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "source_measurement": "cpu",
+    "field": "usage",
+    "group_by": ["host"],
+    "model": "amazon/chronos-3-small",
+    "horizon_steps": 24,
+    "notes_table": "forecast_notes",
+    "notes": [
+      {"time": "2026-01-15T03:00:00Z", "kind": "limit", "direction": "up", "value": 90, "end_time": "2026-01-15T05:00:00Z"},
+      {"time": "2026-01-15T02:00:00Z", "kind": "shift", "direction": "down", "host": "web-1", "active": false}
+    ]
+  }'
+```
+The example assumes a history that ends shortly before 2026-01-15 03:00 UTC.
+Expected output for host `web-1`: the limit applies and the table's shift is cancelled.
+
+```json
+{
+  "notes": {
+    "applied": [
+      {"time": "2026-01-15T03:00:00+00:00", "kind": "limit", "direction": "up"}
+    ],
+    "skipped": []
+  }
+}
+```
+### Cost and offline servers
+
+- The notes model is `Qwen/Qwen3-Embedding-0.6B`.
+  It downloads on the first forecast with an applied note, about 1.2 GB, and needs about 3.3 GB of memory at its peak.
+  The server keeps one copy, shared by all Chronos-3 models and triggers; a forecast without notes never loads it.
+- A server without internet needs the model in the Hugging Face cache beforehand: download
+  `Qwen/Qwen3-Embedding-0.6B` into `HF_HOME` and start InfluxDB with `HF_HUB_OFFLINE=1`.
 
 ## Forecasting details
 
@@ -492,13 +801,21 @@ The plugin logs a `bad_request` at `WARN` and the other codes at `ERROR`.
 |--------------------------------------------------------|-----------------|--------------|----------------|
 | `amazon/chronos-bolt-tiny`, `-mini`, `-small`, `-base` | up to 0.8       | 2048 points  | 64 steps       |
 | `amazon/chronos-2`                                     | up to 0.98      | 8192 points  | 1024 steps     |
+| `amazon/chronos-3-tiny`, `-mini`, `-small`             | up to 0.99      | 32768 points | 1024 steps     |
 | original Chronos (`amazon/chronos-t5-*`)               | any             | 512 points   | 64 steps       |
 
+- The default is `amazon/chronos-3-mini`. `amazon/chronos-bolt-tiny` is the smallest and fastest model.
 - A horizon past the native one is extended autoregressively, at lower quality, and the plugin logs a warning.
 - A level whose bounds fall outside the quantiles the model was trained on is left out rather than extrapolated:
   Chronos-Bolt is trained on quantiles 0.1–0.9, Chronos-2 on 0.01–0.99.
 - Chronos-T5 builds its intervals from 20 samples, so levels above 0.9 are close to the samples' minimum and maximum.
-- `covariate_fields` needs a Chronos-2 model, checked once the model loads; a gap in a covariate is passed as missing.
+- `covariate_fields` needs a Chronos-2 or Chronos-3 model, checked once the model loads; a gap in a covariate is passed
+  as missing.
+- A Chronos-3 model forecasts every series on its own: `cross_learning` is off.
+  It keeps Chronos-3's defaults `clip_nonnegative` and `snap_integers`, so a series that never goes below 0 is forecast
+  at or above 0, and the forecast of a series of whole numbers is rounded to whole numbers (an interval bound
+  interpolated between quantiles may stay fractional).
+- A Chronos-3 model with [notes](#notes) takes a horizon of up to 1024 points.
 - The model loads on the first forecast that needs it and stays loaded for later runs; a request whose series all have
   too few points loads no model.
 
@@ -609,6 +926,7 @@ Fields:
 - `step` (integer): the forecast step, `1` for the first point after the history
 - `points_read` (integer): observed history points the model used, that is cells of the grid that hold data
 - `run_time` (string): when the run happened, UTC to the second, for example `2026-10-26T12:00:00Z`
+- `notes` (integer): the number of notes applied to the series; written only when notes are enabled in the run
 
 Timestamp: `time`, the forecast point's time in nanoseconds.
 
@@ -630,7 +948,8 @@ give each its own `forecast_id` and read by it.
 [`forecast_interface.json`](https://github.com/influxdata/influxdb3_plugins/blob/main/influxdata/chronos_forecasting/forecast_interface.json) describes this plugin under the
 [shared forecasting interface](https://github.com/influxdata/influxdb3_plugins/blob/main/docs/FORECASTING_INTERFACE.md),
 contract version 1: the engine's name and description, its modes, filters, history and horizon controls, models with
-their labels and limits, and advanced parameters, among them `history_end`, an optional shared key of the interface.
+their labels and limits, and advanced parameters, among them `history_end`, an optional shared key of the interface, and
+`notes_table` and `notes_database`.
 An app can read it from the plugin's registry package to configure its UI.
 The plugin never reads it: it validates every request on its own and runs any model the library can load.
 
@@ -668,6 +987,12 @@ The plugin never reads it: it validates every request on its own and runs any mo
 - **`_split_backtest(series, limit, held_out)`** / **`_backtest_result(matrix, actual, level_columns, median)`**: hold
   out the last `backtest_points` cells as the backtest's input of the same length as the forecast's, and score its
   forecast against them: the share inside each level and the MAE.
+- **`_parse_note(raw, origin)`** / **`_read_table_notes(influxdb3_local, req, span_end_ns)`**: validate one note and
+  read the notes table; a table that cannot be used is reported, never raised.
+- **`_series_notes(candidates, series, source, req, ctx)`** / **`_note_statement(note, ctx)`**: match the notes to a
+  series, turn each into the sentence Chronos-3 reads, and set aside the invalid, inapplicable and contradicting ones.
+- **`_plan_notes(...)`** / **`_predict_noted(pipeline, encoder, items, length, quantiles)`**: collect the run's notes,
+  load the notes model when a note applies, and forecast the series with notes through `predict_df`.
 - **`_load_model(model_id, influxdb3_local, task_id)`**: loads a model once and keeps the two most recently used ones
   for later runs.
   The module is reloaded on every run, so the loaded models and a load lock live in a module registered in
@@ -690,6 +1015,14 @@ These are no-ops when running outside Docker with a normal user environment.
 ## Troubleshooting
 
 ### Common issues
+
+**`ModuleNotFoundError` or `ImportError` from `torch` or `chronos`**
+
+- The run stops before reading any data with the `internal` error code; the plugin log and the HTTP response name
+  the import error and what to do.
+- With chronos-forecasting 3 installed, restart InfluxDB: the server still runs the packages it loaded before the
+  install or upgrade.
+- Otherwise, install the packages from [Installation steps](#installation-steps) and restart InfluxDB.
 
 **`model_unavailable`**
 
@@ -746,7 +1079,36 @@ These are no-ops when running outside Docker with a normal user environment.
 
 **`bad_request` for covariates**
 
-- `covariate_fields` needs a Chronos-2 model, checked once the model loads, and does not apply to `query`.
+- `covariate_fields` needs a Chronos-2 or Chronos-3 model, checked once the model loads, and does not apply to `query`.
+
+**`notes_warnings`: `notes table ... not found`**
+
+- `notes_table` names a table that does not exist in `notes_database`, or in the database the data is read from when
+  that is unset. The forecast runs without notes.
+  Create the table by writing a note, or fix the name; see [Notes table](#notes-table).
+
+**`notes_warnings`: notes that name a `source_database`**
+
+- Notes with a `source_database` apply only when the `source_database` setting names the database of the data.
+  Set it, or leave `source_database` empty in the notes.
+
+**A note is in `skipped`, or missing from `applied`**
+
+- Read its `reason`; see [Skipped and refused notes](#skipped-and-refused-notes).
+  Check that the note's `source_measurement`, `field` and data tags equal the series' as written in the data.
+
+**`bad_request` for a body note**
+
+- A body note that breaks a rule, contradicts another note, or is sent with a model that is not Chronos-3 or a horizon
+  past 1024 points refuses the request; the message names the note.
+  Fix the note, or use `notes_table` for notes that may be dropped.
+
+**`model_unavailable` for notes in the body**
+
+- The notes model, `Qwen/Qwen3-Embedding-0.6B`, did not download or load.
+  Give the server internet access, or fill the Hugging Face cache beforehand and set `HF_HUB_OFFLINE=1`; see
+  [Cost and offline servers](#cost-and-offline-servers).
+  Table notes alone do not fail the forecast: it runs without them and `notes_warnings` says why.
 
 **A scheduled trigger fails at the first comma**
 
@@ -755,7 +1117,10 @@ These are no-ops when running outside Docker with a normal user environment.
 
 **Slow inference**
 
-- `chronos-bolt-tiny` (~8M parameters) forecasts in milliseconds on CPU; `amazon/chronos-2` takes seconds.
+- A larger model takes longer: `amazon/chronos-3-small` several times longer than the default
+  `amazon/chronos-3-mini`. `amazon/chronos-bolt-tiny` (~8M parameters) is the fastest on CPU.
+- Series with notes are forecast in separate model calls, and the first forecast with an applied note loads the notes
+  model.
 - Only the first run after a restart loads the model; later runs reuse it.
 
 

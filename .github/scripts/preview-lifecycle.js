@@ -412,6 +412,78 @@ async function publishPreviewComment(github, context, env, status = 'success') {
   }
 }
 
+// The signal's job name is untrusted data. Bind its number to GitHub's closed
+// PR record and source commit before allowing the default-branch cleanup job.
+export async function admitClose(github, context) {
+  if (context.eventName !== 'workflow_run') return null;
+  const event = context.payload.workflow_run;
+  if (!Number.isSafeInteger(event?.id) || event.id < 1) return null;
+  const { data: repository } = await github.rest.repos.get(context.repo);
+  const { data: run } = await github.rest.actions.getWorkflowRun({
+    ...context.repo,
+    run_id: event.id,
+  });
+  const { data: workflow } = await github.rest.actions.getWorkflow({
+    ...context.repo,
+    workflow_id: 'pr-preview-close.yml',
+  });
+  if (
+    repository.full_name !== 'influxdata/docs-v2' ||
+    repository.default_branch !== 'master' ||
+    run.id !== event.id ||
+    run.workflow_id !== workflow.id ||
+    run.path !== '.github/workflows/pr-preview-close.yml' ||
+    workflow.path !== run.path ||
+    run.repository?.id !== repository.id ||
+    run.head_repository?.id !== repository.id ||
+    run.event !== 'pull_request' ||
+    run.status !== 'completed' ||
+    run.conclusion !== 'success' ||
+    !Number.isSafeInteger(run.run_attempt) ||
+    run.run_attempt < 1 ||
+    event.run_attempt !== run.run_attempt ||
+    event.head_sha !== run.head_sha ||
+    !/^[a-f0-9]{40}$/.test(run.head_sha)
+  )
+    return null;
+  const jobs = await github.paginate(
+    github.rest.actions.listJobsForWorkflowRunAttempt,
+    {
+      ...context.repo,
+      run_id: run.id,
+      attempt_number: run.run_attempt,
+      per_page: 100,
+    }
+  );
+  const signals = jobs.filter(
+    (job) =>
+      /^close-pr-[1-9][0-9]*$/.test(job.name) && job.conclusion === 'success'
+  );
+  if (signals.length !== 1) return null;
+  const number = Number(signals[0].name.slice('close-pr-'.length));
+  if (!Number.isSafeInteger(number)) return null;
+  let pr;
+  try {
+    ({ data: pr } = await github.rest.pulls.get({
+      ...context.repo,
+      pull_number: number,
+    }));
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
+  }
+  if (
+    pr.number !== number ||
+    pr.state !== 'closed' ||
+    pr.head?.repo?.id !== repository.id ||
+    pr.base?.repo?.id !== repository.id ||
+    (run.head_sha !== pr.head?.sha &&
+      !(pr.merged === true && run.head_sha === pr.merge_commit_sha))
+  )
+    return null;
+  return number;
+}
+
 export async function cleanupPreview(github, context, env) {
   const number = Number(env.PR_NUMBER);
   if (
