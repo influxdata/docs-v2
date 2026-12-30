@@ -1413,7 +1413,7 @@ For example, a cluster with three process nodes runs a WAL or schedule trigger a
 | `all` (default)           | All three                  | 3                                            |
 
 The following diagrams show how the same cluster runs a WAL trigger when three ingest nodes each receive one write.
-Each color is one write, and each empty square is room for another run.
+Each color is one write, and each empty square is room for another run in the scheduler's queue.
 
 With `--node-spec nodes:process0`, only the scheduler on `process0` starts runs for the trigger.
 It starts one run for each write and splits the runs across all three process nodes.
@@ -1425,15 +1425,15 @@ The plugin runs three times, once for each write:
 {{< diagram >}}
 %%{init: {"flowchart": {"rankSpacing": 250, "nodeSpacing": 15}}}%%
 flowchart LR
-  I0["ingest0<br/>🟦"]
-  I1["ingest1<br/>🟧"]
-  I2["ingest2<br/>🟩"]
-  S0["Scheduler<br/>on process0<br/>▢ ▢ 🟦 🟧 🟩"]
-  S1["Scheduler<br/>on process1<br/>▢ ▢ ▢ ▢ ▢"]
-  S2["Scheduler<br/>on process2<br/>▢ ▢ ▢ ▢ ▢"]
-  P0["Worker<br/>on process0<br/>▢ ▢ ▢ ▢ 🟦"]
-  P1["Worker<br/>on process1<br/>▢ ▢ ▢ ▢ 🟧"]
-  P2["Worker<br/>on process2<br/>▢ ▢ ▢ ▢ 🟩"]
+  I0["ingest0<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;"]
+  I1["ingest1<br/>&lt;i class='slot orange'&gt;&lt;/i&gt;"]
+  I2["ingest2<br/>&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  S0["Scheduler<br/>on process0<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  S1["Scheduler<br/>on process1<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;"]
+  S2["Scheduler<br/>on process2<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;"]
+  P0["Worker<br/>on process0<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;"]
+  P1["Worker<br/>on process1<br/>&lt;i class='slot orange'&gt;&lt;/i&gt;"]
+  P2["Worker<br/>on process2<br/>&lt;i class='slot green'&gt;&lt;/i&gt;"]
   I0 --> S0
   I1 -- writes --> S0
   I2 --> S0
@@ -1461,15 +1461,15 @@ The plugin runs nine times, three times for each write:
 {{< diagram >}}
 %%{init: {"flowchart": {"rankSpacing": 250, "nodeSpacing": 15}}}%%
 flowchart LR
-  I0["ingest0<br/>🟦"]
-  I1["ingest1<br/>🟧"]
-  I2["ingest2<br/>🟩"]
-  S0["Scheduler<br/>on process0<br/>▢ ▢ 🟦 🟧 🟩"]
-  S1["Scheduler<br/>on process1<br/>▢ ▢ 🟦 🟧 🟩"]
-  S2["Scheduler<br/>on process2<br/>▢ ▢ 🟦 🟧 🟩"]
-  P0["Worker<br/>on process0<br/>▢ ▢ 🟦 🟧 🟩"]
-  P1["Worker<br/>on process1<br/>▢ ▢ 🟦 🟧 🟩"]
-  P2["Worker<br/>on process2<br/>▢ ▢ 🟦 🟧 🟩"]
+  I0["ingest0<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;"]
+  I1["ingest1<br/>&lt;i class='slot orange'&gt;&lt;/i&gt;"]
+  I2["ingest2<br/>&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  S0["Scheduler<br/>on process0<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  S1["Scheduler<br/>on process1<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  S2["Scheduler<br/>on process2<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  P0["Worker<br/>on process0<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  P1["Worker<br/>on process1<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  P2["Worker<br/>on process2<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
   I0 --> S0
   I0 --> S1
   I0 --> S2
