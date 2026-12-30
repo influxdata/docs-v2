@@ -1413,7 +1413,7 @@ For example, a cluster with three process nodes runs a WAL or schedule trigger a
 | `all` (default)           | All three                  | 3                                            |
 
 The following diagrams show how the same cluster runs a WAL trigger when three ingest nodes each receive one write.
-Each color is one write.
+Each color is one write, and each empty square is room for another run.
 
 With `--node-spec nodes:process0`, only the scheduler on `process0` starts runs for the trigger.
 It starts one run for each write and splits the runs across all three process nodes.
@@ -1428,12 +1428,12 @@ flowchart LR
   I0["ingest0<br/>🟦"]
   I1["ingest1<br/>🟧"]
   I2["ingest2<br/>🟩"]
-  S0["Scheduler<br/>on process0<br/>🟦 🟧 🟩"]
-  S1["Scheduler<br/>on process1<br/>no runs"]
-  S2["Scheduler<br/>on process2<br/>no runs"]
-  P0["Worker<br/>on process0<br/>🟦"]
-  P1["Worker<br/>on process1<br/>🟧"]
-  P2["Worker<br/>on process2<br/>🟩"]
+  S0["Scheduler<br/>on process0<br/>▢ ▢ 🟦 🟧 🟩"]
+  S1["Scheduler<br/>on process1<br/>▢ ▢ ▢ ▢ ▢"]
+  S2["Scheduler<br/>on process2<br/>▢ ▢ ▢ ▢ ▢"]
+  P0["Worker<br/>on process0<br/>▢ ▢ ▢ ▢ 🟦"]
+  P1["Worker<br/>on process1<br/>▢ ▢ ▢ ▢ 🟧"]
+  P2["Worker<br/>on process2<br/>▢ ▢ ▢ ▢ 🟩"]
   I0 --> S0
   I1 -- writes --> S0
   I2 --> S0
@@ -1464,12 +1464,12 @@ flowchart LR
   I0["ingest0<br/>🟦"]
   I1["ingest1<br/>🟧"]
   I2["ingest2<br/>🟩"]
-  S0["Scheduler<br/>on process0<br/>🟦 🟧 🟩"]
-  S1["Scheduler<br/>on process1<br/>🟦 🟧 🟩"]
-  S2["Scheduler<br/>on process2<br/>🟦 🟧 🟩"]
-  P0["Worker<br/>on process0<br/>🟦 🟧 🟩"]
-  P1["Worker<br/>on process1<br/>🟦 🟧 🟩"]
-  P2["Worker<br/>on process2<br/>🟦 🟧 🟩"]
+  S0["Scheduler<br/>on process0<br/>▢ ▢ 🟦 🟧 🟩"]
+  S1["Scheduler<br/>on process1<br/>▢ ▢ 🟦 🟧 🟩"]
+  S2["Scheduler<br/>on process2<br/>▢ ▢ 🟦 🟧 🟩"]
+  P0["Worker<br/>on process0<br/>▢ ▢ 🟦 🟧 🟩"]
+  P1["Worker<br/>on process1<br/>▢ ▢ 🟦 🟧 🟩"]
+  P2["Worker<br/>on process2<br/>▢ ▢ 🟦 🟧 🟩"]
   I0 --> S0
   I0 --> S1
   I0 --> S2
