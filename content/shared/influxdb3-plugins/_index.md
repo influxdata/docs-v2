@@ -365,7 +365,6 @@ In a cluster with [more than one process node](#run-plugins-in-a-cluster), conse
   - Whether runs are safe to repeat.
     If they are, tell users to set `--error-behavior retry`.
   - To set `--node-spec` to one process node.
-  - Which Python packages to install on every process node.
 
 The following plugin keeps no state on the node and is safe to repeat.
 Its documentation tells users how to set up the trigger:
@@ -377,7 +376,6 @@ Trigger setup:
 - Set --node-spec to one process node.
 - Set --run-asynchronous. Runs can overlap because each run writes its own point.
 - Set --error-behavior retry. A repeated run overwrites the same point.
-- No Python packages are required.
 """
 
 
@@ -1395,14 +1393,35 @@ Every process node has a scheduler, which starts trigger runs, and a worker, whi
 `--node-spec` selects the process node whose scheduler starts the trigger's runs.
 It doesn't select the node that runs the plugin.
 
-With multiple process nodes, each trigger type behaves as follows when `--node-spec` selects one process node:
+The scheduler sends each run to the next process node in turn, including its own node.
 
-- **WAL triggers**: The selected scheduler reads the writes from every ingest node.
-  It splits the runs across the process nodes, so each node processes only some of the writes.
-- **Schedule triggers**: The plugin runs once at each scheduled time.
-  Consecutive runs can run on different process nodes.
-- **Request triggers**: Only the selected process node accepts calls to the trigger.
-  The plugin can run on any process node, and the selected node returns the response.
+### Always set `--node-spec` to one process node {#set-node-spec-to-one-process-node}
+
+Always specify `--node-spec`, and always specify a single process node.
+The default, `all`, selects every process node.
+
+Schedulers work independently.
+They don't coordinate with each other or remove duplicate runs.
+If `--node-spec` selects more than one process node, each selected scheduler starts its own runs for the same event.
+
+For example, a cluster with three process nodes runs a WAL or schedule trigger as follows:
+
+| `--node-spec`             | Schedulers that start runs | Plugin runs for each write or scheduled time |
+| :------------------------ | :------------------------- | :------------------------------------------- |
+| `nodes:process0`          | `process0`                 | 1                                            |
+| `nodes:process0,process1` | `process0` and `process1`  | 2                                            |
+| `all` (default)           | All three                  | 3                                            |
+
+The effect depends on the trigger type:
+
+| Trigger type | One process node | `all` or several process nodes |
+| :----------- | :--------------- | :----------------------------- |
+| **WAL**      | The scheduler reads the writes from every ingest node and splits the runs across the process nodes. The plugin processes each write once. | Every selected scheduler reads the writes from every ingest node. The plugin processes each write once for each selected node. |
+| **Schedule** | The plugin runs once at each scheduled time. Consecutive runs can use different process nodes. | The plugin runs once for each selected node at each scheduled time. |
+| **Request**  | Only the selected node accepts calls. The plugin runs once for each call, on any process node. | Every selected node accepts calls. The plugin still runs once for each call, on any process node. |
+
+One scheduler is enough to use every process node, so selecting more nodes doesn't make a trigger faster.
+If the selected node is down, no other scheduler takes over, and the trigger doesn't run until the node is back.
 
 ### Route requests to the right node
 
@@ -1454,12 +1473,6 @@ Replace the following:
 - {{% code-placeholder-key %}}`AUTH_TOKEN`{{% /code-placeholder-key %}}: your {{% token-link "database" %}}
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}: the name of the database
 - {{% code-placeholder-key %}}`PROCESS_NODE_ID`{{% /code-placeholder-key %}}: the node ID of the process node whose scheduler starts the runs
-
-> [!Important]
-> #### Always select one process node
->
-> Schedulers don't coordinate with each other.
-> With the default `--node-spec all`, a cluster with three process nodes runs the plugin three times for each write or scheduled time.
 
 You can't change a trigger's `--node-spec`.
 To select another process node, delete the trigger and create it again.

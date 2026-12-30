@@ -128,7 +128,7 @@ Also review these {{% product-name %}} changes:
 - **Nodes without `query` mode refuse data queries (Parquet engine)**: A node that doesn't run `query` mode now returns `405 Method Not Allowed` for data queries instead of serving them. System table queries still work.
 - **Processing Engine in a cluster**: WAL triggers can now process writes from every ingest node.
   With the default `--node-spec all`, a WAL trigger now runs once for each process node instead of once for each write.
-  If the cluster has more than one process node, see [Always set `--node-spec` to one process node](/influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/#set-node-spec-to-one-process-node).
+  If the cluster has more than one process node, see [Always set `--node-spec` to one process node](/influxdb3/enterprise/plugins/#set-node-spec-to-one-process-node).
   We recommend migrating plugins to a standalone process node.
   See [Migrate to a standalone process node](/influxdb3/version/admin/processing-engine/standalone-process-node/#migrate-to-a-standalone-process-node).
 - **Username and password sessions must be renewed**: Access tokens issued to users who sign in with a username and password must now carry the cluster's catalog UUID. Tokens issued before 3.12 are rejected: refresh the token or sign in again. API tokens aren't affected.
