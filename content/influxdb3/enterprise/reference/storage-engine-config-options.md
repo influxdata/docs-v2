@@ -124,7 +124,7 @@ influxdb3 serve \
 
 ## Adaptive memory
 
-By default, a node running the upgraded storage engine sizes its memory budgets
+On Linux, a node running the upgraded storage engine sizes its memory budgets
 from the memory that is free in its machine or container, instead of from fixed
 shares set at startup.
 The node measures free memory at a regular interval and adjusts each budget, so
@@ -148,20 +148,17 @@ the Processing Engine is never limited.
 
 | Option | Description | Default |
 |:-------|:------------|:--------|
-| `--disable-adaptive-memory` | Turn adaptive memory off. The node keeps its query, compaction, and file cache budgets at the sizes set at startup. | `false` |
-| `--adaptive-memory-interval` | How often the node measures free memory and adjusts its memory budgets. Accepts a duration from `10ms` to `1s`. A shorter interval reacts sooner to a sudden rise in memory use. Ignored with `--disable-adaptive-memory`. | `100ms` |
-| `--reserved-memory-size` | Memory to leave free for other processes in the same machine or container. Provide a unit suffix or percentage of total memory. Queries, compaction, the file cache, and writes in flight don't grow into it. It doesn't limit data that the node has accepted or the Processing Engine. Ignored with `--disable-adaptive-memory`. | `0%` |
+| `--adaptive-memory-interval` | How often the node measures free memory and adjusts its memory budgets. Accepts a duration from `10ms` to `1s`. A shorter interval reacts sooner to a sudden rise in memory use. | `100ms` |
+| `--reserved-memory-size` | Memory to leave free for other processes in the same machine or container. Provide a unit suffix or percentage of total memory. Queries, compaction, the file cache, and writes in flight don't grow into it. It doesn't limit data that the node has accepted or the Processing Engine. | `0%` |
 
-Each option also has an environment variable: `INFLUXDB3_DISABLE_ADAPTIVE_MEMORY`,
-`INFLUXDB3_ADAPTIVE_MEMORY_INTERVAL`, and `INFLUXDB3_RESERVED_MEMORY_SIZE`.
+Each option also has an environment variable:
+`INFLUXDB3_ADAPTIVE_MEMORY_INTERVAL` and `INFLUXDB3_RESERVED_MEMORY_SIZE`.
 
 ### How adaptive memory changes other options
 
-With adaptive memory on, the existing size options keep working, and
+With adaptive memory, the existing size options keep working, and
 set where each budget starts or how far it can move.
 You don't need to set any of them.
-With `--disable-adaptive-memory`, each option is a fixed limit, as described in
-its own section.
 
 | Option | With adaptive memory |
 |:-------|:---------------------|
@@ -212,23 +209,7 @@ influxdb3 serve \
 > Each node budgets from the free memory it measures and doesn't know about
 > other nodes.
 > If several nodes share a machine, give each node its own container memory
-> limit, or use `--disable-adaptive-memory`.
-
-### Use fixed memory budgets
-
-To keep the fixed budgets set by the size options:
-
-```bash { placeholders="CLUSTER_ID|NODE_ID" }
-# Include your other server options, such as object store settings.
-influxdb3 serve \
-  --cluster-id CLUSTER_ID --node-id NODE_ID \
-  --disable-adaptive-memory
-```
-
-With fixed budgets, the node doesn't refuse writes for memory and doesn't
-cancel queries to free memory.
-A node that needs more memory than its machine or container has is stopped by
-the operating system.
+> limit.
 
 ### Monitor adaptive memory
 
