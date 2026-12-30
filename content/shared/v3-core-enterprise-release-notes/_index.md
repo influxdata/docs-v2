@@ -525,6 +525,8 @@ Additional Enterprise-specific updates:
 
 #### Known issues
 
+<span id="processing-engine-known-issues"></span>
+
 The following issues affect the Processing Engine. For setup guidance, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
 
 - **Queued WAL trigger runs can fail**: If a WAL trigger's queued runs fall behind and an ingest node deletes a WAL file before its run starts, the run fails with `WAL object ... is no longer available`. The error appears only in the process node's log.

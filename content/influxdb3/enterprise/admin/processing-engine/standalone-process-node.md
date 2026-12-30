@@ -337,7 +337,7 @@ It saves the state every [`--processing-engine-restart-state-snapshot-interval`]
 After a restart, the process node does the following:
 
 - **WAL triggers**: Resumes reading each ingest node's WAL where it stopped, if the required WAL files are still available.
-  For limitations after a long outage, see [Known issues](/influxdb3/enterprise/release-notes/#known-issues).
+  For limitations after a long outage, see [Known issues](/influxdb3/enterprise/release-notes/#processing-engine-known-issues).
 - **Schedule triggers**: Runs each scheduled call that came due while it was down.
 - **Request triggers**: Doesn't replay requests.
   During a graceful shutdown, in-progress requests return `503` with `{"error": "server is shutting down"}`.
@@ -441,7 +441,7 @@ Run [`influxdb3 install package`](#add-plugins-and-packages) against the process
 | `500 cannot write to a read-only server: must enable ingest mode`                     | You wrote data to the process node.                                                      | Write to an ingest node.                                   |
 | `405 this node does not run the query mode`                                           | You queried data or `system.processing_engine_logs` on the process node.                 | Query a query node.                                        |
 | `405 Current node mode does not use the processing engine`                            | You created a trigger, installed packages, or called `/api/v3/engine/<path>` on a node without the Processing Engine. | Send the request to the process node.                      |
-| `404 {error: "not found"}` on `/api/v3/engine/<path>`                                 | The trigger is disabled, deleted, or owned by another node.                              | Enable the trigger, or call the node in its `--node-spec`. |
+| `404 {error: "not found"}` on `/api/v3/engine/<path>`                                 | The trigger is disabled, deleted, or uses another `--node-spec`.                           | Enable the trigger, or call the node in its `--node-spec`. |
 | `500 Node doesn't have proper mode, expect process`                                   | `--node-spec` names a node that isn't a process node.                                    | Set `--node-spec` to the process node.                     |
 | `500 invalid node name (<id>)`                                                        | `--node-spec` names a node that doesn't exist.                                           | Check the node ID in `system.nodes`.                       |
 | `500 Plugin not found: <plugin-dir>/<file>`                                           | The plugin file isn't in the process node's plugin directory.                            | Copy the file to the process node.                         |
@@ -459,7 +459,7 @@ Fix the plugin, then enable the trigger.
 
 #### A trigger stops running after you replace the process node
 
-Only the node in a trigger's `--node-spec` owns the trigger.
+Only the node in a trigger's `--node-spec` starts the trigger's runs.
 If that node no longer runs `process` mode, the trigger never runs, but `system.processing_engine_triggers` still shows it as enabled.
 Delete the trigger and create it again with the new node ID in `--node-spec`.
 

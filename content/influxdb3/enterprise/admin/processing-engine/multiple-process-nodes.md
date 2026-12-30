@@ -24,8 +24,7 @@ The process nodes share the trigger runs.
 This page is for operators who run `influxdb3 serve`.
 To create triggers and install packages, see [Run plugins in a cluster](/influxdb3/enterprise/plugins/#run-plugins-in-a-cluster).
 
-If one process node can run all your plugins, use a [standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
-It has fewer ways to fail.
+We recommend [standalone process nodes](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/), which run only `process` mode, no matter how many process nodes you use.
 
 > [!Important]
 > #### Requires {{% product-name %}} 3.12.0 or later
@@ -34,38 +33,44 @@ It has fewer ways to fail.
 
 ## How process nodes share trigger runs
 
-Every process node has two parts:
+`process` nodes always have both a scheduler and a worker; they can't be separated:
 
-- **Scheduler**: Starts trigger runs and sends each run to a process node.
+- **Scheduler**: Starts trigger runs and sends each run to a worker.
 - **Worker**: Runs the plugin.
 
-You can't turn off either part.
-
-A trigger's [`--node-spec`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/#options) selects its _owner node_, the node whose scheduler starts the trigger's runs.
-The owner node sends each run to the next process node in turn, including itself.
+A trigger's [`--node-spec`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/#options) selects the process node whose scheduler starts the trigger's runs.
+It doesn't select the node that runs the plugin.
+The scheduler sends each run to the next process node in turn, including its own node.
 It sends runs only to process nodes that set `--internode-bind-addr`.
 
-`--node-spec` doesn't select the node that runs the plugin, and you can't assign a trigger to a specific worker.
+Each trigger type works as follows:
 
-### Give each trigger one owner node
+- **WAL triggers** (`table:` or `all_tables`): The scheduler reads the WAL files of every ingest node from object storage.
+  It starts one run for each WAL file that contains rows for the trigger, and sends each run to the next process node.
+- **Schedule triggers** (`every:` or `cron:`): The scheduler starts one run at each scheduled time, and sends each run to the next process node.
+- **Request triggers** (`request:`): The process node in `--node-spec` receives the call to `/api/v3/engine/<path>`.
+  Its scheduler sends the run to the next process node, and then the node that received the call returns the plugin's response.
 
-Each owner node starts every run of the trigger.
+### Always set `--node-spec` to one process node {#set-node-spec-to-one-process-node}
+
+Always specify `--node-spec`, and always specify a single process node.
+
+Schedulers work independently.
+They don't coordinate with each other or remove duplicate runs.
+If `--node-spec` selects more than one process node, each of those schedulers reads the same WAL files and follows the same schedule, so the plugin runs more than once for the same event.
+The default, `all`, selects every process node.
+
 For example, in a cluster with three process nodes, `--node-spec` has the following results:
 
-| `--node-spec`             | Owner nodes       | Plugin runs for each WAL flush or scheduled time |
-| :------------------------ | :---------------- | :----------------------------------------------- |
-| `nodes:process0`          | `process0`        | 1                                                |
-| `nodes:process0,process1` | Both listed nodes | 2                                                |
-| `all` (default)           | All process nodes | 3                                                |
+| `--node-spec`             | Schedulers that start runs | Plugin runs for each WAL file or scheduled time |
+| :------------------------ | :------------------------- | :---------------------------------------------- |
+| `nodes:process0`          | `process0`                 | 1                                               |
+| `nodes:process0,process1` | `process0` and `process1`  | 2                                               |
+| `all` (default)           | All three                  | 3                                               |
 
-Set `--node-spec` to one node for every WAL trigger and schedule trigger.
-Each process node reads the WAL files of every ingest node, so one owner node is enough to process all writes.
-
-A request trigger runs once for each request, whichever value you use.
-With `all`, every process node answers requests for the trigger.
-
-No other node takes over when an owner node is down.
-See [Restart or move an owner node](#restart-or-move-an-owner-node).
+One scheduler is enough to process the writes from every ingest node and to use every process node.
+If the process node in `--node-spec` is down, no other scheduler takes over.
+See [Restart or replace a process node](#restart-or-replace-a-process-node).
 
 ## Plan the cluster
 
@@ -80,16 +85,17 @@ The following example cluster runs each node on its own host:
 
 - **Network**: The process nodes connect to each other, and to the ingest and query nodes, on the internode port.
 - **Internode security**: If the cluster uses `--internode-jwt-primary` or the `--internode-tls-*` options, set them on every process node.
+  Otherwise, a run on another process node can finish, but the scheduler doesn't get the result and counts the run as failed.
 - **Number of process nodes**: All plugins on a node share one Python interpreter, which runs Python code on one CPU core at a time.
   To run more CPU-heavy plugins at the same time, add process nodes instead of cores.
-- **Synchronous triggers**: By default, a trigger runs one call at a time, no matter how many process nodes you have.
-  To use several nodes at once, create the trigger with [`--run-asynchronous`](/influxdb3/enterprise/plugins/#control-trigger-execution).
+- **Synchronous triggers**: By default, a scheduler starts one run of a trigger at a time, no matter how many process nodes you have.
+  To run a trigger on several nodes at once, create the trigger with [`--run-asynchronous`](/influxdb3/enterprise/plugins/#control-trigger-execution).
 
 > [!Warning]
 > #### Docker, DEB, and RPM installs set a plugin directory
 >
 > A node with a plugin directory is a process node, regardless of its `--mode`.
-> It owns every trigger that uses `--node-spec all`, and it receives runs from other process nodes.
+> Its scheduler starts runs for every trigger that uses `--node-spec all`, and its worker receives runs from other process nodes.
 > The official Docker image and the DEB and RPM packages set a plugin directory by default.
 > Remove the setting from ingest, query, and compact nodes.
 > See [Disable in Docker deployments](/influxdb3/enterprise/admin/processing-engine/enable-disable/#disable-in-docker-deployments) and [Disable in systemd deployments](/influxdb3/enterprise/admin/processing-engine/enable-disable/#disable-in-systemd-deployments-debrpm).
@@ -122,7 +128,7 @@ Replace the following:
 > [!Warning]
 > #### Set the internode address on every process node
 >
-> If an owner node has no internode address, the other process nodes refuse its runs.
+> If the process node in a trigger's `--node-spec` has no internode address, the other process nodes refuse the runs that it sends.
 > Each refused run fails, and by default it doesn't run again.
 
 ## Verify the cluster
@@ -131,7 +137,7 @@ Replace the following:
    Every process node has the mode `[process]`, the state `running`, and a unique `conn_info` address.
    A node with `process` in its mode that shouldn't run plugins has a plugin directory set.
 
-2. After you create a trigger, check that the log of its owner node contains `trigger worker joined this scheduler's set` for each of the other process nodes.
+2. After you create a trigger, check that the log of the process node in its `--node-spec` contains `trigger worker joined this scheduler's set` for each of the other process nodes.
 
 ## Set up each process node
 
@@ -144,39 +150,40 @@ Any process node can run any trigger, so every process node needs the same plugi
 
 If a process node is missing something, the result depends on what's missing:
 
-| Missing                       | Result                                                                       |
-| :---------------------------- | :--------------------------------------------------------------------------- |
-| Plugin file on another node   | The node declines the run, and another process node runs it.                 |
-| Plugin file on the owner node | Runs that the owner node sends to itself fail with `Plugin not found`.       |
-| Access to the `gh:` plugin    | Runs on that node fail.                                                      |
-| Python package                | Runs on that node fail with `ModuleNotFoundError`.                           |
+| Missing                                          | Result                                                       |
+| :----------------------------------------------- | :----------------------------------------------------------- |
+| Plugin file on the process node in `--node-spec` | Runs on that node fail with `Plugin not found`.              |
+| Plugin file on another process node              | The node declines the run, and another process node runs it. |
+| Access to the `gh:` plugin                       | Runs on that node fail.                                      |
+| Python package                                   | Runs on that node fail with `ModuleNotFoundError`.           |
 
 A node that declines a run doesn't receive runs of that trigger for `--trigger-work-silence-timeout` (default `60s`).
 After you copy the file to the node, it can take that long to receive runs.
 
 ## Set Processing Engine options
 
-An owner node applies the following options to the triggers that it owns, wherever the plugins run.
+Each scheduler applies the following options to the runs that it starts, wherever the plugins run.
 Set each option to the same value on every process node:
 
-- `--async-trigger-concurrency-limit` (default unlimited): Limits the concurrent runs of each asynchronous trigger across all process nodes.
+- `--async-trigger-concurrency-limit` (default unlimited): Limits how many runs of each asynchronous trigger a scheduler has in progress at once across all process nodes.
 - [`--trigger-retry-max-attempts`](/influxdb3/enterprise/reference/config-options/#trigger-retry-max-attempts) (default `5`)
 - [`--trigger-work-silence-timeout`](/influxdb3/enterprise/reference/config-options/#trigger-work-silence-timeout) (default `60s`)
 
-Each process node applies the following options to itself.
+Each process node applies the following options only to its own downloads, installs, and requests.
 Set them to the same value on every process node:
 
 - [`--plugin-repo`](/influxdb3/enterprise/reference/config-options/#plugin-repo)
 - [`--plugin-dir-only`](/influxdb3/enterprise/reference/config-options/#plugin-dir-only)
-- [`--restrict-plugin-triggers-to`](/influxdb3/enterprise/reference/config-options/#restrict-plugin-triggers-to)
-- [`--plugin-package-allowlist`](/influxdb3/enterprise/reference/config-options/#plugin-package-allowlist)
+- [`--restrict-plugin-triggers-to`](/influxdb3/enterprise/reference/config-options/#restrict-plugin-triggers-to): The process node that receives the request to create a trigger checks this option.
+  Other process nodes can still run the trigger.
+- [`--plugin-package-allowlist`](/influxdb3/enterprise/reference/config-options/#plugin-package-allowlist) (3.12.3 and later)
 - [`--disable-package-management`](/influxdb3/enterprise/admin/processing-engine/manage-python-packages/#disable-package-management)
 
 ## Manage the nodes
 
 When a process node stops, crashes, or restarts, runs can fail.
 Use `--error-behavior retry` for triggers that must process every write or scheduled time.
-See [Choose the error behavior](/influxdb3/enterprise/plugins/#choose-the-error-behavior-in-a-cluster).
+See [Choose the error behavior](/influxdb3/enterprise/plugins/#choose-the-error-behavior).
 
 ### Add a process node to a standalone cluster {#add-a-process-node}
 
@@ -185,7 +192,7 @@ Add the address before you start another process node:
 
 1. Restart the existing process node with `--internode-bind-addr` and `--conn-info`.
    Keep its node ID.
-2. Check that each WAL trigger and schedule trigger has one owner node.
+2. Check that each trigger's `--node-spec` [selects one process node](#set-node-spec-to-one-process-node).
    A trigger that uses the default `--node-spec all` runs once more for each process node that you add.
    You can't change `--node-spec`, so delete the trigger and [create it again](/influxdb3/enterprise/plugins/#create-a-trigger-in-a-cluster).
 3. Give the new node the same plugin files as the existing process node.
@@ -193,21 +200,21 @@ Add the address before you start another process node:
 5. Install the same Python packages on the new node.
    To install packages before the node receives runs, first start it without `--internode-bind-addr` and `--conn-info`, install the packages, and then restart it with both options.
 
-The owner nodes start to use the new node within a few seconds.
+The schedulers start to use the new node within a few seconds.
 
 If the cluster already has more than one process node with an internode address, start at step 2.
 
 ### Stop a process node
 
-1. If the node owns triggers, [move them to another node](#restart-or-move-an-owner-node) or plan for them not to run while the node is down.
+1. If triggers select the node in `--node-spec`, [move them to another node](#restart-or-replace-a-process-node) or plan for them not to run while the node is down.
 2. Stop the node with [`influxdb3 stop node`](/influxdb3/enterprise/reference/cli/influxdb3/stop/node/).
 
-The owner nodes send new runs to the other process nodes.
+The schedulers on the other nodes send new runs to the remaining process nodes.
 A run that was in progress on the stopped node starts again on another process node.
 
 ### Recover from a process node crash
 
-After a process node crashes, `system.nodes` still shows it as `running`, and the owner nodes still send runs to it.
+After a process node crashes, `system.nodes` still shows it as `running`, and the other schedulers still send runs to it.
 Each of those runs waits for `--trigger-work-silence-timeout` (default `60s`), and then fails.
 A synchronous trigger starts no other runs while it waits.
 
@@ -216,22 +223,22 @@ Restart the node with the same node ID.
 If you can't restart the node, stop it from another node.
 See [Stop a node whose process is already gone](/influxdb3/enterprise/admin/node-lifecycle/#stop-a-node-whose-process-is-already-gone).
 Add `--no-wait` to the command, because a crashed node can't confirm that it stopped.
-The owner nodes then send no new runs to the crashed node.
+The schedulers then send no new runs to the crashed node.
 A run that is already waiting for the node still takes up to `--trigger-work-silence-timeout` to fail.
 
-### Restart or move an owner node
+### Restart or replace a process node
 
-While an owner node is down, the triggers that only it owns don't run, and calls to its request triggers fail.
+While a process node is down, triggers that select only that node in `--node-spec` don't run, and calls to its request triggers fail.
 
 Start the node again with the same `--node-id`, on the same host or a new one.
 The node saves its state in object storage under its node ID.
-After it starts, it starts the runs that it missed.
-For limits after a long outage, see [Known issues](/influxdb3/enterprise/release-notes/#known-issues).
+After the node starts, its scheduler starts the runs that it missed.
+For limits after a long outage, see [Known issues](/influxdb3/enterprise/release-notes/#processing-engine-known-issues).
 
 > [!Warning]
 > #### Missed runs can fail after a restart
 >
-> For about a second after an owner node starts, the other process nodes can refuse its runs.
+> For about a second after a process node starts, the other process nodes can refuse the runs that its scheduler sends.
 > The result depends on the trigger's error behavior:
 >
 > - `retry`: The refused runs start again.
@@ -240,25 +247,26 @@ For limits after a long outage, see [Known issues](/influxdb3/enterprise/release
 >
 > Before a planned restart, disable the triggers that use `disable`, and enable them after the node starts.
 
-To move a trigger to another owner node, delete the trigger and create it again with the new node ID in `--node-spec`.
+To move a trigger to another scheduler, delete the trigger and create it again with the new node ID in `--node-spec`.
 The new trigger doesn't process writes from before you created it.
 
 ## Troubleshoot
 
-Plugin errors appear in the log of the trigger's owner node, not the node that ran the plugin, in lines that contain `trigger execution failed`.
+Plugin errors appear in the log of the process node in the trigger's `--node-spec`, not the node that ran the plugin, in lines that contain `trigger execution failed`.
 Look for the following messages there too:
 
-- **Each WAL or schedule trigger runs more than once for the same event**: The trigger has more than one owner node.
-  See [Give each trigger one owner node](#give-each-trigger-one-owner-node).
-- **`no callback endpoint registered for the submitting scheduler`**: The owner node has no internode address.
-  Set `--internode-bind-addr` on the owner node.
-  If the message appears only for about a second after a restart, see [Restart or move an owner node](#restart-or-move-an-owner-node).
+- **Each WAL or schedule trigger runs more than once for the same event**: More than one scheduler starts the trigger's runs.
+  See [Always set `--node-spec` to one process node](#set-node-spec-to-one-process-node).
+- **`no callback endpoint registered for the submitting scheduler`**: The process node in `--node-spec` has no internode address.
+  Set `--internode-bind-addr` on that node.
+  If the message appears only for about a second after a restart, see [Restart or replace a process node](#restart-or-replace-a-process-node).
 - **One process node receives no runs**: The node has no `conn_info` address in `system.nodes`.
   Set `--internode-bind-addr` on the node.
-- **`trigger work declined by its worker`**: A process node doesn't have the plugin file.
-  See [Set up each process node](#set-up-each-process-node).
-- **`Plugin not found` in some runs**: The owner node doesn't have the plugin file.
-  Copy the file to the owner node.
+- **`trigger work declined by its worker`**: A process node doesn't have the plugin file, or it hasn't loaded a new trigger yet.
+  Another process node runs the plugin.
+  If the message repeats, see [Set up each process node](#set-up-each-process-node).
+- **`Plugin not found` in some runs**: The process node in `--node-spec` doesn't have the plugin file.
+  Copy the file to that node.
 - **`ModuleNotFoundError` in some runs**: A process node doesn't have a Python package.
   Install the package on every process node.
 - **`did not answer a work submission` or `stopped reporting progress`**: A process node crashed.
