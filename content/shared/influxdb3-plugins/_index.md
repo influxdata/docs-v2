@@ -1412,47 +1412,78 @@ For example, a cluster with three process nodes runs a WAL or schedule trigger a
 | `nodes:process0,process1` | `process0` and `process1`  | 2                                            |
 | `all` (default)           | All three                  | 3                                            |
 
-The following diagrams show how the same cluster distributes three writes for a WAL trigger.
+The following diagrams show how the same cluster runs a WAL trigger when three ingest nodes each receive one write.
+Each color is one write.
 
-With `--node-spec nodes:process0`, one scheduler starts one run for each write and splits the runs across the process nodes.
-The plugin runs three times:
+With `--node-spec nodes:process0`, one scheduler starts one run for each write and splits the runs across all three process nodes.
+The plugin runs three times, once for each write:
 
 {{% /show-in %}}
 
 {{< show-in "enterprise" >}}
 {{< diagram >}}
-%%{init: {"flowchart": {"nodeSpacing": 12}}}%%
+%%{init: {"flowchart": {"rankSpacing": 250, "nodeSpacing": 15}}}%%
 flowchart LR
-  W["3 writes"] --> S0["Scheduler<br/>on process0"]
-  S0 --> R00["Write 1 runs on process0"]
-  S0 --> R01["Write 2 runs on process1"]
-  S0 --> R02["Write 3 runs on process2"]
+  I0["ingest0<br/>🟦"]
+  I1["ingest1<br/>🟧"]
+  I2["ingest2<br/>🟩"]
+  S0["Scheduler<br/>on process0<br/>🟦 🟧 🟩"]
+  P0["Worker<br/>on process0<br/>🟦"]
+  P1["Worker<br/>on process1<br/>🟧"]
+  P2["Worker<br/>on process2<br/>🟩"]
+  I0 --> S0
+  I1 -- writes --> S0
+  I2 --> S0
+  S0 --> P0
+  S0 -- runs --> P1
+  S0 --> P2
+  linkStyle 0,3 stroke:#0b6fb8 !important,stroke-width:2px
+  linkStyle 1,4 stroke:#c2540a !important,stroke-width:2px
+  linkStyle 2,5 stroke:#0a8763 !important,stroke-width:2px
 {{< /diagram >}}
 {{< /show-in >}}
 
 {{% show-in "enterprise" %}}
 
-With `--node-spec all`, every scheduler starts its own run for each write and splits its runs across the same process nodes.
-The plugin runs nine times and processes each write three times:
+With `--node-spec all`, every scheduler starts its own run for each write and splits its runs across all three process nodes.
+The plugin runs nine times, three times for each write:
 
 {{% /show-in %}}
 
 {{< show-in "enterprise" >}}
 {{< diagram >}}
-%%{init: {"flowchart": {"nodeSpacing": 12}}}%%
+%%{init: {"flowchart": {"rankSpacing": 250, "nodeSpacing": 15}}}%%
 flowchart LR
-  W["3 writes"] --> S0["Scheduler<br/>on process0"]
-  S0 --> R00["Write 1 runs on process0"]
-  S0 --> R01["Write 2 runs on process1"]
-  S0 --> R02["Write 3 runs on process2"]
-  W["3 writes"] --> S1["Scheduler<br/>on process1"]
-  S1 --> R10["Write 1 runs on process0"]
-  S1 --> R11["Write 2 runs on process1"]
-  S1 --> R12["Write 3 runs on process2"]
-  W["3 writes"] --> S2["Scheduler<br/>on process2"]
-  S2 --> R20["Write 1 runs on process0"]
-  S2 --> R21["Write 2 runs on process1"]
-  S2 --> R22["Write 3 runs on process2"]
+  I0["ingest0<br/>🟦"]
+  I1["ingest1<br/>🟧"]
+  I2["ingest2<br/>🟩"]
+  S0["Scheduler<br/>on process0<br/>🟦 🟧 🟩"]
+  S1["Scheduler<br/>on process1<br/>🟦 🟧 🟩"]
+  S2["Scheduler<br/>on process2<br/>🟦 🟧 🟩"]
+  P0["Worker<br/>on process0<br/>🟦 🟧 🟩"]
+  P1["Worker<br/>on process1<br/>🟦 🟧 🟩"]
+  P2["Worker<br/>on process2<br/>🟦 🟧 🟩"]
+  I0 --> S0
+  I0 --> S1
+  I0 --> S2
+  I1 --> S0
+  I1 -- writes --> S1
+  I1 --> S2
+  I2 --> S0
+  I2 --> S1
+  I2 --> S2
+  S0 --> P0
+  S0 --> P1
+  S0 --> P2
+  S1 --> P0
+  S1 -- runs --> P1
+  S1 --> P2
+  S2 --> P0
+  S2 --> P1
+  S2 --> P2
+  linkStyle 0,1,2,9,14,16 stroke:#0b6fb8 !important,stroke-width:2px
+  linkStyle 3,4,5,10,12,17 stroke:#c2540a !important,stroke-width:2px
+  linkStyle 6,7,8,11,13,15 stroke:#0a8763 !important,stroke-width:2px
 {{< /diagram >}}
 {{< /show-in >}}
 
