@@ -111,8 +111,8 @@
     - /influxdb3/core/
   title: 'InfluxDB 3.12 is now available'
   slug: |
-    **Back up your catalog before you upgrade.** Rolling back to 3.11.x
-    requires restoring that backup.
+    **Back up your catalog and data before you upgrade.**
+    See the [upgrade guide](/influxdb3/core/admin/upgrade/#back-up-the-catalog-and-data-before-you-upgrade-to-312) before planning a rollback.
   message: |
     - **Add columns to existing tables** with `influxdb3 update table`.
     - **Faster queries and startup** with DataFusion 52.5.
@@ -137,8 +137,8 @@
     - /influxdb3/clustered/
   title: 'InfluxDB 3 Enterprise 3.12 is now available'
   slug: |
-    **Back up your catalog before you upgrade.** Rolling back to 3.11.x
-    requires restoring that backup.
+    **Back up your catalog and data before you upgrade.**
+    See the [upgrade guide](/influxdb3/enterprise/admin/upgrade/#back-up-the-catalog-and-data-before-you-upgrade-to-312) before planning a rollback.
   message: |
     - **Faster bulk import**, including from object storage.
     - **Distributed compaction** (beta).
