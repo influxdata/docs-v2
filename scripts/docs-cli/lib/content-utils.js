@@ -14,7 +14,8 @@
  */
 
 import { execSync } from 'child_process';
-import { existsSync, readFileSync } from 'fs';
+
+export { getSourceFromFrontmatter } from '../../lib/content-utils.js';
 
 /**
  * Find pages that reference a shared content file via source: frontmatter
@@ -217,35 +218,4 @@ export function categorizeContentFiles(files) {
   );
 
   return { shared, regular };
-}
-
-/**
- * Extract the source path from a file's frontmatter
- * Used to find the shared content file that a page includes
- * @param {string} filePath - Path to the content file
- * @returns {string|null} The source path (e.g., 'content/shared/sql-reference/_index.md') or null
- */
-export function getSourceFromFrontmatter(filePath) {
-  if (!existsSync(filePath)) {
-    return null;
-  }
-
-  try {
-    const content = readFileSync(filePath, 'utf8');
-
-    // Quick regex check for source: in frontmatter (avoids full YAML parsing)
-    const sourceMatch = content.match(/^source:\s*(.+)$/m);
-    if (sourceMatch) {
-      const sourcePath = sourceMatch[1].trim();
-      // Normalize to content/ prefix format
-      if (sourcePath.startsWith('/')) {
-        return `content${sourcePath}`;
-      }
-      return sourcePath;
-    }
-
-    return null;
-  } catch {
-    return null;
-  }
 }

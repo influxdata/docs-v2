@@ -397,7 +397,7 @@ export function buildReport(results, notifications = []) {
           `- Release notes document v${r.documented}, but ` +
             `\`data/products.yml\` \`${r.selector}\` for ${r.product} is ` +
             `${r.current}. Bump it so \`{{< latest-patch >}}\` download links ` +
-            `and examples update.`
+            'and examples update.'
         );
       }
       lines.push('');
