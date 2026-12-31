@@ -88,12 +88,22 @@ jobs:
 
             if (!existing) {
               const timestamp = new Date().toISOString().replace('T', ' ').split('.')[0] + ' UTC';
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body: `${marker}\n## 📦 PR Preview — Preview Bot\n\n| Status | Details |\n|--------|----------|\n| **Result** | ⏭️ NOT AVAILABLE |\n| **Reason** | Fork PR (no write access to staging) |\n| **Checked** | ${timestamp} |\n\n### Local Preview\n\nPR previews are not available for pull requests from forks, since the deploy needs write access to the staging bucket.\n\nTo preview your changes locally, run:\n\`\`\`bash\nnpx hugo server\n\`\`\`\n\nOnce merged, your changes will be visible on the production site.`
-              });
+              const body = `${marker}\n## 📦 PR Preview — Preview Bot\n\n| Status | Details |\n|--------|----------|\n| **Result** | ⏭️ NOT AVAILABLE |\n| **Reason** | Fork PR (no write access to staging) |\n| **Checked** | ${timestamp} |\n\n### Local Preview\n\nPR previews are not available for pull requests from forks, since the deploy needs write access to the staging bucket.\n\nTo preview your changes locally, run:\n\`\`\`bash\nnpx hugo server\n\`\`\`\n\nOnce merged, your changes will be visible on the production site.`;
+              try {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.issue.number,
+                  body
+                });
+              } catch (error) {
+                // Fork workflows normally receive a read-only token.
+                if (error.status !== 403 || !error.message.includes('Resource not accessible by integration')) {
+                  throw error;
+                }
+                core.info('Cannot comment on this fork PR. Writing the preview notice to the job summary.');
+                await core.summary.addRaw(body).write();
+              }
             }
 
   # Build on a runner without deployment capability.
