@@ -183,7 +183,7 @@ pre-push:
         - content/example.md
       run: |
         echo "Running shortcode examples test due to changes in: {staged_files}"
-        yarn test:shortcode-examples
+        yarn build:test-site --skip-markdown && yarn test:shortcode-examples
         exit $?
 
     # Disabled: builds the pytest image used by the *-pytest tasks below.

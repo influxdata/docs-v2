@@ -11,8 +11,8 @@ name: Render Regression Check
 #      PRs affecting the site, catches regressions anywhere in the site even on pages
 #      nobody is thinking about. This is the backstop.
 #
-#   2. Playwright exercises the rendered pages in Chromium, including API
-#      articles, shortcode examples, canonical routing and interactive controls.
+#   2. playwright-render builds a test site, including API articles and
+#      Markdown, and runs every Playwright spec against it in Chromium.
 #
 # check-artifacts is a required status check for the master merge
 # queue, so this workflow must keep the merge_group trigger — without
@@ -83,7 +83,7 @@ jobs:
         run: node .ci/scripts/check-product-selector-links.mjs public/index.html
 
   playwright-render:
-    name: Playwright render-regression spec (trial)
+    name: Playwright browser tests
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -99,7 +99,7 @@ jobs:
           CHANGED=$(git diff --name-only \
             "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}...${{ github.sha }}")
 
-          if grep -qE '^(package\.json$|yarn\.lock$|\.nvmrc$|\.github/actions/setup-docs-env/|config/|layouts/|assets/|api-docs/|content/example\.md$|playwright/|playwright\.config\.js$|\.github/workflows/pr-render-check\.yml$)' <<< "$CHANGED"; then
+          if grep -qE '^(package\.json$|yarn\.lock$|\.nvmrc$|\.github/actions/setup-docs-env/|config/|data/|layouts/|assets/|api-docs/|scripts/build-|scripts/lib/|scripts/rust-markdown-converter/|content/example\.md$|content/.*/?__tests__/|playwright/|playwright\.config\.ts$|\.github/workflows/pr-render-check\.yml$)' <<< "$CHANGED"; then
             echo "should-run=true" >> $GITHUB_OUTPUT
           else
             echo "should-run=false" >> $GITHUB_OUTPUT
@@ -116,11 +116,11 @@ jobs:
         if: steps.detect.outputs.should-run == 'true'
         run: npx playwright install --with-deps chromium
 
-      - name: Generate API articles for browser tests
+      - name: Build the test site
         if: steps.detect.outputs.should-run == 'true'
-        run: yarn build:api-docs
+        run: yarn build:test-site
 
-      - name: Run Playwright in Chromium
+      - name: Run Playwright
         if: steps.detect.outputs.should-run == 'true'
         run: yarn test:e2e:playwright
 

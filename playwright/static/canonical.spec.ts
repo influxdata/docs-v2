@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test.ts';
 
 const core = '/influxdb3/core/';
 const release = 'reference/client-libraries/v3/go/release-notes/';
@@ -15,11 +15,11 @@ for (const [url, expected] of [
 ]) {
   test('canonical routing for ' + url, async ({ page }) => {
     const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
-    expect(response.status()).toBe(200);
+    expect(response?.status()).toBe(200);
     const canonical = page.locator('head link[rel="canonical"]');
     await expect(canonical).toHaveCount(1);
     expect(
-      new URL(await canonical.getAttribute('href'), page.url()).pathname
+      new URL((await canonical.getAttribute('href')) ?? '', page.url()).pathname
     ).toBe(expected);
   });
 }

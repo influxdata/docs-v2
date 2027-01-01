@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '../support/test.ts';
 
 const escapedChromaFragments = [
   '<div class="highlight">',
@@ -45,11 +45,11 @@ const representativePages = [
   },
 ];
 
-async function expectHighlightedCodeBlock(page) {
+async function expectHighlightedCodeBlock(page: Page) {
   await expect(page.locator(highlightedCodeBlock).first()).toBeAttached();
 }
 
-async function expectNoEscapedChromaFragments(page) {
+async function expectNoEscapedChromaFragments(page: Page) {
   const codeTexts = await page.locator('pre code').allTextContents();
   for (const fragment of escapedChromaFragments) {
     expect(
@@ -59,14 +59,14 @@ async function expectNoEscapedChromaFragments(page) {
   }
 }
 
-function sectionUnderHeading(page, headingId) {
+function sectionUnderHeading(page: Page, headingId: string) {
   return page.locator(
     `xpath=//*[@id="${headingId}"]/following-sibling::*` +
       `[not(self::h3)][preceding-sibling::h3[1][@id="${headingId}"]]`
   );
 }
 
-function diffLines(page, headingId, lineClasses) {
+function diffLines(page: Page, headingId: string, lineClasses: string[]) {
   return sectionUnderHeading(page, headingId).locator(
     lineClasses.map((lineClass) => `pre.chroma .${lineClass}`).join(', ')
   );
@@ -176,9 +176,9 @@ test.describe('Diff fence highlighting (#7173)', () => {
       ['gd']
     ).first();
     const { lineWidth, visibleWidth } = await firstDeletedLine.evaluate(
-      (line) => ({
+      (line: HTMLElement) => ({
         lineWidth: line.offsetWidth,
-        visibleWidth: line.parentElement.clientWidth,
+        visibleWidth: line.parentElement?.clientWidth ?? Infinity,
       })
     );
     expect(lineWidth).toBeGreaterThan(visibleWidth);

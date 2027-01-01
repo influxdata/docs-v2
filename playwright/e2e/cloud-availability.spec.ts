@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test.ts';
 
 const gaNotice = '#influxdb3-cloud-general-availability';
 const oldNotice = '#influxdb3-cloud-ga';

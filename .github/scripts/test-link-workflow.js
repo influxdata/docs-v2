@@ -141,20 +141,23 @@ test('the Chromium job can run on merge groups and includes every Playwright spe
   );
   const job = jobs['playwright-render'];
   assert.ok(!job.if, 'job-level PR filter excludes merge groups');
-  assert.ok(
-    job.steps.some((step) => step.run?.trim() === 'yarn test:e2e:playwright')
-  );
+  const commands = job.steps.map((step) => step.run?.trim());
+  const build = commands.indexOf('yarn build:test-site');
+  assert.ok(build > -1);
+  assert.ok(commands.indexOf('yarn test:e2e:playwright') > build);
 });
 
-test('local render commands select Chromium and the hook runs the shortcode examples', () => {
+test('the hook builds a site and runs the shortcode examples', () => {
   const scripts = JSON.parse(readFileSync('package.json', 'utf8')).scripts;
   const hook = yaml.load(readFileSync('lefthook.yml', 'utf8'))['pre-push']
     .commands['e2e-shortcode-examples'];
   for (const name of ['test:render-regression', 'test:shortcode-examples']) {
-    assert.match(scripts[name], /playwright test .*--project=chromium/);
-    assert.match(scripts[name], /render-regression\.spec\.js/);
+    assert.match(scripts[name], /^playwright test render-regression\b/);
   }
-  assert.match(hook.run, /yarn test:shortcode-examples/);
+  assert.match(
+    hook.run,
+    /yarn build:test-site --skip-markdown && yarn test:shortcode-examples/
+  );
 });
 
 test('unit checks install locked dependencies without provisioning Hugo', () => {
@@ -171,22 +174,10 @@ test('unit checks install locked dependencies without provisioning Hugo', () => 
   assert.ok(steps.some((step) => step.run === 'yarn test:unit'));
 });
 
-test('local Chromium verification requires its own Hugo server by default', () => {
-  const env = { ...process.env };
-  delete env.CI;
-  delete env.PLAYWRIGHT_BASE_URL;
-  const config = execFileSync(
-    process.execPath,
-    [
-      '--input-type=module',
-      '-e',
-      "import config from './playwright.config.js'; console.log(JSON.stringify(config.webServer))",
-    ],
-    { env, encoding: 'utf8' }
-  );
-  const server = JSON.parse(config);
-  assert.match(server.command, /hugo server/);
-  assert.equal(server.reuseExistingServer, false);
+test('Playwright serves its own built site by default', () => {
+  const config = readFileSync('playwright.config.ts', 'utf8');
+  assert.match(config, /command: 'node playwright\/support\/serve-site.mjs'/);
+  assert.match(config, /reuseExistingServer: false/);
 });
 
 test('Chromium runs for toolchain changes and skips unrelated prose', (t) => {

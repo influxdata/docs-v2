@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '../support/test.ts';
+import type { DocsDatePickerElement } from '../support/widget-harness.ts';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
@@ -16,19 +17,23 @@ test.beforeEach(async ({ page }) => {
 const serverlessWritePage = '/influxdb3/cloud-serverless/get-started/write/';
 const preferencesKey = 'influxdata_docs_preferences';
 
-function firstSampleSeconds(date) {
+function firstSampleSeconds(date: string) {
   return String(Date.parse(`${date}T08:00:00Z`) / 1000);
 }
 
-async function selectSampleDate(page, date) {
+async function selectSampleDate(page: Page, date: string) {
   await page.locator('.custom-time-trigger a[data-action="open"]').click();
   await page
     .locator('#custom-date-selector')
-    .evaluate((picker, selected) => picker.datepicker.setDate(selected), date);
+    .evaluate(
+      (picker: DocsDatePickerElement, selected) =>
+        picker.datepicker.setDate(selected),
+      date
+    );
   await page.locator('#submit-custom-date').click();
 }
 
-async function savedSampleDate(page) {
+async function savedSampleDate(page: Page) {
   return page.evaluate(
     (key) =>
       JSON.parse(localStorage.getItem(key) || '{}').sample_get_started_date,
@@ -36,7 +41,7 @@ async function savedSampleDate(page) {
   );
 }
 
-async function expectSampleDate(page, date) {
+async function expectSampleDate(page: Page, date: string) {
   const timeRange = page.locator('span.custom-timestamps').first();
   await expect(timeRange).toContainText(`${date}T08:00:00Z`);
   await expect(timeRange).toContainText(`${date}T20:00:00Z`);

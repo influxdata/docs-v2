@@ -1,6 +1,19 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '../support/test.ts';
 
-async function readStructuredData(page, path) {
+interface StructuredData {
+  '@type'?: string;
+  '@id'?: string;
+  articleSection?: string;
+  description?: string;
+  about?: StructuredData;
+  isPartOf?: StructuredData;
+  url?: string;
+}
+
+async function readStructuredData(
+  page: Page,
+  path: string
+): Promise<StructuredData[]> {
   const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
   expect(response?.ok()).toBe(true);
 

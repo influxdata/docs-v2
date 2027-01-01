@@ -1,9 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../support/test.ts';
 import type {
   ContextualAskAiLink,
   DocsDatePickerElement,
-} from '../support/widget-harness';
-import { installKapaWidget } from '../../cypress/support/kapa-widget.js';
+} from '../support/widget-harness.ts';
+import { installKapaWidget } from '../support/kapa-widget.js';
+import { dismissNotifications } from '../support/notifications.ts';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/livereload.js*', (route) => route.abort());
@@ -206,15 +207,7 @@ test('scaled text, short landscape, themes and print', async ({
 }, testInfo) => {
   await page.setViewportSize({ width: 601, height: 320 });
   await page.goto(article);
-  const closeButtons = page.locator(
-    '.notification:visible .close-notification'
-  );
-  // Each dismissal changes the indexes of the remaining visible buttons.
-  while (await closeButtons.count()) {
-    const count = await closeButtons.count();
-    await closeButtons.first().click();
-    await expect(closeButtons).toHaveCount(count - 1);
-  }
+  await dismissNotifications(page);
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
   for (const theme of ['light', 'dark']) {
     await page.locator('body').evaluate((body, value) => {
