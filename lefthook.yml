@@ -131,7 +131,7 @@ pre-commit:
     lint-js:
       glob:
         - "assets/js/*.{js,ts}"
-        - "cypress/**/*.js"
+        - "playwright/**/*.{js,mjs,ts}"
         - ".ci/scripts/*.{js,mjs,cjs}"
       run: yarn eslint {staged_files}
       fail_text: "JavaScript linting failed. Fix errors before committing."

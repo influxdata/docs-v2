@@ -37,9 +37,6 @@ package-lock.json
 !telegraf-build/README.md
 
 # CI/CD tool files
-/cypress/downloads/*
-/cypress/screenshots/*
-/cypress/videos/*
 /test-results/
 /playwright-report/
 .lycheecache

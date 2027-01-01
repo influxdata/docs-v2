@@ -144,7 +144,7 @@ test('the Chromium job can run on merge groups and includes every Playwright spe
   const commands = job.steps.map((step) => step.run?.trim());
   const build = commands.indexOf('yarn build:test-site');
   assert.ok(build > -1);
-  assert.ok(commands.indexOf('yarn test:e2e:playwright') > build);
+  assert.ok(commands.indexOf('yarn test:e2e') > build);
 });
 
 test('the hook builds a site and runs the shortcode examples', () => {

@@ -281,7 +281,7 @@ Copilot instructions should reference canonical `.agents` resources for detailed
 For comprehensive guidance:
 
 - **Content editing**: [.agents/skills/content-editing/](../.agents/skills/content-editing/SKILL.md)
-- **Testing**: [.agents/skills/cypress-e2e-testing/](../.agents/skills/cypress-e2e-testing/SKILL.md)
+- **Testing**: [.agents/skills/playwright-testing/](../.agents/skills/playwright-testing/SKILL.md)
 - **InfluxDB setup**: [.agents/skills/influxdb3-test-setup/](../.agents/skills/influxdb3-test-setup/SKILL.md)
 - **Template dev**: [.agents/skills/hugo-template-dev/](../.agents/skills/hugo-template-dev/SKILL.md)
 
@@ -466,7 +466,7 @@ From `.github/copilot-instructions.md`:
 
 | Task | Command | Time | Details |
 |------|---------|------|---------|
-| Install | `CYPRESS_INSTALL_BINARY=0 yarn install` | ~4s | Skip Cypress for CI |
+| Install | `yarn install` | ~4s | |
 | Build | `npx hugo --quiet` | ~75s | NEVER CANCEL |
 | Create Docs | `docs create <draft> --products <keys>` | varies | AI-assisted scaffolding |
 ```

@@ -45,8 +45,6 @@ jobs:
 
       - name: Setup docs environment
         if: steps.scope.outputs.site == 'true'
-        env:
-          CYPRESS_INSTALL_BINARY: 0
         uses: ./.github/actions/setup-docs-env
 
       - name: Build Hugo site
@@ -108,8 +106,6 @@ jobs:
 
       - name: Setup docs environment
         if: steps.detect.outputs.should-run == 'true'
-        env:
-          CYPRESS_INSTALL_BINARY: 0
         uses: ./.github/actions/setup-docs-env
 
       - name: Install Chromium for Playwright
@@ -122,7 +118,7 @@ jobs:
 
       - name: Run Playwright
         if: steps.detect.outputs.should-run == 'true'
-        run: yarn test:e2e:playwright
+        run: yarn test:e2e
 
       - name: Upload Playwright traces
         if: failure() && steps.detect.outputs.should-run == 'true'

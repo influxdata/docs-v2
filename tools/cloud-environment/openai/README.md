@@ -27,15 +27,15 @@ The system Chromium executable supports headless Playwright without Xvfb.
 
 ## Installation and startup
 
-Provide Node 22 or later, Corepack, Chromium, Xvfb, xauth, and the Linux libraries required by Cypress in the base environment.
-Use `PUPPETEER_EXECUTABLE_PATH` to select Chromium.
+Provide Node 22 or later, Corepack, Chromium, Xvfb, xauth, and the Linux libraries required by Chromium in the base environment.
+Use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to select Chromium.
 The default is `/usr/bin/chromium`.
 
 When you execute `setup.sh`, it performs these steps:
 
 1. Checks for Xvfb and enables the pinned Yarn through Corepack.
 2. Installs locked dependencies.
-3. Installs and verifies the package's Cypress binary.
+3. Checks Chromium and Playwright.
 4. Runs readiness checks.
 
 If installation fails, setup stops without reporting partial success.
@@ -49,12 +49,12 @@ bash tools/cloud-environment/openai/maintenance.sh
 
 Sourcing `setup.sh` only exports paths and cache settings.
 `maintenance.sh` installs nothing.
-It verifies the Cypress binary, local browser rendering, and an allowed HTTPS resource under the current command's permissions.
+It verifies local browser rendering and an allowed HTTPS resource under the current command's permissions.
 The default HTTPS resource is the Google reCAPTCHA bootstrap script.
 To use another allowed HTTPS resource, set `DOCS_BROWSER_HTTPS_URL`.
 Caches default to `/workspace/.cache`.
 Artifacts default to `/workspace/environment-artifacts/docs-v2`.
-`XDG_CONFIG_HOME` defaults to `$DOCS_CACHE_ROOT/config`, so Cypress can write its configuration without access to the home directory.
+`XDG_CONFIG_HOME` defaults to `$DOCS_CACHE_ROOT/config`, so Chromium can write its configuration without access to the home directory.
 An explicit `XDG_CONFIG_HOME` remains unchanged and must be writable.
 For another writable environment, override `DOCS_CACHE_ROOT` and `DOCS_ENVIRONMENT_ARTIFACTS`.
 
@@ -148,9 +148,11 @@ Allow at least 180 seconds for its first build.
 Wait for HTTP 200 on the affected route.
 Never cancel an active build.
 
-The runner's default readiness timeout is 30 seconds, so verify that the server is ready first.
-Run focused Cypress specs against the ready server on port 1315.
-Runner invocations share temporary files, so run them one at a time.
+Run focused specs against the ready server:
+
+```bash
+PLAYWRIGHT_BASE_URL=http://localhost:1315 yarn test:e2e code-controls
+```
 
 To check browser rendering and external requests with normal browser security:
 
@@ -158,8 +160,7 @@ To check browser rendering and external requests with normal browser security:
 node tools/cloud-environment/openai/browser-smoke.mjs http://127.0.0.1:1315/influxdb3/core/
 ```
 
-For visual inspection, use existing screenshot commands with an explicit viewport, Chrome path, base URL, and output location.
-The current generic Puppeteer helper disables web security, so its screenshots alone don't verify integration behavior.
+For visual inspection, use `yarn playwright screenshot` with an explicit viewport and output location.
 
 For live widget checks, observe callbacks and requests without replacing vendor methods.
 Across viewport changes, compare conversation content instead of all visible dialog text.
@@ -177,12 +178,12 @@ It does not depend on a display left running by a previous command.
 To run only the mobile close spec:
 
 ```bash
-bash tools/cloud-environment/openai/kapa-live.sh --spec cypress/live/kapa-mobile-close-live.cy.js
+bash tools/cloud-environment/openai/kapa-live.sh kapa-mobile-close-live
 ```
 
-The general `yarn test:e2e:kapa-live` command also discovers live specs correctly outside the cloud environment.
+Outside the cloud environment, run `yarn test:e2e:kapa-live` and set `PLAYWRIGHT_BASE_URL`.
 Only the cloud wrapper selects headed Chromium and a virtual display.
-Headless requests returned `Captcha token is invalid` during diagnosis; headed Chromium and the headed Cypress mobile suite completed answers.
+Headless requests returned `Captcha token is invalid` during diagnosis; headed Chromium completed answers.
 Headed mode does not guarantee CAPTCHA acceptance in every session.
 
 The strict page smoke check reports every failed resource, including optional telemetry.
@@ -219,7 +220,7 @@ To verify restoration, follow these steps:
 4. Run `maintenance.sh`.
 5. Build the preview.
 6. Check an affected route.
-7. Run a focused Cypress spec.
+7. Run a focused Playwright spec.
 8. Run a browser smoke check.
 9. Record outcomes and screenshots outside tracked files.
 
@@ -234,4 +235,4 @@ node --test tools/cloud-environment/openai/setup.test.mjs
 ```
 
 The tests configure temporary shells and simulate readiness failures.
-They don't install Cypress or change browser trust.
+They don't change browser trust.

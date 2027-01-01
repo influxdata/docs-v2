@@ -10,6 +10,7 @@ for docs_command in Xvfb xvfb-run xauth; do
   fi
 done
 bash tools/cloud-environment/openai/maintenance.sh
+export PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL:-http://localhost:1315}"
 # xvfb-run owns and cleans up its display; no shared DISPLAY or PID is required.
 exec xvfb-run -a -s '-screen 0 1280x1024x24' \
-  yarn test:e2e:kapa-live --headed --browser "$PUPPETEER_EXECUTABLE_PATH" "$@"
+  yarn test:e2e:kapa-live --headed "$@"

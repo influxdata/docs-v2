@@ -252,23 +252,16 @@ Test markdown generation locally before deploying:
 ```bash
 # Prerequisites
 yarn install
-yarn build:ts
-npx hugo --quiet
-
-# Generate markdown for testing
-yarn build:md
-
-# Generate markdown for specific path
-node scripts/build-llm-markdown.js --path influxdb3/core/get-started --limit 10
+# Build the test site, including its Markdown
+yarn build:test-site
 
 # Run validation tests
-node cypress/support/run-e2e-specs.js \
-  --spec "cypress/e2e/content/markdown-content-validation.cy.js"
+yarn test:e2e markdown-content-validation
 ```
 
 ### Validation Checks
 
-The Cypress tests validate:
+The Playwright tests validate:
 
 - ✅ No raw Hugo shortcodes (`{{< >}}` or `{{% %}}`)
 - ✅ No HTML comments
@@ -294,7 +287,7 @@ tracking, and the same `__tests__`/`test_only` content exclusions. This
 matters for validating site-wide changes (analytics, layout, JS) against a
 close approximation of production, not a different build configuration.
 
-CI checks that need `__tests__` fixtures or `test_only` content (Cypress,
+CI checks that need `__tests__` fixtures or `test_only` content (Playwright,
 render checks) build their own copy of the site in their own job with the
 testing/development environment -- they never consume this deployed preview,
 so excluding those fixtures from the preview build doesn't affect them.

@@ -1,3 +1,4 @@
+import { dismissNotifications } from '../support/notifications.ts';
 import { expect, test, type Page } from '../support/test.ts';
 
 const escapedChromaFragments = [
@@ -193,4 +194,60 @@ test.describe('Diff fence highlighting (#7173)', () => {
       ])
     ).toHaveCount(2);
   });
+});
+
+test.describe('Cloud trial discovery on the docs homepage', () => {
+  for (const [device, viewport] of Object.entries({
+    desktop: { width: 1280, height: 800 },
+    mobile: { width: 390, height: 844 },
+  })) {
+    test(`shows Cloud trial and documentation links on ${device}`, async ({
+      page,
+    }) => {
+      const cloudLink = page.locator('a[data-product-path="influxdb3/cloud"]');
+      const category = page
+        .locator('#influxdb3 .category')
+        .filter({ has: cloudLink });
+      const product = category.locator('.product').filter({ has: cloudLink });
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      await dismissNotifications(page);
+
+      await expect(category.locator('.category-head')).toContainText(
+        'Fully-Managed'
+      );
+      const heading = product.getByRole('link', {
+        name: 'InfluxDB 3 Cloud',
+        exact: true,
+      });
+      await expect(heading).toBeVisible();
+      await expect(heading).toHaveAttribute('href', '/influxdb3/cloud/');
+      await expect(product.locator('p')).toContainText(
+        'fully managed, single-tenant InfluxDB 3 service'
+      );
+      const trialLink = product.getByRole('link', {
+        name: 'Evaluate with a trial',
+      });
+      await expect(trialLink).toBeVisible();
+      await expect(trialLink).toHaveAttribute(
+        'href',
+        'https://www.influxdata.com/influxdb3-cloud-signup/'
+      );
+
+      await product
+        .getByRole('link', { name: 'Get started with InfluxDB 3 Cloud' })
+        .click();
+      await expect(page).toHaveURL(
+        (url) => url.pathname === '/influxdb3/cloud/get-started/'
+      );
+      await expect(page.locator('h1')).toContainText('Get started');
+
+      await page.goto('/');
+      await product.getByRole('link', { name: 'View documentation' }).click();
+      await expect(page).toHaveURL(
+        (url) => url.pathname === '/influxdb3/cloud/'
+      );
+      await expect(page.locator('h1')).toContainText('InfluxDB 3 Cloud');
+    });
+  }
 });

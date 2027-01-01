@@ -5,7 +5,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/setup.sh"
 cd -- "$DOCS_WORKTREE"
 mkdir -p "$XDG_CONFIG_HOME"
 if [[ ! -w "$XDG_CONFIG_HOME" ]]; then
-  echo "Cypress needs a writable XDG_CONFIG_HOME: $XDG_CONFIG_HOME" >&2
+  echo "Chromium needs a writable XDG_CONFIG_HOME: $XDG_CONFIG_HOME" >&2
   exit 1
 fi
 docs_nss_db="${DOCS_BROWSER_NSS_DB:-$HOME/.pki/nssdb}"
@@ -25,7 +25,6 @@ fi
 node --version
 yarn --version
 hugo version
-"$PUPPETEER_EXECUTABLE_PATH" --version
-cypress verify
+"$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH" --version
 node tools/cloud-environment/openai/browser-smoke.mjs
 node tools/cloud-environment/openai/browser-smoke.mjs "$docs_https_url"

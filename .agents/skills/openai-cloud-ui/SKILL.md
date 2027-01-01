@@ -21,8 +21,8 @@ checks for the actual source change.
    Wait for the first build and HTTP 200 on the affected route before running tests.
    For API reference work, generate API content first and verify the target route
    and its assets, as described in the README.
-4. Run focused Cypress specs serially. Apply the
-   [rendered UI criteria](../cypress-e2e-testing/references/ui-verification.md)
+4. Run focused Playwright specs. Apply the
+   [rendered UI criteria](../playwright-testing/references/ui-verification.md)
    to screenshots and affected interactions. Use `browser-smoke.mjs` for resource failures
    with TLS and web security enabled.
 5. Record checks and artifacts. Stop only a server you started, after its build

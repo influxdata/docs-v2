@@ -1508,7 +1508,7 @@ Can't access your InfluxDB instance? {{< ask-ai-link link-text="Ask InfluxData A
 
 The sections below exercise the code-block render hook combinations that
 were broken in influxdata/docs-v2#7079. They exist to give the
-`cypress/e2e/content/render-regression.cy.js` spec something to assert
+`playwright/e2e/render-regression.spec.ts` spec something to assert
 against and to make this page a meaningful smoke test for any PR that
 touches `layouts/_default/_markup/render-codeblock.html` or any wrapper
 shortcode that contains fenced code. When adding coverage for a new

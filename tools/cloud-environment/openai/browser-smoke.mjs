@@ -1,32 +1,26 @@
 import assert from 'node:assert/strict';
 import process from 'node:process';
-import { launch } from 'puppeteer';
+import { chromium } from '@playwright/test';
 
 // Checks local HTML or the supplied URL.
 const target = process.argv[2];
 const url = target ? new URL(target) : null;
 if (url) assert.ok(['http:', 'https:'].includes(url.protocol));
 const proxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
-const args = [
-  '--no-sandbox',
-  '--disable-setuid-sandbox',
-  '--disable-dev-shm-usage',
-];
+let proxyOption;
 if (proxy) {
   const proxyUrl = new URL(proxy);
   assert.ok(
     !proxyUrl.username && !proxyUrl.password,
     'Use the inherited credential-free sidecar proxy'
   );
-  args.push(
-    `--proxy-server=${proxyUrl.origin}`,
-    '--proxy-bypass-list=localhost;127.0.0.1'
-  );
+  proxyOption = { server: proxyUrl.origin, bypass: 'localhost,127.0.0.1' };
 }
-const browser = await launch({
-  headless: true,
-  executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium',
-  args,
+const browser = await chromium.launch({
+  executablePath:
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium',
+  proxy: proxyOption,
+  args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
 });
 try {
   const page = await browser.newPage();
@@ -45,7 +39,7 @@ try {
   });
   if (target) {
     const response = await page.goto(target, {
-      waitUntil: 'networkidle2',
+      waitUntil: 'networkidle',
       timeout: 60000,
     });
     assert.ok(response?.ok(), `HTTP ${response?.status()}`);

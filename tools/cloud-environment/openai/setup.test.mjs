@@ -25,7 +25,7 @@ function configure(overrides = {}) {
     'bash',
     [
       '-c',
-      'source "$1"; source "$1"; node -e \'console.log(JSON.stringify({root:process.env.DOCS_WORKTREE,cache:process.env.CYPRESS_CACHE_FOLDER,artifacts:process.env.DOCS_ENVIRONMENT_ARTIFACTS,proxy:process.env.HTTPS_PROXY,browser:process.env.PUPPETEER_EXECUTABLE_PATH,config:process.env.XDG_CONFIG_HOME}))\'',
+      'source "$1"; source "$1"; node -e \'console.log(JSON.stringify({root:process.env.DOCS_WORKTREE,cache:process.env.YARN_CACHE_FOLDER,artifacts:process.env.DOCS_ENVIRONMENT_ARTIFACTS,proxy:process.env.HTTPS_PROXY,browser:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,config:process.env.XDG_CONFIG_HOME}))\'',
       'test',
       setup,
     ],
@@ -47,7 +47,7 @@ function configure(overrides = {}) {
 test('sourcing setup resolves the checkout outside cwd and preserves proxy settings', () => {
   const result = JSON.parse(configure());
   assert.equal(result.root, root);
-  assert.equal(result.cache, '/tmp/docs-test-cache/cypress');
+  assert.equal(result.cache, '/tmp/docs-test-cache/yarn');
   assert.equal(result.artifacts, '/tmp/docs-test-artifacts');
   assert.equal(result.proxy, 'http://proxy:8080');
   assert.equal(result.config, '/tmp/docs-test-cache/config');
@@ -56,12 +56,12 @@ test('sourcing setup resolves the checkout outside cwd and preserves proxy setti
 test('sourcing setup preserves explicitly configured browser and cache paths', () => {
   const result = JSON.parse(
     configure({
-      CYPRESS_CACHE_FOLDER: '/tmp/custom-cypress',
+      YARN_CACHE_FOLDER: '/tmp/custom-yarn',
       XDG_CONFIG_HOME: '/tmp/custom-config',
-      PUPPETEER_EXECUTABLE_PATH: '/opt/browser',
+      PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: '/opt/browser',
     })
   );
-  assert.equal(result.cache, '/tmp/custom-cypress');
+  assert.equal(result.cache, '/tmp/custom-yarn');
   assert.equal(result.browser, '/opt/browser');
   assert.equal(result.config, '/tmp/custom-config');
 });
@@ -96,14 +96,7 @@ test('maintenance checks local rendering and rejects failed HTTPS readiness', (t
   const bin = path.join(directory, 'bin');
   const log = path.join(directory, 'checks.log');
   mkdirSync(bin);
-  for (const command of [
-    'node',
-    'yarn',
-    'hugo',
-    'chromium',
-    'cypress',
-    'Xvfb',
-  ]) {
+  for (const command of ['node', 'yarn', 'hugo', 'chromium', 'Xvfb']) {
     writeFileSync(
       path.join(bin, command),
       '#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "$DOCS_CHECK_LOG"\nif [[ "${2:-}" == https://* ]]; then exit 42; fi\n',
@@ -122,7 +115,7 @@ test('maintenance checks local rendering and rejects failed HTTPS readiness', (t
             DOCS_CACHE_ROOT: directory,
             DOCS_ENVIRONMENT_ARTIFACTS: directory,
             DOCS_BROWSER_NSS_DB: path.join(directory, 'nssdb'),
-            PUPPETEER_EXECUTABLE_PATH: path.join(bin, 'chromium'),
+            PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: path.join(bin, 'chromium'),
             DOCS_CHECK_LOG: log,
             DOCS_BROWSER_HTTPS_URL:
               'https://widget.kapa.ai/kapa-widget.bundle.js',
@@ -174,23 +167,19 @@ test('the cloud live runner owns its display and forwards browser and spec argum
   );
   writeFileSync(
     path.join(bin, 'yarn'),
-    '#!/bin/sh\nprintf "yarn:%s\\n" "$*" >> "$DOCS_CHECK_LOG"\n',
+    '#!/bin/sh\nprintf "yarn:%s %s\\n" "$PLAYWRIGHT_BASE_URL" "$*" >> "$DOCS_CHECK_LOG"\n',
     { mode: 0o755 }
   );
   execFileSync(
     'bash',
-    [
-      path.join(scripts, 'kapa-live.sh'),
-      '--spec',
-      'cypress/live/kapa-mobile-close-live.cy.js',
-    ],
+    [path.join(scripts, 'kapa-live.sh'), 'kapa-mobile-close-live'],
     {
       cwd: '/tmp',
       env: {
         PATH: `${bin}:${process.env.PATH}`,
         DOCS_TEST_CHECKOUT: directory,
         DOCS_CHECK_LOG: log,
-        PUPPETEER_EXECUTABLE_PATH: '/opt/chromium',
+        PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: '/opt/chromium',
       },
     }
   );
@@ -199,7 +188,7 @@ test('the cloud live runner owns its display and forwards browser and spec argum
   assert.ok(lines[1].startsWith('display:-a -s -screen 0 1280x1024x24 yarn '));
   assert.equal(
     lines[2],
-    'yarn:test:e2e:kapa-live --headed --browser /opt/chromium --spec cypress/live/kapa-mobile-close-live.cy.js'
+    'yarn:http://localhost:1315 test:e2e:kapa-live --headed kapa-mobile-close-live'
   );
 });
 
@@ -256,37 +245,50 @@ test('fresh shells reuse pinned Hugo outside node_modules and select system Chro
       env: {
         PATH: process.env.PATH,
         DOCS_CACHE_ROOT: cache,
-        PUPPETEER_EXECUTABLE_PATH: '/opt/chromium',
+        PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: '/opt/chromium',
       },
     }
   );
   assert.equal(output, exe + '\n/opt/chromium\n');
 });
 
-test('Playwright provisioning verifies cached Hugo and Chromium without a display', t=>{
-  const dir=mkdtempSync(path.join(tmpdir(),'docs-playwright-'));
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const bin=path.join(dir,'bin');
+test('Playwright provisioning verifies cached Hugo and Chromium without a display', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'docs-playwright-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, 'bin');
   mkdirSync(bin);
-  const version=JSON.parse(readFileSync(path.join(root,'package.json'))).devDependencies['hugo-extended'];
-  const exe=path.join(dir,'docs-hugo',version,process.arch,'hugo');
-  mkdirSync(path.dirname(exe),{recursive:true});
-  writeFileSync(exe,'#!/bin/sh\necho "hugo v'+version+'+extended"\n',{mode:0o755});
-  for(const [name,script] of Object.entries({
-    corepack:'exit 0',
-    yarn:'test "$CYPRESS_INSTALL_BINARY" = 0 && test -x "$HUGO_BIN_PATH" || exit 18\necho "$*"',
-    chromium:'echo "Chromium $*"',
-    cypress:'exit 19',
-    curl:'exit 22',
-  }))writeFileSync(path.join(bin,name),'#!/bin/sh\n'+script+'\n',{mode:0o755});
-  const install=()=>execFileSync('bash',[setup,'--playwright'],{encoding:'utf8',stdio:'pipe',env:{
-    HOME:process.env.HOME,PATH:process.env.PATH,DOCS_CACHE_ROOT:dir,DOCS_ENVIRONMENT_ARTIFACTS:dir,
-    PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:path.join(bin,'chromium')
-  }});
-  const output=install();
-  assert.match(output,/install --frozen-lockfile/);
-  assert.match(output,/hugo version/);
-  assert.match(output,/Chromium --version/);
+  const version = JSON.parse(readFileSync(path.join(root, 'package.json')))
+    .devDependencies['hugo-extended'];
+  const exe = path.join(dir, 'docs-hugo', version, process.arch, 'hugo');
+  mkdirSync(path.dirname(exe), { recursive: true });
+  writeFileSync(exe, '#!/bin/sh\necho "hugo v' + version + '+extended"\n', {
+    mode: 0o755,
+  });
+  for (const [name, script] of Object.entries({
+    corepack: 'exit 0',
+    yarn: 'test -x "$HUGO_BIN_PATH" || exit 18\necho "$*"',
+    chromium: 'echo "Chromium $*"',
+    curl: 'exit 22',
+  }))
+    writeFileSync(path.join(bin, name), '#!/bin/sh\n' + script + '\n', {
+      mode: 0o755,
+    });
+  const install = () =>
+    execFileSync('bash', [setup, '--playwright'], {
+      encoding: 'utf8',
+      stdio: 'pipe',
+      env: {
+        HOME: process.env.HOME,
+        PATH: process.env.PATH,
+        DOCS_CACHE_ROOT: dir,
+        DOCS_ENVIRONMENT_ARTIFACTS: dir,
+        PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: path.join(bin, 'chromium'),
+      },
+    });
+  const output = install();
+  assert.match(output, /install --frozen-lockfile/);
+  assert.match(output, /hugo version/);
+  assert.match(output, /Chromium --version/);
   rmSync(exe);
-  assert.throws(install,error=>error.status===22);
+  assert.throws(install, (error) => error.status === 22);
 });

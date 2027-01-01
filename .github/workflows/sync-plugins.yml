@@ -56,7 +56,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: docs-v2
-        run: CYPRESS_INSTALL_BINARY=0 yarn install --frozen-lockfile
+        run: yarn install --frozen-lockfile
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

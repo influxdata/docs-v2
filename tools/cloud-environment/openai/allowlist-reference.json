@@ -4,9 +4,7 @@
     "allowed_domains": [
       "api.github.com",
       "api.kapa.ai",
-      "cdn.cypress.io",
       "docs.influxdata.com",
-      "download.cypress.io",
       "fonts.googleapis.com",
       "fonts.gstatic.com",
       "influxdata-research-ext.mcp.kapa.ai",

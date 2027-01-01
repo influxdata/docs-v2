@@ -69,7 +69,7 @@ A comment refactor changes names and structure, not behavior.
 1. Run the file's tests before you start, so you know they pass.
 
 2. Rename with every caller in view. Search for each old name across
-   `assets/`, `cypress/`, `layouts/`, and `scripts/` before you rename it:
+   `assets/`, `layouts/`, `playwright/`, and `scripts/` before you rename it:
 
    ```sh
    git grep -n "oldName"
@@ -87,7 +87,7 @@ A comment refactor changes names and structure, not behavior.
    ```
 
 5. For browser code, check the page still works. See the
-   [cypress-e2e-testing skill](../cypress-e2e-testing/SKILL.md).
+   [playwright-testing skill](../playwright-testing/SKILL.md).
 
 ## Commit
 

@@ -67,7 +67,7 @@ and `yarn test:codeblocks:all` only when runnable examples require it.
 See the [docs-testing skill](.agents/skills/docs-testing/SKILL.md) for routing.
 
 For docs-v2 browser verification, check for the configured Chromium executable
-at `$PUPPETEER_EXECUTABLE_PATH`, or `/usr/bin/chromium` if unset.
+at `$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, or `/usr/bin/chromium` if unset.
 If it exists, load the [cloud UI skill](.agents/skills/openai-cloud-ui/SKILL.md)
 before running browser commands.
 

@@ -11,7 +11,7 @@ For agent-specific guidance, see the [docs-testing skill](.agents/skills/docs-te
 | **Code block execution** | `yarn test:codeblocks:<product>`      | After adding runnable examples |
 | **Link validation**      | `yarn verify:changed --run <file.md>` | After adding/changing links    |
 | **Prose linting**        | `yarn lint:prose <files>`             | Any content change             |
-| **E2E tests**            | `yarn test:render-regression`         | Template or UI changes         |
+| **Browser tests**        | `yarn test:e2e`                       | Template or UI changes         |
 | **Shortcode examples**   | `yarn test:shortcode-examples`        | Shortcode changes              |
 
 ## Check a change
@@ -256,25 +256,48 @@ The test fails if an example isn't flagged or passed as expected.
 
 ## Browser tests
 
-Use Playwright with Chromium.
-Run `yarn test:render-regression` for canonical links and render regressions.
-Run `yarn test:shortcode-examples` for the example page.
-
-To test the full suite, generate the API articles first.
+Playwright checks the built site in Chromium. Build the site, then run the tests:
 
 ```bash
-yarn build:api-docs
-yarn test:e2e:playwright
+yarn build:test-site
+yarn test:e2e
 ```
 
-Playwright starts Hugo from the current checkout on port 1315.
-If another process uses that port, Playwright stops before running tests.
-Set `PLAYWRIGHT_BASE_URL` only to test a specific preview and report the preview URL with the results.
-A static preview verifies only the files present when you serve them.
+To run some of the tests, add part of a spec's file name:
+
+```bash
+yarn test:e2e code-controls
+```
+
+If you change a source file after a build, Playwright stops and asks you to build again.
+If another process uses port 1315, Playwright stops before running tests.
+
+To test without rebuilding, start a development server and set its address.
+Hugo's server doesn't generate Markdown files, so the Markdown tests fail there.
+
+```bash
+npx hugo server --environment testing --port 1315
+PLAYWRIGHT_BASE_URL=http://localhost:1315 yarn test:e2e code-controls
+```
+
+To inspect a page, open a browser or take a screenshot:
+
+```bash
+npx playwright open http://localhost:1313/influxdb3/core/
+npx playwright screenshot --full-page http://localhost:1313/influxdb3/core/ page.png
+```
+
+| Directory           | What its specs check                                                  |
+| ------------------- | --------------------------------------------------------------------- |
+| `playwright/static` | HTML, metadata, and Markdown, with JavaScript off                     |
+| `playwright/e2e`    | Interaction and layout                                                |
+| `playwright/live`   | The real Kapa service. Run these with `yarn test:e2e:kapa-live` only. |
+
+Tests block requests to other sites.
 
 ## Structured Data (JSON-LD) Validation
 
-Cypress tests in `cypress/e2e/content/jsonld-*.cy.js` verify JSON-LD is emitted on the right pages. They confirm *presence*, not schema correctness.
+Playwright tests in `playwright/static/jsonld-*.spec.ts` verify JSON-LD is emitted on the right pages. They confirm *presence*, not schema correctness.
 
 For schema correctness, validate against [validator.schema.org](https://validator.schema.org) — **not** the Google Rich Results Test. Most JSON-LD types this repo emits (`Organization`, `TechArticle`, `SoftwareApplication`) never appear in the Rich Results Test even when valid.
 
@@ -308,7 +331,7 @@ Related files:
 | -------------------------- | -------------------------------------------- |
 | `lefthook.yml`             | Pre-commit and pre-push hook configuration   |
 | `test/pytest/pytest.ini`   | pytest-codeblocks discovery options          |
-| `cypress.config.js`        | Cypress configuration                        |
+| `playwright.config.ts`     | Playwright configuration                     |
 | `compose.yaml`             | Docker Compose services for code block tests |
 | `Dockerfile.pytest`        | pytest image definition                      |
 | `scripts/ci/prose-lint/`   | Prose lint rules                             |

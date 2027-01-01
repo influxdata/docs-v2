@@ -56,8 +56,6 @@ jobs:
           cache: 'yarn'
 
       - name: Install dependencies
-        env:
-          CYPRESS_INSTALL_BINARY: 0
         run: yarn install --frozen-lockfile
 
       # Detect changed files with git diff, not the GitHub Files API — the API is
@@ -134,8 +132,6 @@ jobs:
           cache: 'yarn'
 
       - name: Install dependencies
-        env:
-          CYPRESS_INSTALL_BINARY: 0
         run: yarn install --frozen-lockfile
 
       # Precise bump detection: compare the PARSED latest_patch / latest_patches

@@ -80,7 +80,7 @@ Dev dependencies include:
 - [Lefthook](https://github.com/evilmartians/lefthook): configures and
   manages git pre-commit and pre-push hooks for linting and testing Markdown content.
 - [prettier](https://prettier.io/docs/en/): formats code, including Markdown, according to style rules for consistency
-- \[Cypress]: e2e testing for UI elements and URLs in content
+- [Playwright](https://playwright.dev/): browser tests for the rendered site
 
 ### Install Docker (code block testing)
 
@@ -448,7 +448,7 @@ For more information about editing and generating InfluxDB API documentation, se
 
 ## Testing & Quality Assurance
 
-Pre-commit hooks run automatically when you commit changes, testing your staged files with the prose linter, Prettier, Cypress, and Pytest. To skip hooks if needed:
+Pre-commit hooks run automatically when you commit changes, testing your staged files with the prose linter, Prettier, and ESLint. To skip hooks if needed:
 
 ```sh
 git commit -m "<COMMIT_MESSAGE>" --no-verify

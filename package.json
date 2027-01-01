@@ -33,8 +33,8 @@
     "@evilmartians/lefthook": "^1.7.1",
     "@playwright/test": "1.63.0",
     "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24",
     "autoprefixer": ">=10.2.5",
-    "cypress": "^15.17.0",
     "eslint": "^10.5.0",
     "eslint-config-prettier": "^10.1.5",
     "eslint-plugin-import": "^2.31.0",
@@ -49,7 +49,6 @@
     "postcss-cli": ">=9.1.0",
     "prettier": "^3.2.5",
     "prettier-plugin-sql": "^0.18.0",
-    "puppeteer": "^24.35.0",
     "remark": "^15.0.1",
     "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
@@ -57,7 +56,8 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.61.1",
     "unified": "^11.0.5",
-    "winston": "^3.16.0"
+    "winston": "^3.16.0",
+    "yaml": "2.9.0"
   },
   "dependencies": {
     "axios": "^1.22.0",
@@ -71,7 +71,6 @@
     "markdown-link": "^0.1.1",
     "mermaid": "^11.16.1",
     "p-limit": "^5.0.0",
-    "playwright": "^1.58.1",
     "smol-toml": "^1.9.0",
     "vanillajs-datepicker": "^1.3.4"
   },
@@ -144,9 +143,8 @@
     "lint:prose": "node scripts/ci/lint-prose.mjs",
     "test:lint-prose": "node --test scripts/ci/__tests__/prose-lint.test.mjs",
     "lint-codeblocks:pretty": "scripts/ci/lint-codeblocks-pretty.sh",
-    "test:e2e": "node cypress/support/run-e2e-specs.js",
+    "test:e2e": "playwright test",
     "test:types:playwright": "tsc --project playwright/tsconfig.json",
-    "test:e2e:playwright": "playwright test",
     "test:render-regression": "playwright test render-regression canonical",
     "test:render-artifacts": ".ci/scripts/check-render-artifacts.sh public",
     "test:no-test-fixtures": ".ci/scripts/check-no-test-fixtures.sh public",
@@ -156,10 +154,7 @@
     "sync-plugins:dry-run": "cd helper-scripts/influxdb3-plugins && node port_to_docs.js --dry-run",
     "validate-plugin-config": "cd helper-scripts/influxdb3-plugins && node port_to_docs.js --validate",
     "verify-plugin-coverage": "cd helper-scripts/influxdb3-plugins && node verify-coverage.js",
-    "debug:browser": "node scripts/puppeteer/debug-browser.js",
-    "debug:screenshot": "node scripts/puppeteer/screenshot.js",
-    "debug:inspect": "node scripts/puppeteer/inspect-page.js",
-    "test:e2e:kapa-live": "cypress run --config 'specPattern=cypress/live/kapa*-live.cy.js'"
+    "test:e2e:kapa-live": "playwright test --config playwright.live.config.ts"
   },
   "type": "module",
   "browserslist": [

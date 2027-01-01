@@ -230,7 +230,7 @@ jobs:
           node-version-file: .nvmrc
           cache: 'yarn'
       - name: Install dependencies
-        run: CYPRESS_INSTALL_BINARY=0 yarn install --frozen-lockfile
+        run: yarn install --frozen-lockfile
       - name: Run lint-codeblocks
         run: |
           mapfile -t files < <(echo '${{ needs.detect-changes.outputs.canonical-sources }}' | jq -r '.[]')
@@ -340,8 +340,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          # Skip Cypress installation to speed up CI
-          CYPRESS_INSTALL_BINARY=0 yarn install --frozen-lockfile
+          yarn install --frozen-lockfile
 
       - name: Build pytest Docker image
         run: |

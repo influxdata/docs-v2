@@ -240,8 +240,8 @@ npx tsc --noEmit
    - Open page with component in browser
    - Use browser DevTools for debugging
 
-4. **Write Cypress Tests**
-   - Create test in `cypress/e2e/content/`
+4. **Write Playwright Tests**
+   - Create test in `playwright/e2e/`
    - Test user interactions
    - Verify state changes
 
@@ -329,41 +329,24 @@ npx tsc --noEmit assets/js/components/my-component.ts
 
 ## Testing Requirements
 
-### Cypress E2E Tests
+### Playwright tests
 
-```javascript
-// cypress/e2e/content/my-component.cy.js
-describe('MyComponent', () => {
-  beforeEach(() => {
-    cy.visit('/path/to/page/with/component/');
-  });
+```typescript
+// playwright/e2e/my-component.spec.ts
+import { expect, test } from '../support/test.ts';
 
-  it('initializes correctly', () => {
-    cy.get('[data-component="my-component"]').should('be.visible');
-  });
-
-  it('responds to user interaction', () => {
-    cy.get('.nav-item').first().click();
-    cy.get('.nav-item.is-active').should('have.length', 1);
-  });
-
-  it('updates state on scroll', () => {
-    cy.scrollTo('bottom');
-    cy.get('.toc-item.is-active').should('exist');
-  });
+test('selecting an item updates the page', async ({ page }) => {
+  await page.goto('/path/to/page/with/component/');
+  await page.getByRole('link', { name: 'Item' }).click();
+  await expect(page.locator('.nav-item.is-active')).toHaveCount(1);
 });
 ```
 
-### Run Tests
+### Run tests
 
 ```bash
-# Run specific test
-node cypress/support/run-e2e-specs.js \
-  --spec "cypress/e2e/content/my-component.cy.js" \
-  content/path/to/page.md
-
-# Run all E2E tests
-yarn test:e2e
+yarn build:test-site
+yarn test:e2e my-component
 ```
 
 ## Quality Checklist
@@ -377,7 +360,7 @@ Before considering component work complete:
 - [ ] Component registered in `main.js`
 - [ ] TypeScript compiles without errors (`yarn build:ts`)
 - [ ] No `any` types unless absolutely necessary
-- [ ] Cypress tests cover main functionality
+- [ ] Playwright tests cover main functionality
 - [ ] Debug statements removed before commit
 - [ ] JSDoc comments on public methods
 
@@ -400,4 +383,4 @@ import { helper } from '../utils/dom-helpers.ts';
 - Explain component patterns and TypeScript concepts
 - Recommend type-safe approaches over shortcuts
 - Report test results and any type errors
-- Suggest Cypress test scenarios for new features
+- Suggest Playwright test scenarios for new features

@@ -64,7 +64,7 @@ jsTester.run('no-comments', noComments, {
 
 tsTester.run('no-comments with TypeScript', noComments, {
   valid: [
-    '/// <reference types="cypress" />\ncy.visit("/");',
+    '/// <reference types="node" />\nprocess.exit();',
     '// @ts-expect-error The vendor types omit this field.\nwidget.secret = 1;',
     '/** A sample date. */\nexport interface SampleDate { day: number }',
     '/** A day count. */\nexport type Days = number;',
