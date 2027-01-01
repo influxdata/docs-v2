@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
@@ -221,18 +221,23 @@ test('CONTRACT: bash and JS source: parsers agree on YAML shape acceptance', () 
   ];
 
   const dir = mkdtempSync(join(tmpdir(), 'contract-'));
+  mkdirSync(join(dir, 'content/shared'), { recursive: true });
+  for (const name of ['foo.md', 'has#hash.md'])
+    writeFileSync(join(dir, 'content/shared', name), 'Body.\n');
+  const check = (file) =>
+    spawnSync('/bin/bash', [script, file], { cwd: dir, encoding: 'utf8' });
   try {
     for (const { name, fm, expectPath } of valid) {
       const file = join(dir, `valid_${name.replace(/\W+/g, '_')}.md`);
       writeFileSync(file, fm);
-      const bash = spawnSync('/bin/bash', [script, file], { encoding: 'utf8' });
+      const bash = check(file);
       assert.equal(bash.status, 0, `bash rejected valid YAML: ${name}\nstdout: ${bash.stdout}\nstderr: ${bash.stderr}`);
       assert.equal(getSourceFromFrontmatter(file), expectPath, `JS extracted wrong path for: ${name}`);
     }
     for (const { name, fm } of invalid) {
       const file = join(dir, `invalid_${name.replace(/\W+/g, '_')}.md`);
       writeFileSync(file, fm);
-      const bash = spawnSync('/bin/bash', [script, file], { encoding: 'utf8' });
+      const bash = check(file);
       assert.notEqual(bash.status, 0, `bash accepted malformed YAML: ${name}`);
       assert.equal(getSourceFromFrontmatter(file), null, `JS extracted from malformed YAML: ${name}`);
     }
@@ -253,4 +258,30 @@ test('a batch of shared changes includes all consumers, including escaped YAML p
     findPagesReferencingSharedContent(sources, { searchRoot: dir }).sort(),
     files.slice(0, 2)
   );
+});
+
+test('the source check names a page whose shared file is missing or empty', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'missing-source-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'content/shared'), { recursive: true });
+  writeFileSync(join(dir, 'content/shared/empty.md'), '');
+  writeFileSync(join(dir, 'content/shared/present.md'), 'Body.\n');
+  const script = resolve(
+    __dirname,
+    '../../../.ci/scripts/check-source-paths.sh'
+  );
+  const check = (source) => {
+    writeFileSync(join(dir, 'page.md'), `---\nsource: ${source}\n---\n`);
+    return spawnSync('/bin/bash', [script, 'page.md'], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+  };
+  assert.equal(check('/shared/present.md').status, 0);
+  assert.equal(check('"/shared/river\\u002danomaly.md"').status, 0);
+  for (const name of ['missing', 'empty']) {
+    const result = check(`/shared/${name}.md`);
+    assert.equal(result.status, 1, name);
+    assert.match(result.stdout, new RegExp(`page.md: content/shared/${name}.md`));
+  }
 });

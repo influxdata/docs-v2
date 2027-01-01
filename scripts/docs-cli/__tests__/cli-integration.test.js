@@ -13,8 +13,16 @@
  */
 
 import { spawn } from 'child_process';
-import { writeFileSync, unlinkSync, mkdirSync, rmdirSync } from 'fs';
-import { join } from 'path';
+import {
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+  unlinkSync,
+  mkdirSync,
+  rmdirSync,
+} from 'fs';
+import { tmpdir } from 'os';
+import { delimiter, join } from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 
@@ -91,8 +99,14 @@ async function testCommandHelp(command, description) {
   return success;
 }
 
-async function testCommandExecution(command, args, description, validator) {
-  const result = await runCommand([command, ...args]);
+async function testCommandExecution(
+  command,
+  args,
+  description,
+  validator,
+  options
+) {
+  const result = await runCommand([command, ...args], options);
   const success = validator(result);
   test(`${command} execution: ${description}`, success);
   if (!success) {
@@ -316,21 +330,20 @@ async function runTests() {
   );
 
   // Test 17: audit command with --products flag (version defaults to main)
+  // A signed-out gh stops the command before it clones a repository.
+  const signedOut = mkdtempSync(join(tmpdir(), 'signed-out-gh-'));
+  writeFileSync(join(signedOut, 'gh'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   await testCommandExecution(
     'audit',
     ['--products', 'influxdb3_core'],
     '--products flag parses correctly',
-    (result) => {
-      // Should attempt to run audit (may fail due to missing auditor module)
-      const parsedCorrectly =
-        result.stderr.includes('influxdb3_core') ||
-        result.stderr.includes('Resolved products') ||
-        result.stderr.includes('Using cached clone') ||
-        result.stderr.includes('Running CLI audit') ||
-        result.stderr.includes('Cannot find module'); // Expected - auditor not in test env
-      return parsedCorrectly;
-    }
+    (result) =>
+      result.code === 1 &&
+      result.stdout.includes('Resolved products: influxdb3_core') &&
+      result.stderr.includes('GitHub CLI not authenticated'),
+    { env: { PATH: signedOut + delimiter + process.env.PATH } }
   );
+  rmSync(signedOut, { recursive: true, force: true });
 
   // Test 18: audit --repos flag parsing
   await testCommandExecution(
