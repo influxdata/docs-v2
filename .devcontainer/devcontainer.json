@@ -1,10 +1,11 @@
 {
   "name": "InfluxData Docs",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
 
   "features": {
     "ghcr.io/devcontainers/features/hugo:1": {
-      "extended": true
+      "extended": true,
+      "version": "0.156.0"
     }
   },
 

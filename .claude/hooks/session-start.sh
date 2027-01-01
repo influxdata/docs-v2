@@ -30,7 +30,7 @@ if [ ! -d "$PROJECT_DIR/node_modules" ]; then
 fi
 
 # --- ShellCheck --------------------------------------------------------------
-# Pin must match .ci/shellcheck/shellcheck.sh (SHELLCHECK_VERSION).
+# scripts/__tests__/tool-versions.test.mjs compares this pin with mise.toml.
 SHELLCHECK_VERSION="0.10.0"
 
 current_shellcheck=""

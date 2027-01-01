@@ -49,7 +49,8 @@ docs-v2 automatically runs format (Markdown, JS, and CSS) linting and code block
 
 For the linting and tests to run, you need to install:
 
-- **Node.js and Yarn**: For managing dependencies and running build scripts
+- **[mise](https://mise.jdx.dev/getting-started.html)**: For installing the pinned versions of Node.js, Hugo, and the lint tools
+- **[Yarn](https://classic.yarnpkg.com/en/docs/install/)**: For managing dependencies and running build scripts
 - **Docker**: For running code block tests
 - **VS Code extensions** (optional): For enhanced editing experience
 
@@ -64,13 +65,25 @@ by including the `--no-verify` flag with your commit--for example:
 git commit -m "<COMMIT_MESSAGE>" --no-verify
 ```
 
-### Install Node.js dependencies
+### Install tools and dependencies
 
-To install dependencies listed in package.json:
+1. [Activate mise](https://mise.jdx.dev/getting-started.html) in your shell.
 
-1. Install [Node.js](https://nodejs.org/en) for your system.
-2. Install [Yarn](https://yarnpkg.com/getting-started/install) for your system.
-3. Run `yarn` to install dependencies (including Hugo).
+2. In the `docs-v2` directory, install the pinned tools and the packages:
+
+   ```sh
+   mise trust
+   mise run setup
+   ```
+
+3. To check your tool versions later, run `mise run doctor`.
+
+`mise.toml` contains the tool versions.
+To change one on a computer without network restrictions, edit `mise.toml`, and then run:
+
+```sh
+mise lock --platform linux-x64,linux-arm64,macos-arm64
+```
 
 `package.json` contains dependencies used in `/assets/js` JavaScript code and
 dev dependencies used in pre-commit hooks for linting, syntax-checking, and testing.

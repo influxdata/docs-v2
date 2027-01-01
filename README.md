@@ -130,22 +130,21 @@ including our GPG key, can be found at <https://www.influxdata.com/how-to-report
 
 1. [**Clone this repository**](https://help.github.com/articles/cloning-a-repository/) to your local machine.
 
-2. **Install NodeJS, Yarn, Hugo, & Asset Pipeline Tools**
+2. **Install the tools and dependencies**
 
    The InfluxData documentation uses [Hugo](https://gohugo.io/), a static site generator built in Go. The site uses Hugo's asset pipeline, which requires the extended version of Hugo along with NodeJS tools like PostCSS, to build and process stylesheets and JavaScript.
 
    To install the required dependencies and build the assets, do the following:
 
-   1. [Install NodeJS](https://nodejs.org/en/download/)
+   1. [Install and activate mise](https://mise.jdx.dev/getting-started.html). It installs the pinned versions of Node.js, Hugo, and the lint tools.
    2. [Install Yarn](https://classic.yarnpkg.com/en/docs/install/)
-   3. In your terminal, from the `docs-v2` directory, install the dependencies:
+   3. In your terminal, from the `docs-v2` directory, install the tools and dependencies:
 
       ```sh
       cd docs-v2
-      yarn install
+      mise trust
+      mise run setup
       ```
-
-      ***Note:** The most recent version of Hugo tested with this documentation is **0.149.0**.*
 
       After installation, the `docs` command will be available via `npx`:
 

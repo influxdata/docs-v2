@@ -19,7 +19,7 @@ REMARK_DIR="$(cd "$(dirname "$0")/../remark-lint" && pwd)"
 LOCAL_REMARK="${REMARK_DIR}/node_modules/.bin/remark"
 
 if ! command -v node >/dev/null 2>&1; then
-  echo "remark.sh: Node is required (install Node 22 LTS)." >&2
+  echo "remark.sh: Node is required (install Node 24 LTS)." >&2
   exit 1
 fi
 

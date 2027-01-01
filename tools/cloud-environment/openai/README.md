@@ -27,7 +27,7 @@ The system Chromium executable supports headless Playwright without Xvfb.
 
 ## Installation and startup
 
-Provide Node 22 or later, Corepack, Chromium, Xvfb, xauth, and the Linux libraries required by Chromium in the base environment.
+Provide Node 24 or later, Corepack, Chromium, Xvfb, xauth, and the Linux libraries required by Chromium in the base environment.
 Use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to select Chromium.
 The default is `/usr/bin/chromium`.
 

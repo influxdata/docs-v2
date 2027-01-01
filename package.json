@@ -92,7 +92,7 @@
     "validate:agent-instructions": "node ./helper-scripts/validate-agent-instructions.js",
     "verify:changed": "node scripts/verify-changed.mjs",
     "eval:site": "node evals/run-evals.mjs",
-    "test:unit": "node --test scripts/__tests__/site-evals.test.mjs 'scripts/ci/__tests__/**/*.test.mjs' 'scripts/__tests__/build-*.test.mjs' scripts/__tests__/verify-changed.test.mjs scripts/__tests__/test-site.test.mjs scripts/__tests__/provenance.test.mjs scripts/__tests__/corpus-paths.test.mjs scripts/__tests__/no-comments.test.mjs scripts/__tests__/markdown-parity.test.mjs '.github/scripts/test-*.js' .github/scripts/test-site-change-scope.mjs 'deploy/__tests__/*.test.mjs' 'helper-scripts/influxdb3-plugins/test/*.test.js' 'scripts/docs-cli/__tests__/*.test.js' tools/cloud-environment/openai/setup.test.mjs",
+    "test:unit": "node --test scripts/__tests__/site-evals.test.mjs 'scripts/ci/__tests__/**/*.test.mjs' 'scripts/__tests__/build-*.test.mjs' scripts/__tests__/verify-changed.test.mjs scripts/__tests__/tool-versions.test.mjs scripts/__tests__/test-site.test.mjs scripts/__tests__/provenance.test.mjs scripts/__tests__/corpus-paths.test.mjs scripts/__tests__/no-comments.test.mjs scripts/__tests__/markdown-parity.test.mjs '.github/scripts/test-*.js' .github/scripts/test-site-change-scope.mjs 'deploy/__tests__/*.test.mjs' 'helper-scripts/influxdb3-plugins/test/*.test.js' 'scripts/docs-cli/__tests__/*.test.js' tools/cloud-environment/openai/setup.test.mjs",
     "test:verify-changed": "node --test scripts/__tests__/verify-changed.test.mjs",
     "test:content-data": "node --test assets/js/__tests__/custom-timestamp-values.test.mjs assets/js/__tests__/sample-data.test.mjs assets/js/__tests__/product-limits.test.mjs",
     "test:lint-comments": "node --test scripts/__tests__/no-comments.test.mjs",
@@ -163,7 +163,7 @@
     "not IE 11"
   ],
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=24.0.0"
   },
   "directories": {
     "test": "test"
