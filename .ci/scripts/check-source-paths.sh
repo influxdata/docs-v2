@@ -1,5 +1,6 @@
 #!/bin/bash
-# Check that source: frontmatter values use the canonical /shared/... form.
+# Check that source: frontmatter values use the canonical /shared/... form
+# and point to a file that exists.
 #
 # The source: key points to a shared content file. The canonical form is:
 #   source: /shared/path/to/file.md
@@ -7,6 +8,9 @@
 # Non-canonical forms found in the repo (e.g. /content/shared/..., shared/...)
 # confuse canonical-source resolution and can cause content to be silently
 # skipped during linting. This check flags them so they can be corrected.
+#
+# Hugo also fails when a source file is missing, including when a PR deletes a
+# shared file that unchanged pages use. This check reports it before a build.
 #
 # Usage:
 #   check-source-paths.sh [file ...]
@@ -35,6 +39,7 @@ else
 fi
 
 violations=()
+missing=()
 
 for file in "${md_files[@]}"; do
   # Extract source: value from frontmatter only (between the first --- pair).
@@ -48,7 +53,7 @@ for file in "${md_files[@]}"; do
       sub(/[[:space:]]+$/, "")
       # Quote-aware extraction:
       #   "value"[ws]?[# trailing comment]   → keep inner text verbatim
-      #   'value'[ws]?[# trailing comment]   → keep inner text verbatim
+      #   Single-quoted values follow the same rule.
       #   value   [ws]+[# trailing comment]  → strip trailing comment
       #
       # For quoted values, whitespace before # is optional (matches the
@@ -85,11 +90,24 @@ for file in "${md_files[@]}"; do
 
   if [[ "$source_val" != /shared/* ]]; then
     violations+=("$file: source: $source_val")
+  # Hugo decodes YAML escapes such as \u002d. This script doesn't, so it leaves
+  # those paths to the Hugo build.
+  elif [[ "$source_val" != *\\* && ! -s "content$source_val" ]]; then
+    missing+=("$file: content$source_val")
   fi
 done
 
+if [[ ${#missing[@]} -gt 0 ]]; then
+  echo "❌ Missing or empty shared content:"
+  for m in "${missing[@]}"; do
+    echo "   $m"
+  done
+  echo ""
+fi
+
 if [[ ${#violations[@]} -eq 0 ]]; then
-  exit 0
+  [[ ${#missing[@]} -eq 0 ]]
+  exit
 fi
 
 echo "❌ Non-canonical source: paths found (must start with /shared/):"
