@@ -54,14 +54,16 @@
       var project = getProject(path)
       var projectVersion = getProjectVersion(path)
 
-      if ( project != undefined && project.path === '/platform') {
-        $('.btn.version').append(`${project.name}`).attr('href', `${project.path}/`);
-      } else if ( project != undefined && projectVersion != undefined ) {
-        $('.btn.version').append(`${project.name} ${projectVersion}`).attr('href', `${project.path}/${projectVersion}/`);
-      } else if ( project != undefined && projectVersion == undefined ){
-        $('.btn.version').append(`${project.name}`).attr('href', `${project.path}/`);
+      var versionLink = document.querySelector('.btn.version')
+
+      if (project === undefined) {
+        versionLink.style.display = 'none'
+      } else if (projectVersion === undefined || project.path === '/platform') {
+        versionLink.textContent = project.name
+        versionLink.href = `${project.path}/`
       } else {
-        $('.btn.version').hide()
+        versionLink.textContent = `${project.name} ${projectVersion}`
+        versionLink.href = `${project.path}/${projectVersion}/`
       }
     </script>
 

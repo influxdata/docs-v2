@@ -11,7 +11,7 @@ weight: 302
 related:
   - /influxdb/v2/reference/api/influxdb-1x/query
   - /influxdb/v2/reference/api/influxdb-1x/write
-  - /influxdb/v2/api/dbrps/ InfluxDB v2 API /dbrps endpoint
+  - /influxdb/v2/api/dbrps/, InfluxDB v2 API /dbrps endpoint
   - /influxdb/v2/query-data/influxql/
 aliases:
   - /influxdb/v2/reference/api/influxdb-1x/dbrp/
