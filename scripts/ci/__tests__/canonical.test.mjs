@@ -240,3 +240,17 @@ test('CONTRACT: bash and JS source: parsers agree on YAML shape acceptance', () 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a batch of shared changes includes all consumers, including escaped YAML paths', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'batch-consumers-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const files = ['a.md', 'b.md', 'other.md'].map((name) => join(dir, name));
+  writeFileSync(files[0], '---\nsource: /shared/a.md\n---\n');
+  writeFileSync(files[1], '---\nsource: "/shared/\\x62.md"\n---\n');
+  writeFileSync(files[2], '---\nsource: /shared/other.md\n---\n');
+  const sources = ['content/shared/a.md', 'content/shared/b.md'];
+  assert.deepEqual(
+    findPagesReferencingSharedContent(sources, { searchRoot: dir }).sort(),
+    files.slice(0, 2)
+  );
+});

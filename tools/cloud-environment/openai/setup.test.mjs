@@ -231,3 +231,62 @@ test('installation stops with an actionable message before installing packages w
       /Install xvfb and xauth.*Edit Environment/.test(error.stderr.toString())
   );
 });
+
+test('fresh shells reuse pinned Hugo outside node_modules and select system Chromium', (t) => {
+  const cache = mkdtempSync(path.join(tmpdir(), 'docs-cache-'));
+  t.after(() => rmSync(cache, { recursive: true, force: true }));
+  const version = JSON.parse(readFileSync(path.join(root, 'package.json')))
+    .devDependencies['hugo-extended'];
+  const exe = path.join(cache, 'docs-hugo', version, process.arch, 'hugo');
+  mkdirSync(path.dirname(exe), { recursive: true });
+  writeFileSync(exe, '#!/bin/sh\necho "hugo v' + version + '+extended"\n', {
+    mode: 0o755,
+  });
+  const output = execFileSync(
+    'bash',
+    [
+      '-c',
+      'source "$1"; echo "$HUGO_BIN_PATH"; echo "$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"',
+      'test',
+      setup,
+    ],
+    {
+      encoding: 'utf8',
+      cwd: '/tmp',
+      env: {
+        PATH: process.env.PATH,
+        DOCS_CACHE_ROOT: cache,
+        PUPPETEER_EXECUTABLE_PATH: '/opt/chromium',
+      },
+    }
+  );
+  assert.equal(output, exe + '\n/opt/chromium\n');
+});
+
+test('Playwright provisioning verifies cached Hugo and Chromium without a display', t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),'docs-playwright-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const bin=path.join(dir,'bin');
+  mkdirSync(bin);
+  const version=JSON.parse(readFileSync(path.join(root,'package.json'))).devDependencies['hugo-extended'];
+  const exe=path.join(dir,'docs-hugo',version,process.arch,'hugo');
+  mkdirSync(path.dirname(exe),{recursive:true});
+  writeFileSync(exe,'#!/bin/sh\necho "hugo v'+version+'+extended"\n',{mode:0o755});
+  for(const [name,script] of Object.entries({
+    corepack:'exit 0',
+    yarn:'test "$CYPRESS_INSTALL_BINARY" = 0 && test -x "$HUGO_BIN_PATH" || exit 18\necho "$*"',
+    chromium:'echo "Chromium $*"',
+    cypress:'exit 19',
+    curl:'exit 22',
+  }))writeFileSync(path.join(bin,name),'#!/bin/sh\n'+script+'\n',{mode:0o755});
+  const install=()=>execFileSync('bash',[setup,'--playwright'],{encoding:'utf8',stdio:'pipe',env:{
+    HOME:process.env.HOME,PATH:process.env.PATH,DOCS_CACHE_ROOT:dir,DOCS_ENVIRONMENT_ARTIFACTS:dir,
+    PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:path.join(bin,'chromium')
+  }});
+  const output=install();
+  assert.match(output,/install --frozen-lockfile/);
+  assert.match(output,/hugo version/);
+  assert.match(output,/Chromium --version/);
+  rmSync(exe);
+  assert.throws(install,error=>error.status===22);
+});

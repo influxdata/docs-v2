@@ -6,6 +6,25 @@ The scripts resolve their checkout from their own location.
 
 For the agent workflow, see [openai-cloud-ui](../../../.agents/skills/openai-cloud-ui/SKILL.md).
 
+## Headless Playwright setup
+
+Run these commands from the checkout during environment provisioning.
+
+```bash
+bash tools/cloud-environment/openai/setup.sh --playwright
+source tools/cloud-environment/openai/setup.sh
+```
+
+The installer reuses the CI checksum check.
+It caches Hugo Extended outside `node_modules` so Yarn can relink dependencies without deleting the executable.
+Source `setup.sh` again in each new shell.
+The installer respects a configured `HUGO_BIN_PATH` and checks its version.
+
+For a cold install, allow GitHub release downloads and the Yarn registry during provisioning.
+For link checks, provision `link-checker` and `lychee`.
+To build the Markdown converter from source, install the Rust toolchain pinned in `scripts/rust-markdown-converter/rust-toolchain.toml`.
+The system Chromium executable supports headless Playwright without Xvfb.
+
 ## Installation and startup
 
 Provide Node 22 or later, Corepack, Chromium, Xvfb, xauth, and the Linux libraries required by Cypress in the base environment.

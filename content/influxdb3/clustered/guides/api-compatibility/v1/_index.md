@@ -396,7 +396,7 @@ const client = new Influx.InfluxDB({
 
 Create a v1 API client using the [influxdb-python](/influxdb/v1/tools/api_client_libraries/#python) Python client library:
 
-```py { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
+```python { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
 from influxdb import InfluxDBClient
 
 # Instantiate a client for writing to {{% product-name %}} v1 API

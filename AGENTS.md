@@ -46,8 +46,6 @@ yarn validate:agent-instructions
   [plugin sync review checklist](helper-scripts/influxdb3-plugins/README.md#review-sync-pull-requests)
   to route findings.
 
-- Use `python`, not `py`, for code block language identifiers.
-
 - Some sandboxes block writes to `api.github.com` while GET requests succeed.
   If a `gh` write fails that way, give the user the exact command to run
   instead of retrying.

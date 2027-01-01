@@ -96,7 +96,7 @@ downsamples it, and then sends it to an output topic which is later written back
 
 1.  Use the Quix Streams library's `Application` class to initialize a connection to the  Kafka topics.
 
-    ```py
+    ```python
     from quixstreams import Application
 
     app = Application(consumer_group="downsampling-process", auto_offset_reset="earliest")
@@ -108,7 +108,7 @@ downsamples it, and then sends it to an output topic which is later written back
 2.  Configure the Quix Streams built-in windowing function to create a tumbling
     window that continuously downsamples the data into 1-minute buckets. 
 
-    ```py
+    ```python
     # ...
     target_field = "temperature" # The field that you want to downsample.
 
@@ -166,7 +166,7 @@ Provide the following credentials for the producer:
 
 The producer queries for fresh data from InfluxDB at specific intervals. It writes the raw data to a Kafka topic called `influxv2-data`.
 
-```py { placeholders="(API|(RAW|DOWNSAMPLED)_BUCKET|ORG)_(NAME|TOKEN)" }
+```python { placeholders="(API|(RAW|DOWNSAMPLED)_BUCKET|ORG)_(NAME|TOKEN)" }
 from quixstreams import Application
 import influxdb_client
 # Create a Quix Application
@@ -231,7 +231,7 @@ Note: These will be your InfluxDB v2 credentials.
 
 This process reads messages from the Kafka topic `downsampled-data` and writes each message as a point dictionary back to InfluxDB.
 
-```py { placeholders="(API|(RAW|DOWNSAMPLED)_BUCKET|ORG)_(NAME|TOKEN)" }
+```python { placeholders="(API|(RAW|DOWNSAMPLED)_BUCKET|ORG)_(NAME|TOKEN)" }
 from quixstreams import Application, State
 from influxdb_client import InfluxDBClient, Point
 

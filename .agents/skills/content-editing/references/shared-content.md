@@ -1,8 +1,8 @@
 # Shared content
 
 Use `source: /shared/...` only in product stubs. Shared source files have no
-frontmatter. Identify and review every consumer before editing shared content
-by searching product pages for the shared file's `source:` path.
+frontmatter. Review the product claims for each consumer listed
+by `yarn verify:changed <shared-file>`.
 `docs edit <url-or-path>` opens files matching the requested page and adds their
 shared source; it does not discover every consumer or automatically touch stubs.
 

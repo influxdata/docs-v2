@@ -5,11 +5,11 @@ description: "Hugo template development for InfluxData docs-v2, enforcing build 
 
 # Hugo template development
 
-| Change                    | Required evidence                             | Load                                                           |
-| ------------------------- | --------------------------------------------- | -------------------------------------------------------------- |
-| Template or partial       | Hugo build plus runtime Cypress coverage      | [references/runtime-testing.md](references/runtime-testing.md) |
-| Product-specific behavior | Data-driven product context, no magic values  | [references/product-data.md](references/product-data.md)       |
-| New shortcode             | example page, docs, and Cypress behavior test | [references/shortcodes.md](references/shortcodes.md)           |
+| Change                    | Required evidence                                | Load                                                           |
+| ------------------------- | ------------------------------------------------ | -------------------------------------------------------------- |
+| Template or partial       | Hugo build plus runtime Playwright coverage      | [references/runtime-testing.md](references/runtime-testing.md) |
+| Product-specific behavior | Data-driven product context, no magic values     | [references/product-data.md](references/product-data.md)       |
+| New shortcode             | example page, docs, and Playwright behavior test | [references/shortcodes.md](references/shortcodes.md)           |
 
 Before adding UI assets, search existing icons, components, styles, and tokens.
 Record the assets and patterns you will reuse, or the gap that requires a new asset.
@@ -21,7 +21,7 @@ behavior.
 
 ```sh
 npx hugo --quiet
-node cypress/support/run-e2e-specs.js <content-file>
+yarn test:render-regression
 ```
 
 Load the route-specific reference only when that condition applies.

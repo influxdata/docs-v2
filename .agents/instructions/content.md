@@ -15,20 +15,19 @@ the `docs` CLI or direct editing.
 
 ## Requirements
 
-- Page frontmatter supplies `title`, `description`, appropriate `menu`, and
-  page-level `weight` when it appears in navigation.
+- Use a descriptive title and description where the page template requires them.
+  For menu entries, check the product menu and ordering.
 - Do not add a body h1. Use semantic line feeds, active present-tense second
-  person, long CLI options, and `python` rather than `py` fences.
+  person, and long CLI options.
 - Use `lp` for line protocol. Add `{lint="false"}` only to intentional invalid
   examples.
 - In commands, use placeholders for values that identify the reader's
   resources, and include every required argument. Don't put `# ...` inside a
-  multi-line command. Don't use `show-in` or `hide-in` inside a code block;
-  write a separate, complete block for each product. See
+  multi-line command. See
   [placeholders or literal values](../../DOCS-SHORTCODES.md#placeholders-or-literal-values).
 - Do not hardcode production docs URLs when a relative link or `relref` works.
 - Shared files have no frontmatter. A stub's `source:` must begin `/shared/`.
-  Identify every consumer before editing shared content. When previewing changes
+  Review product applicability for each consumer. When previewing changes
   with a running `hugo server`, touch each consuming stub or restart the server
   because the watcher doesn't rebuild consumers automatically after shared-source
   changes. Fresh builds, including CI builds and checks, don't require touching

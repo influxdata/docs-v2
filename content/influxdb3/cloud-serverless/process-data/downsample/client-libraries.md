@@ -78,7 +78,7 @@ Provide the following credentials for each client:
   want to query and write to.
 - **database**: InfluxDB bucket name
 
-```py { placeholders="(API|(RAW|DOWNSAMPLED)_BUCKET|ORG)_(NAME|TOKEN)" }
+```python { placeholders="(API|(RAW|DOWNSAMPLED)_BUCKET|ORG)_(NAME|TOKEN)" }
 from influxdb_client_3 import InfluxDBClient3
 import pandas
 
@@ -200,7 +200,7 @@ GROUP BY time(1h)
 
 <!--------------------------------- BEGIN SQL --------------------------------->
 {{% code-tab-content %}}
-```py
+```python
 # ...
 
 query = '''
@@ -226,7 +226,7 @@ data_frame = table.to_pandas()
 
 <!------------------------------- BEGIN INFLUXQL ------------------------------>
 {{% code-tab-content %}}
-```py
+```python
 # ...
 
 query = '''
@@ -267,7 +267,7 @@ data_frame = table.to_pandas()
     > Columns not listed in the **data_frame_tag_columns** or **data_frame_timestamp_column**
     > arguments are written to InfluxDB as [fields](/influxdb3/cloud-serverless/reference/glossary/#field).
 
-```py
+```python
 # ...
 
 data_frame = data_frame.sort_values(by="time")
@@ -291,7 +291,7 @@ influxdb_downsampled.write(
 <!--------------------------------- BEGIN SQL --------------------------------->
 {{% code-tab-content %}}
 
-```py { placeholders="(API|(RAW|DOWNSAMPLED)_BUCKET|ORG)_(NAME|TOKEN)" }
+```python { placeholders="(API|(RAW|DOWNSAMPLED)_BUCKET|ORG)_(NAME|TOKEN)" }
 from influxdb_client_3 import InfluxDBClient3
 import pandas
 
@@ -342,7 +342,7 @@ influxdb_downsampled.write(
 <!------------------------------- BEGIN INFLUXQL ------------------------------>
 {{% code-tab-content %}}
 
-```py { placeholders="(API|(RAW|DOWNSAMPLED)_BUCKET|ORG)_(NAME|TOKEN)" }
+```python { placeholders="(API|(RAW|DOWNSAMPLED)_BUCKET|ORG)_(NAME|TOKEN)" }
 from influxdb_client_3 import InfluxDBClient3
 import pandas
 

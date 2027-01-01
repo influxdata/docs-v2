@@ -16,6 +16,13 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$DOCS_CACHE_ROOT/xdg}"
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$DOCS_CACHE_ROOT/config}"
 export PUPPETEER_SKIP_DOWNLOAD=true
 export PUPPETEER_EXECUTABLE_PATH="${PUPPETEER_EXECUTABLE_PATH:-/usr/bin/chromium}"
+export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="${PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:-$PUPPETEER_EXECUTABLE_PATH}"
+DOCS_HUGO_VERSION=$(node -p "require(process.argv[1]).devDependencies['hugo-extended']" "$DOCS_WORKTREE/package.json")
+DOCS_HUGO_CACHE="$DOCS_CACHE_ROOT/docs-hugo/$DOCS_HUGO_VERSION/$(node -p process.arch)"
+if [[ -z "${HUGO_BIN_PATH:-}" && -x "$DOCS_HUGO_CACHE/hugo" ]]; then
+  export HUGO_BIN_PATH="$DOCS_HUGO_CACHE/hugo"
+  export HUGO_SKIP_DOWNLOAD=1
+fi
 export NODE_USE_ENV_PROXY=1
 export PATH="$DOCS_CACHE_ROOT/bin:$DOCS_WORKTREE/node_modules/.bin:$PATH"
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

@@ -6,7 +6,6 @@
 import fs from 'fs';
 import path from 'path';
 import process from 'process';
-import { execSync } from 'child_process';
 import matter from 'gray-matter';
 import {
   INSTRUCTION_LIMIT,
@@ -17,7 +16,6 @@ import {
 import {
   buildAgentInstructionAdapters,
   buildPlatformReference,
-  ensureClaudeSkillsSymlink,
   MATTER_OPTIONS,
 } from './build-agent-instructions.js';
 
@@ -172,28 +170,17 @@ function validateClaudeSkillsSymlink() {
 }
 
 async function validateGeneratedAdapters() {
-  const before = gitPorcelain();
-
+  function compare(file, expected) {
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== expected) {
+      errors.push(
+        `${path.relative(PROJECT_ROOT, file)} is out of date. Run yarn build:agent:instructions`
+      );
+    }
+  }
   try {
-    await buildPlatformReference();
-    await buildAgentInstructionAdapters();
-    ensureClaudeSkillsSymlink();
+    await buildPlatformReference(compare);
+    await buildAgentInstructionAdapters(compare);
   } catch (error) {
     errors.push(error.message);
-    return;
   }
-
-  const after = gitPorcelain();
-  if (after !== before) {
-    errors.push(
-      'generated agent instruction adapters are out of date; run yarn build:agent:instructions'
-    );
-  }
-}
-
-function gitPorcelain() {
-  return execSync('git status --porcelain', {
-    cwd: PROJECT_ROOT,
-    encoding: 'utf8',
-  });
 }

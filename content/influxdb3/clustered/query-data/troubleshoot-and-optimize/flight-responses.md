@@ -76,7 +76,7 @@ SELECT co, delete, hum, room, temp, time
 
 The Python client library outputs the following schema representation:
 
-```py
+```python
 Schema:
   co: int64
     -- field metadata --

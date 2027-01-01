@@ -1,3 +1,4 @@
+import yaml from 'js-yaml';
 /**
  * Content Utilities Library
  *
@@ -17,39 +18,16 @@ import { execSync, execFileSync } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
 
 /**
- * Find pages that reference a shared content file via source: frontmatter
- * @param {string} sharedFilePath - Path to shared file (e.g., 'content/shared/sql-reference/_index.md')
+ * Find pages that reference one or more shared files via source: frontmatter
+ * @param {string|string[]} sharedFilePath - Shared paths (e.g., 'content/shared/sql-reference/_index.md')
  * @returns {string[]} Array of content file paths that reference this shared file
  */
 export function findPagesReferencingSharedContent(sharedFilePath, { searchRoot = 'content/' } = {}) {
+  const sources = new Set(Array.isArray(sharedFilePath) ? sharedFilePath : [sharedFilePath]);
+  if (!sources.size) return [];
   try {
-    // Remove leading "content/" to match frontmatter format (source: /shared/...)
-    const relativePath = sharedFilePath.replace(/^content\//, '');
-
-    // Use execFileSync with an explicit args array to avoid shell-quoting
-    // issues with unusual filenames. Fixed-string matching (-F) avoids
-    // treating path characters (dots, slashes) as regex metacharacters.
-    // Patterns cover all known source: variants — unquoted and quoted
-    // forms in both single and double quotes — across the three known
-    // path shapes:
-    //   /shared/...          (canonical, common)
-    //   shared/...           (unslashed)
-    //   /content/shared/...  (repo-relative with leading /content)
-    // The post-filter (getSourceFromFrontmatter ===) is the source of
-    // truth; grep is just a coarse prefilter to avoid scanning every
-    // file's frontmatter. Missing a quoted form here would silently
-    // drop true consumers, so cover all combinations.
-    const grepArgs = ['-rFl'];
-    for (const path of [
-      `/${relativePath}`,
-      relativePath,
-      `/content/${relativePath}`,
-    ]) {
-      grepArgs.push('-e', `source: ${path}`);
-      grepArgs.push('-e', `source: "${path}"`);
-      grepArgs.push('-e', `source: '${path}'`);
-    }
-    grepArgs.push('--include=*.md', '--include=*.html', searchRoot);
+    // Escaped YAML scalars cannot be found by searching for the literal path.
+    const grepArgs = ['-rlE', '^source[[:space:]]*:', '--include=*.md', '--include=*.html', searchRoot];
 
     const result = execFileSync('grep', grepArgs, {
       encoding: 'utf-8',
@@ -61,17 +39,14 @@ export function findPagesReferencingSharedContent(sharedFilePath, { searchRoot =
     // Post-filter: grep matches anywhere in the file; verify the match is
     // actually in the frontmatter source: field, not prose or a code example.
     return candidates.filter(
-      (f) => getSourceFromFrontmatter(f) === sharedFilePath
+      (f) => sources.has(getSourceFromFrontmatter(f))
     );
   } catch (err) {
     // grep returns exit code 1 when no matches found
     if (err.status === 1) {
       return [];
     }
-    console.warn(
-      `  ⚠️  Error finding references to ${sharedFilePath}: ${err.message}`
-    );
-    return [];
+    throw err;
   }
 }
 
@@ -104,15 +79,9 @@ export function expandSharedContentChanges(changedFiles, options = {}) {
       );
     }
 
-    for (const sharedFile of sharedFiles) {
-      const referencingPages = findPagesReferencingSharedContent(sharedFile);
-      if (referencingPages.length > 0) {
-        if (verbose) {
-          console.log(`     ${sharedFile} → ${referencingPages.length} pages`);
-        }
-        referencingPages.forEach((page) => allAffectedFiles.add(page));
-      }
-    }
+    const pages = findPagesReferencingSharedContent(sharedFiles);
+    if (verbose) console.log(`     Found ${pages.length} referencing pages`);
+    for (const page of pages) allAffectedFiles.add(page);
   }
 
   return Array.from(allAffectedFiles);
@@ -280,28 +249,9 @@ export function getSourceFromFrontmatter(filePath) {
     const frontmatterMatch = content.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
     if (!frontmatterMatch) return null;
 
-    const frontmatter = frontmatterMatch[1];
-    // Match one of three shapes, with optional trailing inline YAML comment:
-    //   source: "value"  [# note]   → group 1 (literal #, spaces allowed inside)
-    //   source: 'value'  [# note]   → group 2 (literal #, spaces allowed inside)
-    //   source: value    [# note]   → group 3 (plain scalar)
-    //
-    // For plain scalars, YAML treats `#` as a comment delimiter ONLY when
-    // preceded by whitespace. So `foo#bar` is a valid plain scalar value;
-    // `foo #bar` has trailing comment `#bar`. The unquoted alternative
-    // therefore allows # mid-value but disallows # as the first character
-    // (which would itself be a comment). The optional trailing
-    // `\s+#.*$` consumes whitespace-preceded comments.
-    //
-    // Quotes must match on both ends — malformed quoting falls through to
-    // null rather than being silently "repaired", matching the stricter
-    // behavior of .ci/scripts/check-source-paths.sh.
-    const sourceMatch = frontmatter.match(
-      /^source:\s*(?:"([^"]+)"|'([^']+)'|([^\s"'#][^\s]*))\s*(?:#.*)?$/m
-    );
-    if (!sourceMatch) return null;
-
-    const sourcePath = (sourceMatch[1] ?? sourceMatch[2] ?? sourceMatch[3]).trim();
+    const source = yaml.load(frontmatterMatch[1])?.source;
+    if (typeof source !== 'string') return null;
+    const sourcePath = source.trim();
     // Normalize to content/ prefix format. Known variants in this repo:
     // - `/shared/foo.md`         → `content/shared/foo.md`
     // - `/content/shared/foo.md` → `content/shared/foo.md`  (strip leading /)

@@ -293,8 +293,8 @@ test('Wildcard in markdown-style notation', () => {
   const result = extractDocsUrls(text);
   assertEquals(
     result,
-    ['/influxdb3/enterprise/'],
-    'Should extract and normalize path with wildcard in backticks'
+    [],
+    'Inline code is an example, even when it contains a wildcard'
   );
 });
 

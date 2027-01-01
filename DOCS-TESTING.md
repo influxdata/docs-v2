@@ -5,14 +5,30 @@ For agent-specific guidance, see the [docs-testing skill](.agents/skills/docs-te
 
 ## Quick Reference
 
-| Test Type                | Local command                                         | When to run                    |
-| ------------------------ | ----------------------------------------------------- | ------------------------------ |
-| **Codeblock lint**       | `yarn lint-codeblocks <files>`                        | Any content change             |
-| **Code block execution** | `yarn test:codeblocks:<product>`                      | After adding runnable examples |
-| **Link validation**      | `link-checker map <path> \| xargs link-checker check` | After adding/changing links    |
-| **Prose linting**        | `yarn lint:prose <files>`                             | Any content change             |
-| **E2E tests**            | `node cypress/support/run-e2e-specs.js <file>`        | Template or UI changes         |
-| **Shortcode examples**   | `yarn test:shortcode-examples`                        | Shortcode changes              |
+| Test Type                | Local command                         | When to run                    |
+| ------------------------ | ------------------------------------- | ------------------------------ |
+| **Codeblock lint**       | `yarn lint-codeblocks <files>`        | Any content change             |
+| **Code block execution** | `yarn test:codeblocks:<product>`      | After adding runnable examples |
+| **Link validation**      | `yarn verify:changed --run <file.md>` | After adding/changing links    |
+| **Prose linting**        | `yarn lint:prose <files>`             | Any content change             |
+| **E2E tests**            | `yarn test:render-regression`         | Template or UI changes         |
+| **Shortcode examples**   | `yarn test:shortcode-examples`        | Shortcode changes              |
+
+## Check a change
+
+Run `yarn verify:changed <files>` to print the plan.
+Use `--staged` instead of file names to select the staged diff.
+The checks read the working tree.
+The command warns when a staged file also has unstaged changes.
+
+Add `--run` to execute the plan.
+An exit code of `0` means the selected checks passed.
+A failed check returns `1`, even when other files remain unchecked.
+An exit code of `2` means at least one file remains unchecked.
+Review the final list for deletions, unmapped pages, unsupported paths, and missing Rust tools.
+
+Run `yarn test:unit` to reproduce the pull request unit job.
+For product-specific reader tasks, see [Review reader tasks](evals/README.md).
 
 ## What Runs Automatically
 
@@ -22,7 +38,7 @@ When you run `git commit`, these checks run against staged files:
 
 | Hook                           | Trigger                                                        | What it checks                              |
 | ------------------------------ | -------------------------------------------------------------- | ------------------------------------------- |
-| `deprecated-markdown-patterns` | `content/**/*.md`                                              | Banned shortcodes, `py` instead of `python` |
+| `deprecated-markdown-patterns` | `content/**/*.md`                                              | Banned shortcodes                           |
 | `check-support-links`          | `content/**/*.md`                                              | Non-standard support.influxdata.com links   |
 | `check-source-paths`           | `content/**/*.md`                                              | `source:` values must start with `/shared/` |
 | `lint-prose`                   | `content/**/*.md`, instruction files                           | Prose style findings (never blocks)         |
@@ -39,7 +55,7 @@ When you run `git commit`, these checks run against staged files:
 | Hook                     | Trigger                                           | What it checks                            |
 | ------------------------ | ------------------------------------------------- | ----------------------------------------- |
 | `packages-audit`         | Always                                            | `yarn audit` for security vulnerabilities |
-| `e2e-shortcode-examples` | `assets/`, `layouts/*.html`, `content/example.md` | Cypress shortcode rendering               |
+| `e2e-shortcode-examples` | `assets/`, `layouts/*.html`, `content/example.md` | Chromium shortcode rendering              |
 
 To skip hooks when needed:
 
@@ -238,26 +254,23 @@ To add a rule, add an entry with `flag` and `pass` examples to
 `rules.yml`, then run `yarn test:lint-prose`.
 The test fails if an example isn't flagged or passed as expected.
 
-## E2E Tests (Cypress)
+## Browser tests
 
-E2E tests validate UI components, rendered HTML, and page behavior.
+Use Playwright with Chromium.
+Run `yarn test:render-regression` for canonical links and render regressions.
+Run `yarn test:shortcode-examples` for the example page.
+
+To test the full suite, generate the API articles first.
 
 ```bash
-# Test a specific content file
-node cypress/support/run-e2e-specs.js content/influxdb3/core/_index.md
-
-# Run a specific spec (no content mapping)
-node cypress/support/run-e2e-specs.js \
-  --spec "cypress/e2e/content/jsonld-organization.cy.js" \
-  --no-mapping
-
-# Test shortcode examples
-yarn test:shortcode-examples
+yarn build:api-docs
+yarn test:e2e:playwright
 ```
 
-The test runner manages Hugo automatically on port 1315. You don't need to start Hugo separately.
-
-For writing Cypress tests and debugging failures, see the [cypress-e2e-testing skill](.agents/skills/cypress-e2e-testing/SKILL.md).
+Playwright starts Hugo from the current checkout on port 1315.
+If another process uses that port, Playwright stops before running tests.
+Set `PLAYWRIGHT_BASE_URL` only to test a specific preview and report the preview URL with the results.
+A static preview verifies only the files present when you serve them.
 
 ## Structured Data (JSON-LD) Validation
 

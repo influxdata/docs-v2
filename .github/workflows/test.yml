@@ -545,7 +545,6 @@ jobs:
 
       - name: Run ${{ matrix.product }} code block tests
         id: test
-        continue-on-error: true
         run: |
           echo "Running tests for ${{ matrix.product }}..."
 
@@ -609,6 +608,7 @@ jobs:
           if [[ -n "$EXIT_CODE" ]]; then
             echo "test-status=failed" >> $GITHUB_OUTPUT
             echo "exit-code=$EXIT_CODE" >> $GITHUB_OUTPUT
+            exit "$EXIT_CODE"
           else
             echo "test-status=passed" >> $GITHUB_OUTPUT
             echo "exit-code=0" >> $GITHUB_OUTPUT
@@ -703,13 +703,6 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: Annotate test failures
-        if: steps.test.outputs.test-status == 'failed'
-        run: |
-          # Non-blocking by design: code-block test failures often reflect
-          # content or environment issues that shouldn't gate CI. Surface as
-          # a warning annotation instead of failing the job.
-          echo "::warning::Code block tests failed for ${{ matrix.product }} - see job summary"
 
       - name: Report skipped tests
         if: steps.test.outputs.test-status == 'skipped'
@@ -730,7 +723,7 @@ jobs:
             echo "::error::One or more code block test suites failed"
             exit 1
           elif [[ "${{ needs.test-codeblocks.result }}" == "success" ]]; then
-            echo "✅ All code block tests passed"
+            echo "No suite failed. Check each job for skipped products."
           else
             echo "⚠️ Tests were skipped or cancelled"
           fi

@@ -15,31 +15,8 @@ name: Verify AI artifacts
 
 on:
   pull_request:
-    paths:
-      - 'content/**'
-      - 'data/**'
-      - 'layouts/**'
-      - 'config/**'
-      - 'api-docs/**'
-      - 'openapi/**'
-      - 'scripts/build-ai-artifacts.js'
-      - 'scripts/build-llm-markdown.js'
-      - 'scripts/build-llms-full-txt.js'
-      - 'scripts/check-jsonld-links.js'
-      - 'scripts/check-md-alternate-coherence.js'
-      - 'scripts/__tests__/check-jsonld-links.test.mjs'
-      - 'scripts/__tests__/markdown-completeness.test.mjs'
-      - 'scripts/lib/**'
-      - 'scripts/rust-markdown-converter/**'
-      - '.github/actions/build-docs-site/**'
-      - '.github/actions/setup-docs-env/**'
-      - '.github/workflows/pr-ai-artifacts-check.yml'
-      - 'package.json'
-      - 'yarn.lock'
-      - '.github/scripts/site-change-scope.mjs'
-      - '!**/AGENTS.md'
-      - '!**/CLAUDE.md'
     types: [opened, synchronize, reopened]
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -70,11 +47,13 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = 'workflow_dispatch' ]; then
             echo 'site=true' >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE_SHA...$HEAD_SHA" -- content data layouts config api-docs openapi scripts .github/actions/build-docs-site .github/actions/setup-docs-env .github/workflows/pr-ai-artifacts-check.yml package.json yarn.lock .github/scripts/site-change-scope.mjs; then
+            echo 'site=false' >> "$GITHUB_OUTPUT"
           else
             node .github/scripts/site-change-scope.mjs
           fi
 
-      # Gates the source build below. Being in the path filter does not by
+      # Gates the source build below. Selecting this job does not by
       # itself test the converter source — build-rust-converter.js prefers the
       # published release binary, so an edit without a version bump would be
       # validated against the old one. Keep this conditional: compiling on
@@ -83,14 +62,14 @@ jobs:
         if: steps.scope.outputs.site == 'true'
         id: converter
         run: |
-          if [ "${{ github.event_name }}" != 'pull_request' ]; then
+          if [ "${{ github.event_name }}" = 'workflow_dispatch' ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "Manual run — building the converter from source."
             exit 0
           fi
 
           CHANGED=$(git diff --name-only \
-            "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}")
+            "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}...${{ github.sha }}")
 
           if echo "$CHANGED" | grep -q '^scripts/rust-markdown-converter/'; then
             echo "changed=true" >> "$GITHUB_OUTPUT"

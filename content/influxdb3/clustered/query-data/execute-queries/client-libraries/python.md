@@ -23,7 +23,7 @@ related:
     - /influxdb3/clustered/query-data/troubleshoot-and-optimize/query-timeout-best-practices/
 
 list_code_example: |
-    ```py
+    ```python
     from influxdb_client_3 import InfluxDBClient3
 
     # Instantiate an InfluxDB client
@@ -223,7 +223,7 @@ module to instantiate a client configured for an {{% product-name %}} database.
 In your editor, copy and paste the following sample code to a new file--for
 example, `query-example.py`:
 
-```py { placeholders="DATABASE_(NAME|TOKEN)" }
+```python { placeholders="DATABASE_(NAME|TOKEN)" }
 # query-example.py
 
 from influxdb_client_3 import InfluxDBClient3
@@ -253,7 +253,7 @@ If using a non-POSIX-compliant operating system (such as Windows), specify the r
 
 The following example shows how to use the Python `certifi` package and client library options to pass the certificate path:
 
-```py { placeholders="DATABASE_(NAME|TOKEN)" callout="flight_client_options|tls_root_certs|(cert\b)" }
+```python { placeholders="DATABASE_(NAME|TOKEN)" callout="flight_client_options|tls_root_certs|(cert\b)" }
 from influxdb_client_3 import InfluxDBClient3, flight_client_options
 import certifi
 
@@ -305,7 +305,7 @@ The following examples shows how to use SQL or InfluxQL to select all fields in 
 <!---- BEGIN SQL EXAMPLE --->
 {{% influxdb/custom-timestamps %}}
 
-```py { placeholders="DATABASE_(NAME|TOKEN)" }
+```python { placeholders="DATABASE_(NAME|TOKEN)" }
 # query-example.py
 
 from influxdb_client_3 import InfluxDBClient3
@@ -351,7 +351,7 @@ print(table.group_by('room').aggregate([('temp', 'mean')]))
 {{% code-tab-content %}}
 <!---- BEGIN INFLUXQL EXAMPLE ---->
 
-```py { placeholders="DATABASE_(NAME|TOKEN)" }
+```python { placeholders="DATABASE_(NAME|TOKEN)" }
 # query-example.py
 
 from influxdb_client_3 import InfluxDBClient3

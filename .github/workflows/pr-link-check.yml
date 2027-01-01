@@ -2,14 +2,8 @@ name: Link Check PR Changes
 
 on:
   pull_request:
-    paths:
-      - 'content/**/*.md'
-      - 'data/**/*.yml'
-      - 'layouts/**/*.html'
-      # Agent Markdown is checked as source by pr-agent-links.yml.
-      - '!content/**/AGENTS.md'
-      - '!content/**/CLAUDE.md'
     types: [opened, synchronize, reopened]
+  merge_group:
 
 jobs:
   link-check:
@@ -27,19 +21,11 @@ jobs:
 
       - name: Detect content changes
         id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          echo "🔍 Detecting changes between ${{ github.base_ref }} and ${{ github.sha }}"
-
-          # For PRs, use the GitHub Files API to get changed files
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            echo "Using GitHub API to detect PR changes..."
-            curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-              "https://api.github.com/repos/${{ github.repository }}/pulls/${{ github.event.number }}/files" \
-              | jq -r '.[].filename' > all_changed_files.txt
-          else
-            echo "Using git diff to detect changes..."
-            git diff --name-only ${{ github.event.before }}..${{ github.sha }} > all_changed_files.txt
-          fi
+          git -c core.quotePath=false diff --no-renames --diff-filter=d --name-only "$BASE_SHA...$HEAD_SHA" > all_changed_files.txt
 
           # Filter for content markdown files
           CHANGED_FILES=$(grep '^content/.*\.md$' all_changed_files.txt | grep -vE '(^|/)(AGENTS|CLAUDE)\.md$' || true)
@@ -48,15 +34,7 @@ jobs:
           # change their dl.influxdata.com URLs (built from {{< latest-patch >}})
           # even though no content/*.md file changed — so they'd otherwise be
           # skipped. Add them here so a bad or stale download URL is still caught.
-          # The map step runs with --existing-only, so any path that doesn't
-          # exist is silently ignored.
-          #
-          # Detect the change with git diff over the full PR range, not the
-          # Files API list above (which is unpaginated and caps at 30 files, so
-          # data/products.yml could be missed on a large PR).
-          if git diff --name-only \
-               "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" \
-               | grep -qx 'data/products.yml'; then
+          if grep -Fxq 'data/products.yml' all_changed_files.txt; then
             DOWNLOAD_PAGES="content/influxdb3/core/install.md
           content/influxdb3/enterprise/install/_index.md
           content/influxdb3/explorer/install.md
@@ -79,9 +57,7 @@ jobs:
           if [[ -n "$CHANGED_FILES" ]]; then
             echo "✅ Found $(echo "$CHANGED_FILES" | wc -l) changed content file(s)"
             echo "has-changes=true" >> $GITHUB_OUTPUT
-            echo "changed-content<<EOF" >> $GITHUB_OUTPUT
-            echo "$CHANGED_FILES" >> $GITHUB_OUTPUT
-            echo "EOF" >> $GITHUB_OUTPUT
+            printf '%s\n' "$CHANGED_FILES" > changed-files.txt
 
             # Check if any shared content files were modified
             SHARED_CHANGES=$(echo "$CHANGED_FILES" | grep '^content/shared/' || true)
@@ -106,14 +82,12 @@ jobs:
       - name: Validate support links
         if: steps.detect.outputs.has-changes == 'true'
         run: |
-          echo "${{ steps.detect.outputs.changed-content }}" | tr ' ' '\n' | \
-            xargs -r .ci/scripts/check-support-links.sh
+          xargs -r -d '\n' .ci/scripts/check-support-links.sh < changed-files.txt
 
       - name: Validate source frontmatter paths
         if: steps.detect.outputs.has-changes == 'true'
         run: |
-          echo "${{ steps.detect.outputs.changed-content }}" | tr ' ' '\n' | \
-            xargs -r .ci/scripts/check-source-paths.sh
+          xargs -r -d '\n' .ci/scripts/check-source-paths.sh < changed-files.txt
 
       - name: Setup Node.js
         if: steps.detect.outputs.has-changes == 'true'
@@ -203,18 +177,31 @@ jobs:
         run: |
           echo "Mapping changed content files to public HTML files..."
 
-          # Create temporary file with changed content files
-          echo "${{ steps.detect.outputs.changed-content }}" > changed-files.txt
 
-          # Map content files to public files
-          PUBLIC_FILES=$(cat changed-files.txt | xargs -r ./link-checker map --existing-only)
+          # Hugo determines publication after applying cascades and date filters.
+          npx hugo list published | python3 -c '
+          import csv, sys
+          for row in csv.DictReader(sys.stdin):
+              print(row["path"])
+          ' > published-pages.txt
+          test -s published-pages.txt
+          : > mapped-files.txt
+          while IFS= read -r file; do
+            mapped=$(./link-checker map --existing-only "$file")
+            if [[ -n "$mapped" ]]; then
+              printf '%s\n' "$mapped" >> mapped-files.txt
+            elif grep -Fxq -- "$file" published-pages.txt; then
+              echo "::error file=$file::Published page has no link mapping"
+              exit 1
+            fi
+          done < changed-files.txt
+          sort -u mapped-files.txt > public-files.txt
+          PUBLIC_FILES=$(cat public-files.txt)
 
           if [[ -n "$PUBLIC_FILES" ]]; then
             echo "Found affected public files:"
             echo "$PUBLIC_FILES"
-            echo "public-files<<EOF" >> $GITHUB_OUTPUT
-            echo "$PUBLIC_FILES" >> $GITHUB_OUTPUT
-            echo "EOF" >> $GITHUB_OUTPUT
+            echo "public-files=true" >> "$GITHUB_OUTPUT"
 
             # Count files for summary
             FILE_COUNT=$(echo "$PUBLIC_FILES" | wc -l)
@@ -231,20 +218,18 @@ jobs:
         run: |
           echo "Checking links in ${{ steps.mapping.outputs.file-count }} affected files..."
 
-          # Create temporary file with public files list
-          echo "${{ steps.mapping.outputs.public-files }}" > public-files.txt
-
-          # Run link checker with detailed JSON output
-          set +e  # Don't fail immediately on error
-
-          cat public-files.txt | xargs -r ./link-checker check \
+          mapfile -t pages < public-files.txt
+          # Classify known issues before interpreting a nonzero exit.
+          ./link-checker check "${pages[@]}" \
             --config .ci/link-checker/production.lycherc.toml \
             --format json \
-            --output link-check-results.json
+            --output link-check-results.json || checker_status=$?
 
-          EXIT_CODE=$?
-
-          if [[ -f link-check-results.json ]]; then
+          if [[ -s link-check-results.json ]]; then
+            jq -e '.summary.error_count | type == "number"' link-check-results.json >/dev/null
+            if [[ "${checker_status:-0}" != 0 ]] && jq -e '.summary.error_count == 0' link-check-results.json >/dev/null; then
+              exit "$checker_status"
+            fi
             # Parse results using actual v1.3.1 JSON structure
             ERROR_COUNT=$(jq -r '.summary.error_count // 0' link-check-results.json)
             WARNING_COUNT=$(jq -r '.summary.warning_count // 0' link-check-results.json)
@@ -286,7 +271,7 @@ jobs:
           else
             echo "❌ Link check failed to generate results"
             echo "check-result=error" >> $GITHUB_OUTPUT
-            exit $EXIT_CODE
+            exit 1
           fi
 
       - name: Process and report results

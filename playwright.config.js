@@ -25,7 +25,7 @@ export default defineConfig({
     : {
         command: hugoServerCommand,
         url: `${baseURL}/`,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: false,
         timeout: 300000,
       },
   projects: [

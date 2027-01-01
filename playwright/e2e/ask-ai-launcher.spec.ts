@@ -201,15 +201,20 @@ test('contextual prefill and focus restoration', async ({ page }) => {
   await expect(origin).toBeFocused();
 });
 
-test('scaled text, short landscape, themes, print, and 404', async ({
+test('scaled text, short landscape, themes and print', async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 601, height: 320 });
   await page.goto(article);
-  for (const close of await page
-    .locator('.notification:visible .close-notification')
-    .all())
-    await close.click();
+  const closeButtons = page.locator(
+    '.notification:visible .close-notification'
+  );
+  // Each dismissal changes the indexes of the remaining visible buttons.
+  while (await closeButtons.count()) {
+    const count = await closeButtons.count();
+    await closeButtons.first().click();
+    await expect(closeButtons).toHaveCount(count - 1);
+  }
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
   for (const theme of ['light', 'dark']) {
     await page.locator('body').evaluate((body, value) => {
@@ -252,6 +257,9 @@ test('scaled text, short landscape, themes, print, and 404', async ({
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.footer-widgets')).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
+});
+
+test('404 pages have no launcher', async ({ page }) => {
   await page.goto('/404.html');
   await expect(page.locator('.ask-ai-button')).toHaveCount(0);
 });

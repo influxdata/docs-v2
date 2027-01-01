@@ -29,7 +29,7 @@ function buildAttribution(file, knownConsumers) {
   if (!refs.length) return '';
   const shown = refs.slice(0, 3).map((p) => p.replace(/^content\//, ''));
   const suffix = refs.length > 3 ? `, and ${refs.length - 3} more` : '';
-  return ` (referenced by ${refs.length} pages: ${shown.join(', ')}${suffix})`;
+  return ` (referenced by ${refs.length} page${refs.length === 1 ? '' : 's'}: ${shown.join(', ')}${suffix})`;
 }
 
 function escapeCell(s) {
@@ -102,14 +102,14 @@ async function main(files) {
     try {
       md = readFileSync(file, 'utf8');
     } catch (err) {
-      // Log to console only — emitting ::warning for missing source files
-      // would annotate non-existent paths in the PR diff view.
+      errorRows.push({ file, line: 1, lang: 'source', message: err.message });
       process.stdout.write(`  - canonical source not readable: ${err.message}\n`);
       process.stdout.write(`::endgroup::\n`);
       continue;
     }
-    // Compute once per file — shared-file grep can be expensive.
-    const attribution = buildAttribution(file, consumers);
+    // Only blocking diagnostics need a list of affected pages.
+    let references;
+    const attribution = () => (references ??= buildAttribution(file, consumers));
     const blocks = extractCodeBlocks(md);
     // Run validators concurrently under p-limit, then report results in
     // document order. Awaiting each call inside the loop serialized the
@@ -122,10 +122,10 @@ async function main(files) {
       const res = results[i];
       // Structure errors apply to every language and always block.
       for (const e of checkStructure(block)) {
-        const absLine = mapCodeLineToFileLine(block, e.line);
+        const absLine = e.fileLine ?? mapCodeLineToFileLine(block, e.line);
         const lang = block.lang ?? block.rawLang ?? '(no lang)';
         process.stdout.write(`  ✗ line ${absLine}  ${lang}  failed: ${e.message}\n`);
-        gh('error', file, absLine, `${lang}: ${e.message}${attribution}`);
+        gh('error', file, absLine, `${lang}: ${e.message}${attribution()}`);
         errorRows.push({ file, line: absLine, lang, message: e.message });
       }
       lintedBlockCount++;
@@ -155,7 +155,7 @@ async function main(files) {
           const row = { file, line: absLine, lang: block.lang, message: e.message };
           if (blocking) {
             // Blocking: emit a visible ::error annotation and fail the job.
-            gh('error', file, absLine, `${block.lang}: ${e.message}${attribution}`);
+            gh('error', file, absLine, `${block.lang}: ${e.message}${attribution()}`);
             errorRows.push(row);
           } else {
             // Non-blocking: log to console only. Emitting ::warning annotations

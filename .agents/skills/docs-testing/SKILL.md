@@ -12,12 +12,12 @@ Include intended edits in the commit before pushing.
 After an authorized push, compare the remote branch SHA with local `HEAD` and report
 the final working-tree status.
 
-| Changed files              | Manual check                           | Reference                                                            |
-| -------------------------- | -------------------------------------- | -------------------------------------------------------------------- |
-| Content Markdown           | code-block lint and link check         | [references/content-checks.md](references/content-checks.md)         |
-| Shared content             | Include all consuming stubs            | [references/content-checks.md](references/content-checks.md)         |
-| Agent assets               | build and validate adapters            | [references/agent-assets.md](references/agent-assets.md)             |
-| Layouts/assets/API/scripts | Deferred by verifier; select test here | [references/specialized-checks.md](references/specialized-checks.md) |
+| Changed files            | Manual check                       | Reference                                                            |
+| ------------------------ | ---------------------------------- | -------------------------------------------------------------------- |
+| Content Markdown         | code-block lint and link check     | [references/content-checks.md](references/content-checks.md)         |
+| Shared content           | Review each listed consumer        | [references/content-checks.md](references/content-checks.md)         |
+| Agent assets             | validate generated adapters        | [references/agent-assets.md](references/agent-assets.md)             |
+| Layouts, assets, scripts | Hugo and render scan or unit tests | [references/specialized-checks.md](references/specialized-checks.md) |
 
 ```sh
 yarn verify:changed -- <paths>
@@ -26,6 +26,6 @@ yarn verify:changed -- --staged
 ```
 
 Use `--run` only for checks not covered by hooks. Load the referenced material
-only for the category being changed. Use Cypress for runtime behavior,
+only for the category being changed. Use Playwright and Chromium for runtime behavior,
 `yarn lint:prose` and the `gdd-style` skill (influxdata/docs-skills) for
 style, and Hugo-template-dev for templates; this skill owns check selection.

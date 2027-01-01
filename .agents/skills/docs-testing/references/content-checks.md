@@ -1,5 +1,5 @@
 # Content checks
 
-Run `yarn lint-codeblocks <files>`. Build rendered pages before link validation:
-`link-checker map <files> | xargs link-checker check`. For shared sources include
-every product stub that references the source.
+Build the site before checking links.
+Run `yarn verify:changed --run <files>` to lint code blocks and check mapped pages.
+For shared files, review product applicability for each consumer in the plan.
