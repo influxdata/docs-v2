@@ -46,7 +46,7 @@ from flightsql import FlightSQLClient
 ```
 
 - `flightsql.FlightSQLClient` class: an interface for [initializing
-a client](#initialization) and interacting with a Flight SQL server.
+a client](#initialize-a-client) and interacting with a Flight SQL server.
 
 ## API reference
 
@@ -55,11 +55,11 @@ a client](#initialization) and interacting with a Flight SQL server.
 - [Initialize a client](#initialize-a-client)
   - [Instance methods](#instance-methods)
   - [FlightSQLClient.execute](#flightsqlclientexecute)
-    - [Syntax {#execute-query-syntax}](#syntax-execute-query-syntax)
-    - [Example {#execute-query-example}](#example-execute-query-example)
+    - [Syntax](#execute-query-syntax)
+    - [Example](#execute-query-example)
   - [FlightSQLClient.do_get](#flightsqlclientdo_get)
-    - [Syntax {#retrieve-data-syntax}](#syntax-retrieve-data-syntax)
-    - [Example {#retrieve-data-example}](#example-retrieve-data-example)
+    - [Syntax](#retrieve-data-syntax)
+    - [Example](#retrieve-data-example)
 
 ## Class FlightSQLClient
 
@@ -92,7 +92,7 @@ client = FlightSQLClient(host='{{< influxdb/host >}}',
 Replace the following:
 
 - {{% code-placeholder-key %}}`DATABASE_TOKEN`{{% /code-placeholder-key %}}: an
-  {{% product-name %}} [database token](/influxdb3/cloud-dedicated/admin/tokens/#database-tokens)
+  {{% product-name %}} [database token](/influxdb3/cloud-dedicated/admin/tokens/database/)
   with read permissions on the databases you want to query
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}: the name of your {{% product-name %}} [database](/influxdb3/cloud-dedicated/admin/databases/)
 

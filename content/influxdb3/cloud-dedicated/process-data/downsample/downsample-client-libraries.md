@@ -71,7 +71,7 @@ instantiate two InfluxDB clients:
 Provide the following credentials for each client:
 
 - **host**: {{< product-name omit="Clustered" >}} cluster URL _(without the protocol)_
-- **token**: [InfluxDB database token](/influxdb3/cloud-dedicated/admin/tokens/#database-tokens)
+- **token**: [InfluxDB database token](/influxdb3/cloud-dedicated/admin/tokens/database/)
   with read and write permissions on the databases you want to query and write to.
 - **database**: InfluxDB database name
 
@@ -181,7 +181,7 @@ GROUP BY time(1h)
 ### Execute the query
 
 1.  Assign the query string to a variable.
-2.  Use the `query` method of your [instantiated client](#create-an-influxdb-client)
+2.  Use the `query` method of your [instantiated client](#create-influxdb-clients)
     to query raw data from InfluxDB. Provide the following arguments.
 
     - **query**: Query string to execute
@@ -250,7 +250,7 @@ data_frame = table.to_pandas()
     You'll avoid measurement name conflicts when querying your downsampled data later. 
 2.  Use the `sort_values` method to sort data in the Pandas DataFrame by `time`
     to ensure writing back to InfluxDB is as performant as possible.
-3.  Use the `write` method of your [instantiated downsampled client](#create-an-influxdb-client)
+3.  Use the `write` method of your [instantiated downsampled client](#create-influxdb-clients)
     to write the query results back to your InfluxDB database for downsampled data.
     Include the following arguments:
 

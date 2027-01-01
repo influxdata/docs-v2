@@ -270,7 +270,7 @@ tls_root_certs=cert))
 ...
 ```
 
-For more information, see [`influxdb_client_3` query exceptions](/influxdb3/clustered/reference/client-libraries/v3/python/#query-exceptions).
+For more information, see [`influxdb_client_3` query exceptions](/influxdb3/clustered/reference/client-libraries/v3/python/#exceptions).
 
 {{% /expand %}}
 {{< /expand-wrapper >}}

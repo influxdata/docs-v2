@@ -68,7 +68,7 @@ Execute queries and retrieve data over the Flight+gRPC protocol, and then proces
 This guide assumes the following prerequisites:
 
 - an {{% product-name %}} [database](/influxdb3/cloud-dedicated/admin/databases/) with data to query
-- a [database token](/influxdb3/cloud-dedicated/admin/tokens/#database-tokens) with _read_ access to the database
+- a [database token](/influxdb3/cloud-dedicated/admin/tokens/database/) with _read_ access to the database
 
 To learn how to set up InfluxDB and write data, see the [Setup instructions](/influxdb3/cloud-dedicated/get-started/setup/) in the Get Started tutorial.
 
@@ -276,7 +276,7 @@ tls_root_certs=cert))
 ...
 ```
 
-For more information, see [`influxdb_client_3` query exceptions](/influxdb3/cloud-dedicated/reference/client-libraries/v3/python/#query-exceptions).
+For more information, see [`influxdb_client_3` query exceptions](/influxdb3/cloud-dedicated/reference/client-libraries/v3/python/#exceptions).
 
 {{% /expand %}}
 {{< /expand-wrapper >}}
@@ -284,7 +284,7 @@ For more information, see [`influxdb_client_3` query exceptions](/influxdb3/clou
 Replace the following configuration values:
 
 - **`database`**: the name of the [{{% product-name %}} database](/influxdb3/cloud-dedicated/admin/databases/) to query
-- **`token`**:  a [database token](/influxdb3/cloud-dedicated/admin/tokens/#database-tokens)
+- **`token`**:  a [database token](/influxdb3/cloud-dedicated/admin/tokens/database/)
   with _read_ access to the specified database.
   _Store this in a secret store or environment variable to avoid exposing the raw token string._
 
@@ -405,7 +405,7 @@ print(table.group_by('room').aggregate([('temp', 'mean')]))
 Replace the following configuration values:
 
 - **`database`**: the name of the [{{% product-name %}} database](/influxdb3/cloud-dedicated/admin/databases/) to query
-- **`token`**:  a [database token](/influxdb3/cloud-dedicated/admin/tokens/#database-tokens)
+- **`token`**:  a [database token](/influxdb3/cloud-dedicated/admin/tokens/database/)
   with _read_ access to the specified database.
   _Store this in a secret store or environment variable to avoid exposing the raw token string._
 

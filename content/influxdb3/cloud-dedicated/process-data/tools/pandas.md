@@ -57,7 +57,7 @@ Installing `influxdb3-python` also installs the [`pyarrow`](https://arrow.apache
 
 To use pandas, you need to install and import the `pandas` library.
 
-In your terminal, use `pip` to install `pandas` in your active [Python virtual environment](/influxdb3/cloud-dedicated/query-data/execute-queries/client-libraries/python/#create-a-project-virtual-environment):
+In your terminal, use `pip` to install `pandas` in your active [Python virtual environment](/influxdb3/cloud-dedicated/query-data/execute-queries/client-libraries/python/#create-a-python-virtual-environment):
 
 ```sh
 pip install pandas
@@ -106,7 +106,7 @@ print(dataframe)
 
     - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}: the name of the InfluxDB [database](/influxdb3/cloud-dedicated/admin/databases/) to query
     - {{% code-placeholder-key %}}`DATABASE_TOKEN`{{% /code-placeholder-key %}}:
-      an InfluxDB [database token](/influxdb3/cloud-dedicated/admin/tokens/#database-tokens)
+      an InfluxDB [database token](/influxdb3/cloud-dedicated/admin/tokens/database/)
       with _read_ permission on the specified database
 
 3.  In your terminal, use the Python interpreter to run the file:
@@ -212,7 +212,7 @@ Replace the following configuration values:
 
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}: The name of the InfluxDB [database](/influxdb3/cloud-dedicated/admin/databases/) to query.
 - {{% code-placeholder-key %}}`DATABASE_TOKEN`{{% /code-placeholder-key %}}:
-  An InfluxDB [database token](/influxdb3/cloud-dedicated/admin/tokens/#database-tokens)
+  An InfluxDB [database token](/influxdb3/cloud-dedicated/admin/tokens/database/)
   with read permission on the specified database.
   
 ### Downsample time series

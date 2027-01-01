@@ -286,19 +286,21 @@ async function runTests() {
     }
   );
 
+  // Failing gh and git stop a command before it downloads a repository.
+  const offline = mkdtempSync(join(tmpdir(), 'offline-tools-'));
+  for (const tool of ['gh', 'git'])
+    writeFileSync(join(offline, tool), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const offlineEnv = { PATH: offline + delimiter + process.env.PATH };
+
   // Test 14: release-notes --products flag parsing
   await testCommandExecution(
     'release-notes',
     ['v3.7.0', 'v3.8.0', '--products', 'influxdb3_core', '--no-fetch'],
     '--products flag parses correctly',
-    (result) => {
-      // Should attempt to use the product (may fail due to missing repo, but parsing worked)
-      const parsedCorrectly =
-        result.stderr.includes('influxdb3_core') ||
-        result.stderr.includes('Using cached clone') ||
-        result.stderr.includes('Cloning');
-      return parsedCorrectly;
-    }
+    (result) =>
+      result.code === 1 &&
+      result.stdout.includes('Resolved products: influxdb3_core'),
+    { env: offlineEnv }
   );
 
   // Test 15: release-notes --repos flag parsing
@@ -330,9 +332,6 @@ async function runTests() {
   );
 
   // Test 17: audit command with --products flag (version defaults to main)
-  // A signed-out gh stops the command before it clones a repository.
-  const signedOut = mkdtempSync(join(tmpdir(), 'signed-out-gh-'));
-  writeFileSync(join(signedOut, 'gh'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   await testCommandExecution(
     'audit',
     ['--products', 'influxdb3_core'],
@@ -341,9 +340,9 @@ async function runTests() {
       result.code === 1 &&
       result.stdout.includes('Resolved products: influxdb3_core') &&
       result.stderr.includes('GitHub CLI not authenticated'),
-    { env: { PATH: signedOut + delimiter + process.env.PATH } }
+    { env: offlineEnv }
   );
-  rmSync(signedOut, { recursive: true, force: true });
+  rmSync(offline, { recursive: true, force: true });
 
   // Test 18: audit --repos flag parsing
   await testCommandExecution(

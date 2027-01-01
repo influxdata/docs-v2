@@ -184,7 +184,7 @@ GROUP BY time(1h)
 ### Execute the query
 
 1.  Assign the query string to a variable.
-2.  Use the `query` method of your [instantiated client](#create-an-influxdb-client)
+2.  Use the `query` method of your [instantiated client](#create-influxdb-clients)
     to query raw data from InfluxDB. Provide the following arguments.
 
     - **query**: Query string to execute
@@ -253,7 +253,7 @@ data_frame = table.to_pandas()
     You'll avoid measurement name conflicts when querying your downsampled data later. 
 2.  Use the `sort_values` method to sort data in the Pandas DataFrame by `time`
     to ensure writing back to InfluxDB is as performant as possible.
-2.  Use the `write` method of your [instantiated downsampled client](#create-an-influxdb-client)
+2.  Use the `write` method of your [instantiated downsampled client](#create-influxdb-clients)
     to write the query results back to your InfluxDB bucket for downsampled data.
     Include the following arguments:
 

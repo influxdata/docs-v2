@@ -279,7 +279,7 @@ client = InfluxDBClient3(
 ...
 ```
 
-For more information, see [`influxdb_client_3` query exceptions](/influxdb3/cloud-serverless/reference/client-libraries/v3/python/#query-exceptions).
+For more information, see [`influxdb_client_3` query exceptions](/influxdb3/cloud-serverless/reference/client-libraries/v3/python/#exceptions).
 
 {{% /expand %}}
 {{< /expand-wrapper >}}

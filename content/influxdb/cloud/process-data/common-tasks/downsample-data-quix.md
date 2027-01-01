@@ -283,8 +283,8 @@ if __name__ == "__main__":
 
 ```
 
-You can find the full code for this process in the
-[Quix GitHub repository](https://github.com/quixio/quix-samples/tree/develop/python/destinations/influxdb_2).
+For the full code for this process, see
+[Get the full downsampling code files](#get-the-full-downsampling-code-files).
 
 ## Run the Machine data generator
 

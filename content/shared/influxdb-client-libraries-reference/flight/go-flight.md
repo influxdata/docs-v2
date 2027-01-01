@@ -123,7 +123,7 @@ The following example shows how to use the Arrow Flight SQL client for Go to que
           
             - **`url`**: {{% product-name omit=" Clustered" %}} cluster hostname and port (`:443`) _(no protocol)_
             - **`database`**: the name of the {{% product-name %}} database to query
-            - **`token`**:  a [database token](/influxdb3/version/admin/tokens/database/) with read permission on the specified database.
+            - **`token`**:  a [database token](/influxdb3/version/admin/tokens/) with read permission on the specified database.
           _For security reasons, we recommend setting this as an environment
           variable rather than including the raw token string._
         2.  Defines an `opts` options list that includes a gRPC transport for communicating
