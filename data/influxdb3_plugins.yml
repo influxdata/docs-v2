@@ -12,7 +12,7 @@
   tags:
     - data-write
     - scheduled
-  introduced: v1.1.1
+  introduced: v1.1.2
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/basic_transformation
 - name: bird_data_simulator
@@ -20,7 +20,7 @@
   description: Generates synthetic bird tracking telemetry with persistent birds, ranges, simulated movement, speed, heading, and body temperature. Exposes only simple volume controls.
   tags:
     - scheduled
-  introduced: v1.0.0
+  introduced: v1.0.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/bird_data_simulator
 - name: chronos_forecasting
@@ -29,7 +29,7 @@
   tags:
     - scheduled
     - HTTP request
-  introduced: v1.4.0
+  introduced: v1.5.0
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/chronos_forecasting
 - name: downsampler
@@ -46,7 +46,7 @@
   description: Ingests USGS earthquake events on a schedule and writes normalized records for dashboards and alerting, with optional canonical quake-schema output.
   tags:
     - scheduled
-  introduced: v0.1.0
+  introduced: v0.1.1
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/earthquake_sampler
 - name: forecast_error_evaluator
@@ -54,7 +54,7 @@
   description: Evaluates accuracy of forecast models by comparing predicted values with actual observations. Computes error metrics and detects anomalies based on elevated errors with multi-channel notifications.
   tags:
     - scheduled
-  introduced: v1.3.0
+  introduced: v1.3.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/forecast_error_evaluator
 - name: gapfill
@@ -63,7 +63,7 @@
   tags:
     - scheduled
     - HTTP request
-  introduced: v0.2.1
+  introduced: v0.2.2
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/gapfill
 - name: geo_enrichment
@@ -89,7 +89,7 @@
   tags:
     - scheduled
     - HTTP request
-  introduced: v1.3.0
+  introduced: v1.4.0
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/influxdb_to_iceberg
 - name: kafka_subscriber
@@ -173,7 +173,7 @@
   tags:
     - scheduled
     - HTTP request
-  introduced: v2.0.0
+  introduced: v2.0.1
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/prophet_forecasting
 - name: resampler
@@ -181,7 +181,7 @@
   description: Resamples time series with non-uniform timestamps onto a uniform time grid via configurable interpolation, or snaps timestamps to grid nodes keeping values and types unchanged.
   tags:
     - scheduled
-  introduced: v0.2.1
+  introduced: v0.2.2
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/resampler
 - name: river_anomaly_detector
@@ -255,7 +255,7 @@
   tags:
     - data-write
     - scheduled
-  introduced: v0.1.0
+  introduced: v0.1.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/simple_data_replicator
 - name: state_change
@@ -264,7 +264,7 @@
   tags:
     - data-write
     - scheduled
-  introduced: v1.3.0
+  introduced: v1.3.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/state_change
 - name: stateless_adtk_detector
@@ -272,7 +272,7 @@
   description: Provides anomaly detection capabilities for time series data using the ADTK library. Supports multiple stateless detectors with consensus-based detection and customizable notification messages.
   tags:
     - scheduled
-  introduced: v1.3.0
+  introduced: v1.3.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/stateless_adtk_detector
 - name: stock_plugin
@@ -297,7 +297,7 @@
   tags:
     - scheduled
     - HTTP request
-  introduced: v0.1.1
+  introduced: v0.1.2
   database_version: '>=3.8.2'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/synthefy_nori_regression
 - name: system_metrics
@@ -314,7 +314,7 @@
   tags:
     - data-write
     - scheduled
-  introduced: v1.3.0
+  introduced: v1.3.1
   database_version: '>=3.0.0'
   repository: https://github.com/influxdata/influxdb3_plugins/tree/main/influxdata/threshold_deadman_checks
 - name: valuecounter
