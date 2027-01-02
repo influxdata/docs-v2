@@ -10,7 +10,6 @@
  * Used by:
  * - scripts/build-llm-markdown.js (incremental builds)
  * - scripts/docs-edit.js (opening shared source files)
- * - cypress/support/map-files-to-urls.js (test file mapping)
  */
 
 import { execSync } from 'child_process';

@@ -71,7 +71,7 @@ Provide the following credentials:
   read permissions on the bucket you want to query
 - **database**: InfluxDB bucket name
 
-```py { placeholders="(API|BUCKET|ORG)_(NAME|TOKEN)" }
+```python { placeholders="(API|BUCKET|ORG)_(NAME|TOKEN)" }
 from influxdb_client_3 import InfluxDBClient3
 import pandas
 
@@ -93,7 +93,7 @@ influxdb = InfluxDBClient3(
 
     - **token**: [Slack bot token](https://api.slack.com/authentication/basics#getting-your-authentication-token)
 
-```py { placeholders="SLACK_BOT_TOKEN" }
+```python { placeholders="SLACK_BOT_TOKEN" }
 from slack_sdk import WebClient
 from slack_sdk.errors import SlackApiError
 
@@ -164,7 +164,7 @@ GROUP BY room
 
 <!--------------------------------- BEGIN SQL --------------------------------->
 {{% code-tab-content %}}
-```py
+```python
 # ...
 
 query = '''
@@ -185,7 +185,7 @@ data_frame = table.to_pandas()
 
 <!------------------------------- BEGIN INFLUXQL ------------------------------>
 {{% code-tab-content %}}
-```py
+```python
 # ...
 
 query = '''
@@ -219,7 +219,7 @@ Iterate through the DataFrame and send an alert to Slack for each row.
       values from each row into the message text.
 
 
-```py { placeholders="SLACK_CHANNEL" }
+```python { placeholders="SLACK_CHANNEL" }
 # ...
 
 data_frame = data_frame.reset_index()
@@ -242,7 +242,7 @@ for index, row in data_frame.iterrows():
 <!--------------------------------- BEGIN SQL --------------------------------->
 {{% code-tab-content %}}
 
-```py { placeholders="(API|BUCKET|ORG|SLACK(_BOT)*)_(NAME|TOKEN|CHANNEL)" }
+```python { placeholders="(API|BUCKET|ORG|SLACK(_BOT)*)_(NAME|TOKEN|CHANNEL)" }
 from influxdb_client_3 import InfluxDBClient3
 import pandas
 from slack_sdk import WebClient
@@ -284,7 +284,7 @@ for index, row in data_frame.iterrows():
 <!------------------------------- BEGIN INFLUXQL ------------------------------>
 {{% code-tab-content %}}
 
-```py { placeholders="(API|BUCKET|ORG|SLACK(_BOT)*)_(NAME|TOKEN|CHANNEL)" }
+```python { placeholders="(API|BUCKET|ORG|SLACK(_BOT)*)_(NAME|TOKEN|CHANNEL)" }
 from influxdb_client_3 import InfluxDBClient3
 import pandas
 from slack_sdk import WebClient

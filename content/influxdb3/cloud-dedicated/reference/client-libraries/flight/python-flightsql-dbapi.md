@@ -41,12 +41,12 @@ pip install flightsql-dbapi
 
 The `flightsql-dbapi` package provides the `flightsql` module. From the module, import the `FlightSQLClient` class method:
 
-```py
+```python
 from flightsql import FlightSQLClient
 ```
 
 - `flightsql.FlightSQLClient` class: an interface for [initializing
-a client](#initialization) and interacting with a Flight SQL server.
+a client](#initialize-a-client) and interacting with a Flight SQL server.
 
 ## API reference
 
@@ -55,11 +55,11 @@ a client](#initialization) and interacting with a Flight SQL server.
 - [Initialize a client](#initialize-a-client)
   - [Instance methods](#instance-methods)
   - [FlightSQLClient.execute](#flightsqlclientexecute)
-    - [Syntax {#execute-query-syntax}](#syntax-execute-query-syntax)
-    - [Example {#execute-query-example}](#example-execute-query-example)
+    - [Syntax](#execute-query-syntax)
+    - [Example](#execute-query-example)
   - [FlightSQLClient.do_get](#flightsqlclientdo_get)
-    - [Syntax {#retrieve-data-syntax}](#syntax-retrieve-data-syntax)
-    - [Example {#retrieve-data-example}](#example-retrieve-data-example)
+    - [Syntax](#retrieve-data-syntax)
+    - [Example](#retrieve-data-example)
 
 ## Class FlightSQLClient
 
@@ -68,7 +68,7 @@ a client](#initialize-a-client) and interacting with a Flight SQL server.
 
 ### Syntax
 
-```py
+```python
 __init__(self, host=None, token=None, metadata=None, features=None)
 ```
 
@@ -79,7 +79,7 @@ Initializes and returns a `FlightSQLClient` instance for interacting with the se
 The following example shows how to use Python with `flightsql-dbapi`
 and the _DB API 2_ interface to instantiate a Flight SQL client configured for an InfluxDB database.
 
-```py { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
+```python { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
 from flightsql import FlightSQLClient
 
 # Instantiate a FlightSQLClient configured for a database
@@ -92,7 +92,7 @@ client = FlightSQLClient(host='{{< influxdb/host >}}',
 Replace the following:
 
 - {{% code-placeholder-key %}}`DATABASE_TOKEN`{{% /code-placeholder-key %}}: an
-  {{% product-name %}} [database token](/influxdb3/cloud-dedicated/admin/tokens/#database-tokens)
+  {{% product-name %}} [database token](/influxdb3/cloud-dedicated/admin/tokens/database/)
   with read permissions on the databases you want to query
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}: the name of your {{% product-name %}} [database](/influxdb3/cloud-dedicated/admin/databases/)
 
@@ -104,13 +104,13 @@ Sends a Flight SQL RPC request to execute the specified SQL Query.
 
 #### Syntax {#execute-query-syntax}
 
-```py
+```python
 execute(query: str, call_options: Optional[FlightSQLCallOptions] = None)
 ```
 
 #### Example {#execute-query-example}
 
-```py
+```python
 # Execute the query
 info = client.execute("SELECT * FROM home")
 ```
@@ -127,7 +127,7 @@ Returns a `pyarrow.flight.FlightStreamReader` for streaming the data.
 
 #### Syntax {#retrieve-data-syntax}
 
-```py
+```python
  do_get(ticket, call_options: Optional[FlightSQLCallOptions] = None)
 ```
 
@@ -135,7 +135,7 @@ Returns a `pyarrow.flight.FlightStreamReader` for streaming the data.
 
 The following sample shows how to use Python with `flightsql-dbapi` and `pyarrow` to query InfluxDB and retrieve data.
 
-```py
+```python
 from flightsql import FlightSQLClient
 
 # Instantiate a FlightSQLClient configured for a database

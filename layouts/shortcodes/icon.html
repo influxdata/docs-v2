@@ -1,7 +1,7 @@
 {{- $_hugo_config := `{ "version": 1 }` -}}
 {{- $icon := .Get 0 | default "influx" -}}
 {{- $productData := partial "product/get-data.html" . -}}
-{{- $namespace := $productData.namespace | default (index (findRE "[^/]+.*?" .Page.RelPermalink) 0) -}}
+{{- $namespace := $productData.namespace | default (index (findRE "[^/]+.*?" (partial "site-path.html" .Page)) 0) -}}
 {{- $productVersion := .Page.Params.version | default "v0" -}}
 
 {{- $defaultClockface := "" -}}

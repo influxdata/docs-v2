@@ -28,7 +28,7 @@ Because writes are asynchronous, keep the following in mind:
 {{% product-name %}} does the following when you send a write request:
 
   1. Validates the request.
-  2. If successful, attempts to [ingest data](/influxdb/v2/reference/internals/durability/#data-ingest) from the request body; otherwise, responds with an [error status](#review-http-status-codes).
+  2. If successful, attempts to [ingest data](/influxdb/v2/reference/internals/storage-engine/#writing-data-from-api-to-disk) from the request body; otherwise, responds with an [error status](#review-http-status-codes).
   3. Ingests or rejects data from the batch and returns one of the following HTTP status codes:
 
      - `204 No Content`: All of the data is ingested and queryable.
@@ -102,7 +102,7 @@ If you notice data is missing in your bucket, do the following:
 - Check the [HTTP status code](#review-http-status-codes) in the response.
 - Check the `message` property in the response body for details about the error--for example, `partial write` indicates [rejected points](#troubleshoot-rejected-points).
 - Verify all lines contain valid syntax ([line protocol](/influxdb/v2/reference/syntax/line-protocol/) or [CSV](/influxdb/v2/reference/syntax/annotated-csv/)).
-- Verify the timestamps match the [precision parameter](/influxdb/v2/write-data/#timestamp-precision) in your request.
+- Verify the timestamps match the [precision parameter](/influxdb/v2/reference/glossary/#precision) in your request.
 - Minimize payload size and network errors by [optimizing writes](/influxdb/v2/write-data/best-practices/optimize-writes/).
 
 {{% /show-in %}}
@@ -114,7 +114,7 @@ If you notice data is missing in your bucket, do the following:
 - Check for [rejected points](#troubleshoot-rejected-points) in your organization's `_monitoring` bucket.
 - Verify all lines contain valid syntax ([line protocol](/influxdb/cloud/reference/syntax/line-protocol/) or [CSV](/influxdb/cloud/reference/syntax/annotated-csv/)). See how to [find parsing errors](#find-parsing-errors).
 - Verify the data types match the [series](/influxdb/cloud/reference/key-concepts/data-elements/#series) or [bucket schema](/influxdb/cloud/admin/buckets/bucket-schema/). See how to resolve [explicit schema rejections](#resolve-explicit-schema-rejections).
-- Verify the timestamps match the [precision parameter](/influxdb/cloud/write-data/#timestamp-precision).
+- Verify the timestamps match the [precision parameter](/influxdb/cloud/write-data/developer-tools/line-protocol/#timestamp-precision).
 - Minimize payload size and network errors by [optimizing writes](/influxdb/cloud/write-data/best-practices/optimize-writes/).
 
 {{% /show-in %}}
@@ -125,7 +125,7 @@ If you notice data is missing in your bucket, do the following:
 
 When writing points from a batch, InfluxDB rejects points that have syntax errors or schema conflicts.
 
-If InfluxDB processes the data in your batch and then rejects points, the [HTTP response](#handle-write-responses) body contains the following properties that describe rejected points:
+If InfluxDB processes the data in your batch and then rejects points, the [HTTP response](#handle-write-and-delete-responses) body contains the following properties that describe rejected points:
 
 - `code`: `"unprocessable entity"`
 - `message`: a string that describes the reason points were rejected and may provide details, such as database, retention policy, and which bound was violated.

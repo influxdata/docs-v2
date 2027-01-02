@@ -11,7 +11,7 @@ aliases:
   - /influxdb3/enterprise/reference/client-libraries/flight-sql/python-flightsql/
 weight: 201
 list_code_example: |
-  ```py
+  ```python
   from pyarrow.flight import FlightClient, Ticket, FlightCallOptions 
   import json
   import pandas

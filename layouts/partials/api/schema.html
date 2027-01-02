@@ -92,7 +92,7 @@
         {{ if $propDefault }}
         <div class="api-schema-property-default">
           <span class="api-default-label">Default:</span>
-          <code class="api-default-value">{{ $propDefault }}</code>
+          <code class="api-default-value">{{ if or (reflect.IsMap $propDefault) (reflect.IsSlice $propDefault) }}{{ jsonify $propDefault }}{{ else }}{{ $propDefault }}{{ end }}</code>
         </div>
         {{ end }}
 

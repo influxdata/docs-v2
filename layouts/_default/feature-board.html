@@ -1,6 +1,6 @@
 {{ partial "header.html" . }}
 {{ partial "topnav.html" . }}
-{{ $productPathData := split .RelPermalink "/" }}
+{{ $productPathData := split (partial "site-path.html" .) "/" }}
 {{ $product := index $productPathData 1 }}
 {{ $version := index $productPathData 2 }}
 {{ $productPortalLinks := dict

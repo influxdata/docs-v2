@@ -29,7 +29,7 @@
   {{- $isMultiSpec := false -}}
   {{- $apiLabel := "API" -}}
   {{- $multiSpecProduct := "" -}}
-  {{- $segments := split (strings.TrimPrefix "/" (strings.TrimSuffix "/" .RelPermalink)) "/" -}}
+  {{- $segments := split (strings.TrimPrefix "/" (strings.TrimSuffix "/" (partial "site-path.html" .))) "/" -}}
   {{- if and (ge (len $segments) 4) (eq (index $segments 2) "api") -}}
     {{- with index $subSectionLabels (index $segments 3) -}}
       {{- $apiLabel = . -}}

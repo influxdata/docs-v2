@@ -13,8 +13,16 @@
  */
 
 import { spawn } from 'child_process';
-import { writeFileSync, unlinkSync, mkdirSync, rmdirSync } from 'fs';
-import { join } from 'path';
+import {
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+  unlinkSync,
+  mkdirSync,
+  rmdirSync,
+} from 'fs';
+import { tmpdir } from 'os';
+import { delimiter, join } from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 
@@ -91,8 +99,14 @@ async function testCommandHelp(command, description) {
   return success;
 }
 
-async function testCommandExecution(command, args, description, validator) {
-  const result = await runCommand([command, ...args]);
+async function testCommandExecution(
+  command,
+  args,
+  description,
+  validator,
+  options
+) {
+  const result = await runCommand([command, ...args], options);
   const success = validator(result);
   test(`${command} execution: ${description}`, success);
   if (!success) {
@@ -272,19 +286,21 @@ async function runTests() {
     }
   );
 
+  // Failing gh and git stop a command before it downloads a repository.
+  const offline = mkdtempSync(join(tmpdir(), 'offline-tools-'));
+  for (const tool of ['gh', 'git'])
+    writeFileSync(join(offline, tool), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const offlineEnv = { PATH: offline + delimiter + process.env.PATH };
+
   // Test 14: release-notes --products flag parsing
   await testCommandExecution(
     'release-notes',
     ['v3.7.0', 'v3.8.0', '--products', 'influxdb3_core', '--no-fetch'],
     '--products flag parses correctly',
-    (result) => {
-      // Should attempt to use the product (may fail due to missing repo, but parsing worked)
-      const parsedCorrectly =
-        result.stderr.includes('influxdb3_core') ||
-        result.stderr.includes('Using cached clone') ||
-        result.stderr.includes('Cloning');
-      return parsedCorrectly;
-    }
+    (result) =>
+      result.code === 1 &&
+      result.stdout.includes('Resolved products: influxdb3_core'),
+    { env: offlineEnv }
   );
 
   // Test 15: release-notes --repos flag parsing
@@ -320,17 +336,13 @@ async function runTests() {
     'audit',
     ['--products', 'influxdb3_core'],
     '--products flag parses correctly',
-    (result) => {
-      // Should attempt to run audit (may fail due to missing auditor module)
-      const parsedCorrectly =
-        result.stderr.includes('influxdb3_core') ||
-        result.stderr.includes('Resolved products') ||
-        result.stderr.includes('Using cached clone') ||
-        result.stderr.includes('Running CLI audit') ||
-        result.stderr.includes('Cannot find module'); // Expected - auditor not in test env
-      return parsedCorrectly;
-    }
+    (result) =>
+      result.code === 1 &&
+      result.stdout.includes('Resolved products: influxdb3_core') &&
+      result.stderr.includes('GitHub CLI not authenticated'),
+    { env: offlineEnv }
   );
+  rmSync(offline, { recursive: true, force: true });
 
   // Test 18: audit --repos flag parsing
   await testCommandExecution(

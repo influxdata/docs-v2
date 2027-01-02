@@ -1,4 +1,4 @@
-{{ $productPathData := findRE "[^/]+.*?" $.Page.RelPermalink }}
+{{ $productPathData := findRE "[^/]+.*?" (partial "site-path.html" $.Page) }}
 {{ $version := index $productPathData 1 }}
 {{ $dbWhiteList := (slice "core" "enterprise" "cloud-dedicated" "clustered") }}
 {{ $useDB := in $dbWhiteList $version }}

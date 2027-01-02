@@ -28,7 +28,7 @@
 #   2  Target directory/file does not exist.
 #
 # Run this immediately after `npx hugo --quiet` in CI so that any
-# regression fails the build before downstream jobs (Cypress,
+# regression fails the build before downstream jobs (Playwright,
 # link-check) waste time.
 #
 # Known gaps / possible future additions:
@@ -54,52 +54,58 @@ if [[ ! -e "$TARGET" ]]; then
   exit 2
 fi
 
-# Forbidden patterns, format: "PATTERN|DESCRIPTION"
-#
-# Every pattern below is HTML-escaped chroma output (`<div class="highlight">`,
-# `<pre tabindex="0">`, `<span class="line">`). Goldmark only produces those
-# escaped forms when it has interpreted legitimate chroma HTML as plain-text
-# content — i.e. when a render hook or wrapper shortcode leaked whitespace and
-# Goldmark re-wrapped the highlighted output as an indented code block.
-PATTERNS=(
-  "&lt;div class=&quot;highlight&quot;|Goldmark re-wrapped highlighted code as an indented code block (see #7079). Likely cause: whitespace leak in a render hook (layouts/_default/_markup/render-*.html) or a wrapper shortcode template."
-  "&lt;pre tabindex=&quot;0&quot;|Escaped chroma <pre> wrapper — same class of bug as #7079."
-  "&lt;span class=&quot;line&quot;&gt;&lt;span class=&quot;cl&quot;|Escaped chroma line span — same class of bug as #7079."
-)
-
 failed=0
 total_hits=0
 
-for entry in "${PATTERNS[@]}"; do
-  pattern="${entry%%|*}"
-  description="${entry#*|}"
+# Usage: forbid <grep flag> <pattern> <description>
+#   -F matches fixed text. -E matches an extended regular expression on one line.
+forbid() {
+  local flag="$1" pattern="$2" description="$3" hits status=0 count
+  hits=$(grep -rl "$flag" --include='*.html' -e "$pattern" "$TARGET") || status=$?
 
-  if [[ -d "$TARGET" ]]; then
-    hits=$(grep -rlF --include='*.html' "$pattern" "$TARGET" 2>/dev/null || true)
-  else
-    hits=$(grep -lF "$pattern" "$TARGET" 2>/dev/null || true)
+  # grep exits with 1 for no match. A higher status is an error, such as an
+  # invalid pattern, and must not look like a clean result.
+  if [[ $status -gt 1 ]]; then
+    echo "::error::check-render-artifacts: grep failed for pattern '$pattern'"
+    exit 2
   fi
+  [[ -n "$hits" ]] || return 0
 
-  if [[ -n "$hits" ]]; then
-    count=$(printf '%s\n' "$hits" | wc -l | tr -d ' ')
-    total_hits=$((total_hits + count))
-    failed=1
+  count=$(printf '%s\n' "$hits" | wc -l | tr -d ' ')
+  total_hits=$((total_hits + count))
+  failed=1
+  echo "::error::Found forbidden render artifact in $count file(s): '$pattern'"
+  echo "   Cause: $description"
+  echo "   First 10 affected files:"
+  printf '%s\n' "$hits" | head -10 | sed 's/^/     /'
+  echo ""
+}
 
-    echo "::error::Found forbidden render artifact in $count file(s): '$pattern'"
-    echo "   Cause: $description"
-    echo "   First 10 affected files:"
-    printf '%s\n' "$hits" | head -10 | sed 's/^/     /'
-    echo ""
-  fi
-done
+# HTML-escaped chroma output (`<div class="highlight">`, `<pre tabindex="0">`,
+# `<span class="line">`). Goldmark only produces those escaped forms when it has
+# interpreted legitimate chroma HTML as plain-text content — i.e. when a render
+# hook or wrapper shortcode leaked whitespace and Goldmark re-wrapped the
+# highlighted output as an indented code block.
+forbid -F '&lt;div class=&quot;highlight&quot;' \
+  "Goldmark re-wrapped highlighted code as an indented code block (see #7079). Likely cause: whitespace leak in a render hook (layouts/_default/_markup/render-*.html) or a wrapper shortcode template."
+forbid -F '&lt;pre tabindex=&quot;0&quot;' \
+  "Escaped chroma <pre> wrapper — same class of bug as #7079."
+forbid -F '&lt;span class=&quot;line&quot;&gt;&lt;span class=&quot;cl&quot;' \
+  "Escaped chroma line span — same class of bug as #7079."
+
+# A template that renders HTML as Markdown turns indented HTML into a code
+# block, so readers see its source. The children shortcode did this when it
+# rendered a page summary twice. Chroma wraps each line of a code block that has
+# a language in a <span>, so this matches only blocks without one.
+forbid -E '^[[:space:]]*(<pre><code>)?[[:space:]]*&lt;(a|div|h[1-6]|img|li|ol|p|table|ul)([[:space:]]+[a-z-]+=&quot;|&gt;)' \
+  "Escaped HTML in a code block that has no language. Likely cause: a template rendered HTML as Markdown, such as .Summary | .RenderString. If a page shows HTML on purpose, set the language of its code block to html."
 
 # Flattened-markdown patterns. These appear when a template extracts a
 # "teaser" from a structured markdown description and joins multiple
 # lines into a single paragraph before passing to `markdownify`. The
 # canonical case is influxdata/docs-v2#7122, where the API section
 # children partial flattened a numbered list with embedded code fences
-# into one <p>. Unlike the chroma patterns above, these are regex
-# matches and require `grep -rlE`.
+# into one <p>.
 #
 # Patterns are intentionally strict (3+ ordered-list markers) to keep
 # false positives near zero on prose that legitimately enumerates.
@@ -111,33 +117,10 @@ done
 # descriptions each containing "InfluxDB 3." (product name + sentence
 # period, not a list marker) satisfied "3+ 'N.' markers" even though
 # none of them contained a list. See #7764.
-PATTERNS_REGEX=(
-  "<p[^>]*>[^<]*\\s[0-9]+\\.\\s[^<]*\\s[0-9]+\\.\\s[^<]*\\s[0-9]+\\.|Flattened ordered list in prose — three or more 'N.' markers in one paragraph. Likely cause: a template joined multi-line markdown with ' ' before markdownify (see #7122)."
-  "<p[^>]*>[^<]*\`\`\`|Raw markdown code fence inside a prose paragraph. Likely cause: a template passed a description containing code fences to markdownify after flattening newlines."
-)
-
-for entry in "${PATTERNS_REGEX[@]}"; do
-  pattern="${entry%%|*}"
-  description="${entry#*|}"
-
-  if [[ -d "$TARGET" ]]; then
-    hits=$(grep -rlE --include='*.html' "$pattern" "$TARGET" 2>/dev/null || true)
-  else
-    hits=$(grep -lE "$pattern" "$TARGET" 2>/dev/null || true)
-  fi
-
-  if [[ -n "$hits" ]]; then
-    count=$(printf '%s\n' "$hits" | wc -l | tr -d ' ')
-    total_hits=$((total_hits + count))
-    failed=1
-
-    echo "::error::Found forbidden render artifact in $count file(s): '$pattern'"
-    echo "   Cause: $description"
-    echo "   First 10 affected files:"
-    printf '%s\n' "$hits" | head -10 | sed 's/^/     /'
-    echo ""
-  fi
-done
+forbid -E '<p[^>]*>[^<]*\s[0-9]+\.\s[^<]*\s[0-9]+\.\s[^<]*\s[0-9]+\.' \
+  "Flattened ordered list in prose — three or more 'N.' markers in one paragraph. Likely cause: a template joined multi-line markdown with ' ' before markdownify (see #7122)."
+forbid -E '<p[^>]*>[^<]*```' \
+  "Raw markdown code fence inside a prose paragraph. Likely cause: a template passed a description containing code fences to markdownify after flattening newlines."
 
 if [[ $failed -eq 0 ]]; then
   echo "✅ check-render-artifacts: no forbidden patterns found in '$TARGET'."

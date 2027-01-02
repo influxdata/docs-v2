@@ -1,10 +1,8 @@
 # Specialized checks
 
-Layouts require a Hugo build and rendered browser coverage. Use the project's
-Playwright migration for new or migrated scenarios; keep Cypress for coverage
-that has not migrated. When behavior changes, search both suites for obsolete
-expectations. Move an affected scenario with its meaningful assertions instead
-of adding parallel coverage that leaves the old suite failing.
+Layouts require a Hugo build and rendered browser coverage. Use the
+[playwright-testing skill](../../playwright-testing/SKILL.md). When behavior
+changes, search the specs for obsolete expectations and update them.
 
 Use checked TypeScript declarations for browser harnesses and DOM extensions.
 Keep readiness waits for asynchronous initialization; use type checking for
@@ -14,7 +12,7 @@ Playwright version before adding skips, and distinguish source evidence from a
 browser run blocked by unavailable binaries.
 
 Assets require their scoped build or lint. For UI changes, also follow
-[rendered UI verification](../../cypress-e2e-testing/references/ui-verification.md),
+[rendered UI verification](../../playwright-testing/references/ui-verification.md),
 including asset reuse, component widths, and shadow-root fonts.
 API specs require `yarn build:api-docs`. Shell, workflows, and
 other deferred paths need a deliberate review until verifier support expands.

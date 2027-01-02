@@ -2,7 +2,7 @@ version: 2.1
 jobs:
   build:
     docker:
-      - image: cimg/node:22.16.0
+      - image: cimg/node:24.24.0
 
     steps:
       - checkout
@@ -25,7 +25,7 @@ jobs:
             - yarn-v1-
       - run:
           name: Install NodeJS dependencies
-          command: CYPRESS_INSTALL_BINARY=0 yarn install --frozen-lockfile --non-interactive --prefer-offline
+          command: yarn install --frozen-lockfile --non-interactive --prefer-offline
       - run:
           name: Install API documentation dependencies
           command: cd api-docs && yarn install --frozen-lockfile --non-interactive --prefer-offline

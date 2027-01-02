@@ -185,6 +185,10 @@ export default function FormatSelector(options: ComponentOptions) {
     if (buttonText) {
       buttonText.textContent = label;
     }
+    button.setAttribute(
+      'aria-label',
+      `${label} - Access documentation in different formats`
+    );
   }
 
   /**

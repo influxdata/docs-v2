@@ -34,7 +34,7 @@ and then uses pandas [`DataFrame.info()`](https://pandas.pydata.org/docs/referen
     <!-- tabs-wrapper allows code-placeholders to work when indented -->
     {{% tabs-wrapper %}}
 
-```py { placeholders="DATABASE_TOKEN|DATABASE_NAME" }
+```python { placeholders="DATABASE_TOKEN|DATABASE_NAME" }
 # pandas-example.py
 
 import influxdb_client_3 as InfluxDBClient3

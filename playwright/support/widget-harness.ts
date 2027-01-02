@@ -4,8 +4,14 @@ export interface KapaHarnessRequest {
   submit: boolean;
   groups: string[];
 }
-export interface KapaHarness {
+export interface KapaHarnessSettings {
+  openAcknowledgment?: boolean;
+  openFailures?: number;
+  renderFailures?: number;
+}
+export interface KapaHarness extends KapaHarnessSettings {
   requests: KapaHarnessRequest[];
+  queries: string[];
   finishRender: (() => void) | null;
 }
 declare global {

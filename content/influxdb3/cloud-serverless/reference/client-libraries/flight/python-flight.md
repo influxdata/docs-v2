@@ -11,7 +11,7 @@ aliases:
   - /influxdb3/cloud-serverless/reference/client-libraries/flight-sql/python-flightsql/
 weight: 201
 list_code_example: |
-  ```py
+  ```python
   from pyarrow.flight import FlightClient, Ticket, FlightCallOptions 
   import json
   import pandas
@@ -68,7 +68,7 @@ The following examples show how to use the `pyarrow.flight` and `pandas` Python 
 {{% code-tab-content %}}
 <!-- BEGIN SQL -->
 
-```py { placeholders="BUCKET_NAME|API_TOKEN" }
+```python { placeholders="BUCKET_NAME|API_TOKEN" }
 # Using pyarrow>=12.0.0 FlightClient
 from pyarrow.flight import FlightClient, Ticket, FlightCallOptions 
 import json
@@ -112,7 +112,7 @@ print(data_frame.to_markdown())
 {{% code-tab-content %}}
 <!-- BEGIN INFLUXQL -->
 
-```py { placeholders="BUCKET_NAME|API_TOKEN" }
+```python { placeholders="BUCKET_NAME|API_TOKEN" }
 # Using pyarrow>=12.0.0 FlightClient
 from pyarrow.flight import FlightClient, Ticket, FlightCallOptions 
 import json

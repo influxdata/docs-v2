@@ -1,0 +1,26 @@
+[settings]
+lockfile = true
+locked = true
+
+[tools]
+node = "24.24.0"
+hugo-extended = "0.156.0"
+shellcheck = "0.10.0"
+lychee = "0.24.2"
+
+# The hugo-extended package runs this Hugo instead of downloading a copy.
+[env]
+HUGO_SKIP_DOWNLOAD = "1"
+HUGO_BIN_PATH = { value = "{{ exec(command='command -v hugo') }}", tools = true }
+
+[tasks.setup]
+description = "Install the pinned tools and packages"
+run = [
+  "mise install",
+  "yarn install --frozen-lockfile",
+  "mise run doctor",
+]
+
+[tasks.doctor]
+description = "Check that the tools on PATH match their pins"
+run = "node scripts/doctor.mjs"

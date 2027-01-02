@@ -19,7 +19,7 @@
 /layouts/                              @influxdata/docs-team
 /assets/                               @influxdata/docs-team
 /scripts/                              @influxdata/docs-team
-/cypress/                              @influxdata/docs-team
+/playwright/                           @influxdata/docs-team
 /test/                                 @influxdata/docs-team
 /.ci/                                  @influxdata/docs-team
 /deploy/                               @influxdata/docs-team

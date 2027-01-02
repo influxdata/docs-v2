@@ -41,8 +41,6 @@ jobs:
           persist-credentials: false
 
       - name: Setup docs environment
-        env:
-          CYPRESS_INSTALL_BINARY: 0
         uses: ./.github/actions/setup-docs-env
 
       - name: Validate agent instructions and generated adapters

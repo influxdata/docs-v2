@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from '../support/test.ts';
 
 const FAQ_QUESTIONS = [
   {
@@ -35,6 +35,8 @@ const FAQ_QUESTIONS = [
     anchor: 'where-does-influxdb-3-explorer-fit',
   },
 ];
+
+const DECISION_PAGE_LINK = 'a[href="/influxdb3/which-influxdb-3/"]';
 
 async function readFaqJsonLd(page: Page) {
   const blocks = await page
@@ -157,6 +159,16 @@ test.describe('Which InfluxDB 3 decision page (canonical)', () => {
     }
   });
 
+  test('links to InfluxDB 3 Cloud and its trial signup', async ({ page }) => {
+    const article = page.locator('article.article--content');
+    for (const url of [
+      '/influxdb3/cloud/',
+      'https://www.influxdata.com/influxdb3-cloud-signup/',
+    ]) {
+      await expect(article.locator(`a[href="${url}"]`).first()).toBeVisible();
+    }
+  });
+
   test('links to verified migration guide URLs', async ({ page }) => {
     for (const product of ['enterprise', 'core']) {
       await expect(
@@ -204,7 +216,10 @@ test.describe('Cloud 1 note', () => {
   for (const url of ['/enterprise_influxdb/v1/', '/influxdb/v1/']) {
     test(`${url} links to an existing platform heading`, async ({ page }) => {
       await page.goto(url);
-      const link = page.locator('.note a[href^="/platform/#"]').first();
+      const note = page.locator('.note.block').filter({
+        has: page.locator('h4', { hasText: 'InfluxDB 1 Cloud users' }),
+      });
+      const link = note.locator('a[href^="/platform/#"]').first();
       const href = await link.getAttribute('href');
       expect(href).toBe('/platform/#migrate-to-influxdb-3');
       await page.goto('/platform/');
@@ -214,10 +229,52 @@ test.describe('Cloud 1 note', () => {
 });
 
 test.describe('InfluxDB 3 hub landing', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/influxdb3/');
+  });
+
+  test('introduces InfluxDB 3 as the current generation', async ({ page }) => {
+    await expect(page.locator('h1')).toHaveText('InfluxDB 3');
+    const article = page.locator('article.article--content');
+    await expect(article).toContainText('current generation of InfluxDB');
+    await expect(article).toContainText('new time series workloads');
+  });
+
+  test('lists the products and links to the decision page separately', async ({
+    page,
+  }) => {
+    const children = page.locator('div.children-links');
+    await expect(children).toHaveCount(1);
+    for (const name of [
+      'InfluxDB 3 Core',
+      'InfluxDB 3 Enterprise',
+      'InfluxDB 3 Cloud',
+      'InfluxDB 3 Explorer',
+      'InfluxDB Cloud Dedicated',
+      'InfluxDB Cloud Serverless',
+      'InfluxDB Clustered',
+    ]) {
+      await expect(
+        children.locator('h2 a', { hasText: name }).first()
+      ).toBeVisible();
+    }
+    await expect(children).not.toContainText('Which InfluxDB 3 should I use?');
+    await expect(
+      page.locator(`article.article--content ${DECISION_PAGE_LINK}`).first()
+    ).toBeVisible();
+  });
+
+  test('self-canonicals without FAQPage JSON-LD', async ({ page }) => {
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      /\/influxdb3\/?$/
+    );
+    expect(await readFaqJsonLd(page)).toBeUndefined();
+  });
+
   test('routes to InfluxDB 1 without obscuring the v3 recommendation', async ({
     page,
   }) => {
-    await page.goto('/influxdb3/');
     const article = page.locator('article.article--content');
     await expect(article).toContainText('recommended platform');
     await expect(article).toContainText(
@@ -225,6 +282,33 @@ test.describe('InfluxDB 3 hub landing', () => {
     );
     await expect(
       article.locator('a[href="/platform/#influxdb-1x"]').first()
+    ).toBeVisible();
+  });
+});
+
+test.describe('Links to the decision page', () => {
+  for (const url of [
+    '/influxdb3/core/',
+    '/influxdb3/enterprise/',
+    '/influxdb3/cloud-dedicated/',
+    '/influxdb3/cloud-serverless/',
+    '/influxdb3/clustered/',
+  ]) {
+    test(`${url} links to the decision page`, async ({ page }) => {
+      await page.goto(url);
+      await expect(
+        page.locator(`article.article--content ${DECISION_PAGE_LINK}`).first()
+      ).toBeVisible();
+    });
+  }
+
+  test('/platform/faq/ answers which version to use', async ({ page }) => {
+    await page.goto('/platform/faq/');
+    await expect(
+      page
+        .locator('h2#which-version-of-influxdb-should-i-use + div.faq-answer')
+        .locator(DECISION_PAGE_LINK)
+        .first()
     ).toBeVisible();
   });
 });
@@ -271,6 +355,13 @@ test.describe('Platform page InfluxDB 1 section', () => {
     await expect(
       page.locator('a[href="https://help.influxcloud.net"]').first()
     ).toBeAttached();
+  });
+
+  test('keeps the InfluxDB Cloud (TSM) lifecycle notice', async ({ page }) => {
+    const notice = page.locator('article.article--content p', {
+      hasText: 'InfluxDB Cloud (TSM) is a legacy managed service',
+    });
+    await expect(notice).toContainText('New signups are no longer available');
   });
 });
 

@@ -1,9 +1,9 @@
-{{ $currentVersion := index (findRE "[^/]+.*?" .RelPermalink) 1 }}
+{{ $currentVersion := index (findRE "[^/]+.*?" (partial "site-path.html" .)) 1 }}
 {{ $expRiskURL := print "/flux/v0/stdlib/experimental/#experimental-packages-are-subject-to-change" }}
 {{ $expPath := print "/flux/v0/stdlib/experimental/" }}
 
-{{ if in .RelPermalink $expPath }}
-  {{ if not (eq .RelPermalink $expPath) }}
+{{ if in (partial "site-path.html" .) $expPath }}
+  {{ if not (eq (partial "site-path.html" .) $expPath) }}
     {{ if eq .Kind "page" }}
       {{ $name := replaceRE " function" "" .Title }}
       <div class="important block">

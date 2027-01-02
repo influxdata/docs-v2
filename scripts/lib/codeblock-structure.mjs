@@ -8,9 +8,16 @@ const PRODUCT_CONDITIONAL = /\{\{[<%]\s*\/?\s*(show-in|hide-in)\b/;
 const CONTINUES = /(?<!\\)(\\\\)*\\$/;
 const NODE_ID = /--node-id(-from-env)?\b|INFLUXDB3_NODE_IDENTIFIER/;
 
-/** @returns {Array<{line: number, message: string}>} lines are 1-based. */
+/** @returns {Array<{line?: number, fileLine?: number, message: string}>} lines are 1-based. */
 export function checkStructure(block) {
   const errors = [];
+  for (const [i, lang] of (block.partLanguages ?? [block.rawLang]).entries()) {
+    if (lang === 'py')
+      errors.push({
+        fileLine: block.partLines?.[i] ?? block.startLine,
+        message: 'Use python instead of py for Python fences',
+      });
+  }
   const lines = block.value.split('\n');
 
   lines.forEach((text, i) => {

@@ -16,20 +16,19 @@ the `docs` CLI or direct editing.
 
 ### Requirements
 
-- Page frontmatter supplies `title`, `description`, appropriate `menu`, and
-  page-level `weight` when it appears in navigation.
+- Use a descriptive title and description where the page template requires them.
+  For menu entries, check the product menu and ordering.
 - Do not add a body h1. Use semantic line feeds, active present-tense second
-  person, long CLI options, and `python` rather than `py` fences.
+  person, and long CLI options.
 - Use `lp` for line protocol. Add `{lint="false"}` only to intentional invalid
   examples.
 - In commands, use placeholders for values that identify the reader's
   resources, and include every required argument. Don't put `# ...` inside a
-  multi-line command. Don't use `show-in` or `hide-in` inside a code block;
-  write a separate, complete block for each product. See
+  multi-line command. See
   [placeholders or literal values](../DOCS-SHORTCODES.md#placeholders-or-literal-values).
 - Do not hardcode production docs URLs when a relative link or `relref` works.
 - Shared files have no frontmatter. A stub's `source:` must begin `/shared/`.
-  Identify every consumer before editing shared content. When previewing changes
+  Review product applicability for each consumer. When previewing changes
   with a running `hugo server`, touch each consuming stub or restart the server
   because the watcher doesn't rebuild consumers automatically after shared-source
   changes. Fresh builds, including CI builds and checks, don't require touching
@@ -59,10 +58,9 @@ Before publishing corrections or approving an existing PR, follow the
 
 Rules: [DOCS-FRONTMATTER.md](../DOCS-FRONTMATTER.md)
 
-- `title` and `description` are required on every page
+- Titles and descriptions suit the page template
 - `menu` structure matches the product's menu key
-- `weight` is present for pages in navigation
-- `source` paths point to valid `/shared/` paths
+- Navigation order matches the intended sequence
 - No duplicate or conflicting frontmatter keys
 
 ### Shortcode Syntax
@@ -114,7 +112,6 @@ Products defined in [data/products.yml](../data/products.yml):
 
 ### Code Blocks
 
-- Use `python` not `py` for language identifiers (pytest requirement)
 - Use `lp` for line protocol examples. `lp` fences are blocking syntax checks;
   use `{lint="false"}` only for examples that intentionally show invalid input.
 - Long options in CLI examples (`--output` not `-o`)
@@ -123,7 +120,6 @@ Products defined in [data/products.yml](../data/products.yml):
 
 ### Shared Content
 
-- `source:` frontmatter points to an existing shared file
 - Shared files don't contain frontmatter (only content)
 - Changes to shared content affect multiple products — flag if unintentional
 - Claims and links match every consuming product's supported surface and sibling

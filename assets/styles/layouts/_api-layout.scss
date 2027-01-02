@@ -827,9 +827,9 @@
 }
 
 // Compressed layout: narrower TOC, drop border to reduce visual clutter
-// TOC is hidden at ≤1280px (large breakpoint), so this targets the
-// narrow window where the TOC is visible but space is tight.
-@media (min-width: 1281px) and (max-width: 1535px) {
+// The desktop layout starts at 1280px. This targets the narrow window where
+// the TOC is visible but space is tight.
+@media (min-width: 1280px) and (max-width: 1535px) {
   .api-toc {
     width: 220px;
     border-left: none;

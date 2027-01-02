@@ -135,12 +135,14 @@ export function extractCodeBlocks(markdown) {
     if (prev && prevItem && prevItem.kind === 'cont') {
       prev.value = prev.value + '\n' + item.value;
       prev.partLines.push(item.startLine);
+      prev.partLanguages.push(item.rawLang);
       prev.partContentLines.push(item.contentLines);
     } else {
       const { kind, contentLines, ...rest } = item;
       out.push({
         ...rest,
         partLines: [item.startLine],
+        partLanguages: [item.rawLang],
         partContentLines: [contentLines],
       });
     }

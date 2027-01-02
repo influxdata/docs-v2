@@ -78,24 +78,28 @@ function stageGeneratedFiles() {
   console.log('✅ Staged generated agent instruction files');
 }
 
-async function buildAgentInstructionAdapters() {
+async function buildAgentInstructionAdapters(write = fs.writeFileSync) {
   const instructions = readCanonicalInstructions();
 
-  fs.mkdirSync(path.join(PROJECT_ROOT, '.github', 'instructions'), {
-    recursive: true,
-  });
-  fs.mkdirSync(path.join(PROJECT_ROOT, '.claude', 'rules'), {
-    recursive: true,
-  });
-
+  if (write === fs.writeFileSync) {
+    fs.mkdirSync(path.join(PROJECT_ROOT, '.github', 'instructions'), {
+      recursive: true,
+    });
+    fs.mkdirSync(path.join(PROJECT_ROOT, '.claude', 'rules'), {
+      recursive: true,
+    });
+  }
   for (const instruction of instructions) {
-    writeCopilotInstruction(instruction);
-    writeClaudeRule(instruction);
+    writeCopilotInstruction(instruction, write);
+    writeClaudeRule(instruction, write);
   }
 
-  writeScopedAgents(instructions);
+  writeScopedAgents(instructions, write);
 
-  console.log(`✅ Generated ${instructions.length} instruction adapter set(s)`);
+  if (write === fs.writeFileSync)
+    console.log(
+      `✅ Generated ${instructions.length} instruction adapter set(s)`
+    );
 }
 
 function readCanonicalInstructions() {
@@ -134,7 +138,7 @@ function readCanonicalInstructions() {
   });
 }
 
-function writeCopilotInstruction(instruction) {
+function writeCopilotInstruction(instruction, write) {
   const outputPath = path.join(
     PROJECT_ROOT,
     '.github',
@@ -148,10 +152,10 @@ function writeCopilotInstruction(instruction) {
     '',
   ].join('\n');
 
-  writeGeneratedMarkdown(outputPath, instruction, frontmatter);
+  writeGeneratedMarkdown(outputPath, instruction, frontmatter, write);
 }
 
-function writeClaudeRule(instruction) {
+function writeClaudeRule(instruction, write) {
   const outputPath = path.join(
     PROJECT_ROOT,
     '.claude',
@@ -166,19 +170,19 @@ function writeClaudeRule(instruction) {
     '',
   ].join('\n');
 
-  writeGeneratedMarkdown(outputPath, instruction, frontmatter);
+  writeGeneratedMarkdown(outputPath, instruction, frontmatter, write);
 }
 
-function writeGeneratedMarkdown(outputPath, instruction, frontmatter) {
+function writeGeneratedMarkdown(outputPath, instruction, frontmatter, write) {
   const body = rewriteRelativeLinks(
     instruction.body,
     instruction.sourceDir,
     path.dirname(outputPath)
   );
-  fs.writeFileSync(outputPath, `${frontmatter}\n${GENERATED_HEADER}${body}`);
+  write(outputPath, `${frontmatter}\n${GENERATED_HEADER}${body}`);
 }
 
-function writeScopedAgents(instructions) {
+function writeScopedAgents(instructions, write) {
   for (const scopedAgent of SCOPED_AGENTS) {
     const matchingInstructions = instructions
       .filter((instruction) =>
@@ -215,7 +219,7 @@ function writeScopedAgents(instructions) {
       );
     }
 
-    fs.writeFileSync(outputPath, parts.join('\n').trimEnd() + '\n');
+    write(outputPath, parts.join('\n').trimEnd() + '\n');
   }
 }
 
@@ -294,7 +298,7 @@ function ensureClaudeSkillsSymlink() {
  * This generates a compact product disambiguation reference for AI agents using
  * canonical product metadata only.
  */
-async function buildPlatformReference() {
+async function buildPlatformReference(write = fs.writeFileSync) {
   const productsPath = path.join(PROJECT_ROOT, 'data', 'products.yml');
   const referencePath = path.join(PROJECT_ROOT, 'PLATFORM_REFERENCE.md');
   const products = yaml.load(fs.readFileSync(productsPath, 'utf8'));
@@ -346,9 +350,10 @@ async function buildPlatformReference() {
 
   let content = `${lines.join('\n')}\n`;
   content = content.replace(/\n+$/, '\n');
-  fs.writeFileSync(referencePath, content);
+  write(referencePath, content);
 
-  const fileSize = fs.statSync(referencePath).size;
+  const fileSize = Buffer.byteLength(content);
+  if (write !== fs.writeFileSync) return;
   const sizeInKB = (fileSize / 1024).toFixed(1);
   console.log(
     `✅ Generated platform reference at ${referencePath} (${sizeInKB}KB)`

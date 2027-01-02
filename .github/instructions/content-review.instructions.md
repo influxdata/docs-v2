@@ -19,10 +19,9 @@ Before publishing corrections or approving an existing PR, follow the
 
 Rules: [DOCS-FRONTMATTER.md](../../DOCS-FRONTMATTER.md)
 
-- `title` and `description` are required on every page
+- Titles and descriptions suit the page template
 - `menu` structure matches the product's menu key
-- `weight` is present for pages in navigation
-- `source` paths point to valid `/shared/` paths
+- Navigation order matches the intended sequence
 - No duplicate or conflicting frontmatter keys
 
 ## Shortcode Syntax
@@ -74,7 +73,6 @@ Products defined in [data/products.yml](../../data/products.yml):
 
 ## Code Blocks
 
-- Use `python` not `py` for language identifiers (pytest requirement)
 - Use `lp` for line protocol examples. `lp` fences are blocking syntax checks;
   use `{lint="false"}` only for examples that intentionally show invalid input.
 - Long options in CLI examples (`--output` not `-o`)
@@ -83,7 +81,6 @@ Products defined in [data/products.yml](../../data/products.yml):
 
 ## Shared Content
 
-- `source:` frontmatter points to an existing shared file
 - Shared files don't contain frontmatter (only content)
 - Changes to shared content affect multiple products — flag if unintentional
 - Claims and links match every consuming product's supported surface and sibling

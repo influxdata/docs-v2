@@ -1,5 +1,4 @@
 # Agent assets
 
-Run `yarn build:agent:instructions` followed by
-`yarn validate:agent-instructions`. Generated adapters and long-form references
-are exempt from canonical entrypoint line limits.
+Run `yarn validate:agent-instructions` to check generated files without changing them.
+After editing canonical instructions, run `yarn build:agent:instructions` and validate again.

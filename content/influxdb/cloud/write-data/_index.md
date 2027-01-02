@@ -12,7 +12,7 @@ menu:
     name: Write data
 influxdb/cloud/tags: [write, line protocol]
 related:
-  - /influxdb/cloud/api/write-data/ InfluxDB v1 API /write endpoint
+  - /influxdb/cloud/api/legacy-write/, InfluxDB v1 API /write endpoint
   - /influxdb/cloud/reference/syntax/line-protocol
   - /influxdb/cloud/reference/syntax/annotated-csv
   - /influxdb/cloud/reference/cli/influx/write
@@ -20,7 +20,7 @@ related:
 ---
 
 {{% note %}}
-To explore InfluxDB using existing data (*without writing your own data*), see how to [add sample data](/influxdb/cloud/query-data/execute-queries/query-sample-data/#add-sample).
+To explore InfluxDB using existing data (*without writing your own data*), see how to [add sample data](/influxdb/cloud/query-data/execute-queries/query-sample-data/#add-sample-data).
 {{% /note %}}
 
 1. Learn the [best practices](/influxdb/cloud/write-data/best-practices/) for writing data.

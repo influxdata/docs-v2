@@ -18,7 +18,7 @@ related:
 aliases:
   - /influxdb3/cloud-serverless/visualize-data/pyarrow/
 list_code_example: |
-  ```py
+  ```python
   ...
   table = client.query(
           '''SELECT *
@@ -65,7 +65,7 @@ The following example shows how to use `influxdb3-python` and `pyarrow` to query
 
     {{% tabs-wrapper %}}
 
-```py { placeholders="BUCKET_NAME|API_TOKEN" }
+```python { placeholders="BUCKET_NAME|API_TOKEN" }
 # pyarrow-example.py
 
 from influxdb_client_3 import InfluxDBClient3
@@ -117,7 +117,7 @@ With a `pyarrow.Table`, you can use values in a column as _keys_ for grouping.
 
 The following example shows how to query InfluxDB, and then use PyArrow to group the table data and calculate an aggregate value for each group:
 
-```py { placeholders="BUCKET_NAME|API_TOKEN" }
+```python { placeholders="BUCKET_NAME|API_TOKEN" }
 # pyarrow-example.py
 
 from influxdb_client_3 import InfluxDBClient3

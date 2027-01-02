@@ -29,9 +29,6 @@ jobs:
     permissions:
       contents: read
       id-token: none
-    env:
-      CYPRESS_INSTALL_BINARY: '0'
-      PUPPETEER_SKIP_DOWNLOAD: '1'
     steps:
       - name: Verify build credential isolation
         shell: bash

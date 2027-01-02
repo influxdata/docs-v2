@@ -132,3 +132,10 @@ minify:
   disableCSS: true
   disableHTML: true
   minifyOutput: false
+
+# The browser tests render these pages a second time with a PR preview path.
+segments:
+  landing:
+    includes:
+      - path: '{/,/*,/*/*}'
+        kind: '{home,section,page}'

@@ -4,7 +4,7 @@
 # Installs the toolchain the pre-commit/pre-push hooks expect so that
 # linting works without manual intervention in the ephemeral web container:
 #
-#   - Node dependencies (prettier, eslint, cypress lint hooks via Lefthook)
+#   - Node dependencies (prettier, eslint, lint hooks via Lefthook)
 #   - ShellCheck >= 0.10.0 (the `shellcheck` Lefthook step; without a local
 #     binary it falls back to Docker, which the web container doesn't have)
 #
@@ -25,14 +25,12 @@ PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null |
 # install reproducible. Caching means this only does real work on a cold start.
 if [ ! -d "$PROJECT_DIR/node_modules" ]; then
   (cd "$PROJECT_DIR" &&
-    CYPRESS_INSTALL_BINARY=0 \
-    PUPPETEER_SKIP_DOWNLOAD=1 \
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
     yarn install --frozen-lockfile 2>&1 | tail -3) || true
 fi
 
 # --- ShellCheck --------------------------------------------------------------
-# Pin must match .ci/shellcheck/shellcheck.sh (SHELLCHECK_VERSION).
+# scripts/__tests__/tool-versions.test.mjs compares this pin with mise.toml.
 SHELLCHECK_VERSION="0.10.0"
 
 current_shellcheck=""

@@ -60,7 +60,7 @@ test('generated .md pages are not truncated vs their source HTML', async () => {
 test('section bundles contain their child pages (not truncated)', async () => {
   // A section's body should be roughly the sum of its parent + child page
   // bodies. Far less means combineMarkdown dropped children. Guards #6792 at
-  // the generation layer (the runtime clipboard path is covered by Cypress).
+  // the generation layer (the runtime clipboard path is covered by Playwright).
   const short = [];
   let checked = 0;
   async function* walkSections(dir) {

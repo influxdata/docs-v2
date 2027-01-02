@@ -22,6 +22,5 @@ cmp -s yarn.lock "$main_checkout/yarn.lock" && exit 0
 # never block the session, so a broken lockfile leaves node_modules absent and
 # surfaces when a build/test command runs, not here.
 rm -f node_modules
-CYPRESS_INSTALL_BINARY=0 PUPPETEER_SKIP_DOWNLOAD=1 \
-  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
   yarn install --frozen-lockfile 2>&1 | tail -3 || true

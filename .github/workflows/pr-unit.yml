@@ -1,0 +1,22 @@
+name: Documentation unit tests
+on:
+  pull_request:
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  unit:
+    name: Run documentation unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile --non-interactive --prefer-offline
+        env:
+          HUGO_SKIP_DOWNLOAD: '1'
+      - run: yarn test:unit

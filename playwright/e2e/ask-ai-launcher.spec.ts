@@ -1,9 +1,15 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '../support/test.ts';
 import type {
   ContextualAskAiLink,
   DocsDatePickerElement,
-} from '../support/widget-harness';
-import { installKapaWidget } from '../../cypress/support/kapa-widget.js';
+} from '../support/widget-harness.ts';
+import {
+  closeChat,
+  completeWidgetRender,
+  finishRender,
+  mockWidget,
+} from '../support/kapa.ts';
+import { dismissNotifications } from '../support/notifications.ts';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/livereload.js*', (route) => route.abort());
@@ -25,37 +31,6 @@ function elementBounds(
 ): Pick<DOMRectReadOnly, 'x' | 'y' | 'width' | 'height'> {
   const { x, y, width, height } = element.getBoundingClientRect();
   return { x, y, width, height };
-}
-
-async function mockWidget(
-  page: Page,
-  settings: { openFailures?: number } = {}
-) {
-  await page.route('https://widget.kapa.ai/kapa-widget.bundle.js', (route) =>
-    route.fulfill({
-      contentType: 'application/javascript',
-      body: `(${installKapaWidget.toString()})(${JSON.stringify(settings)})`,
-    })
-  );
-}
-async function completeWidgetRender(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.kapaHarness?.finishRender);
-  await page.evaluate(() => {
-    const render = window.kapaHarness.finishRender;
-    if (!render) throw new Error('Widget has not received a render request');
-    render();
-  });
-}
-async function finishRender(page: Page): Promise<void> {
-  await completeWidgetRender(page);
-  await expect(page.locator('body')).toHaveAttribute(
-    'data-ask-ai-state',
-    'open'
-  );
-}
-async function closeChat(page: Page) {
-  await page.locator('#kapa-modal-content button:visible').first().click();
-  await expect(page.locator('.ask-ai-button')).toBeVisible();
 }
 
 for (const width of [320, 390, 600, 601, 1280, 1440, 1920]) {
@@ -201,15 +176,12 @@ test('contextual prefill and focus restoration', async ({ page }) => {
   await expect(origin).toBeFocused();
 });
 
-test('scaled text, short landscape, themes, print, and 404', async ({
+test('scaled text, short landscape, themes and print', async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 601, height: 320 });
   await page.goto(article);
-  for (const close of await page
-    .locator('.notification:visible .close-notification')
-    .all())
-    await close.click();
+  await dismissNotifications(page);
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
   for (const theme of ['light', 'dark']) {
     await page.locator('body').evaluate((body, value) => {
@@ -252,6 +224,9 @@ test('scaled text, short landscape, themes, print, and 404', async ({
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.footer-widgets')).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
+});
+
+test('404 pages have no launcher', async ({ page }) => {
   await page.goto('/404.html');
   await expect(page.locator('.ask-ai-button')).toHaveCount(0);
 });
@@ -300,18 +275,16 @@ test('timestamp modal excludes launcher from keyboard access', async ({
   );
 });
 
-test('touch activation opens the existing composer', async ({ browser }) => {
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 800 },
-    hasTouch: true,
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 800 } });
+
+  test('touch activation opens the existing composer', async ({ page }) => {
+    await mockWidget(page);
+    await page.goto('/influxdb3/core/get-started/write/');
+    await page.locator('.ask-ai-button').tap();
+    await finishRender(page);
+    await expect(page.locator('#kapa-modal-content textarea')).toBeFocused();
   });
-  const page = await context.newPage();
-  await mockWidget(page);
-  await page.goto('/influxdb3/core/get-started/write/');
-  await page.locator('.ask-ai-button').tap();
-  await finishRender(page);
-  await expect(page.locator('#kapa-modal-content textarea')).toBeFocused();
-  await context.close();
 });
 
 test('loading chat yields to a modal opened before readiness', async ({

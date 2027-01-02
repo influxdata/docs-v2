@@ -1,14 +1,15 @@
 #!/bin/bash
+set -euo pipefail
 
 echo "Setting up InfluxData Docs development environment..."
 
 # Install project dependencies
 echo "Installing Node.js dependencies..."
-yarn install || echo "Warning: yarn install had issues"
+yarn install --frozen-lockfile
 
 # Install Claude Code CLI
 echo "Installing Claude Code CLI..."
-npm install -g @anthropic-ai/claude-code || echo "Warning: Claude Code install had issues"
+npm install -g @anthropic-ai/claude-code
 
 # Verify installations
 echo ""

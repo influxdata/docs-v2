@@ -17,7 +17,7 @@ related:
 aliases:
   - /influxdb3/cloud-dedicated/visualize-data/pyarrow/
 list_code_example: |
-  ```py
+  ```python
   ...
   table = client.query(
           '''SELECT *
@@ -64,7 +64,7 @@ The following example shows how to use `influxdb3-python` and `pyarrow` to query
 
     {{% tabs-wrapper %}}
 
-```py { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
+```python { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
 # pyarrow-example.py
 
 from influxdb_client_3 import InfluxDBClient3
@@ -96,7 +96,7 @@ print(querySQL())
 2.  Replace the following configuration values:
 
     - {{% code-placeholder-key %}}`DATABASE_TOKEN`{{% /code-placeholder-key %}}:
-      An InfluxDB [database token](/influxdb3/cloud-dedicated/admin/tokens/#database-tokens)
+      An InfluxDB [database token](/influxdb3/cloud-dedicated/admin/tokens/database/)
       with read permissions on the databases you want to query.
     - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}: The name of the InfluxDB [database](/influxdb3/cloud-dedicated/admin/databases/) to query.
 
@@ -118,7 +118,7 @@ With a `pyarrow.Table`, you can use values in a column as _keys_ for grouping.
 
 The following example shows how to query InfluxDB, and then use PyArrow to group the table data and calculate an aggregate value for each group:
 
-```py { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
+```python { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
 # pyarrow-example.py
 
 from influxdb_client_3 import InfluxDBClient3
@@ -154,7 +154,7 @@ print(table.group_by('room').aggregate([('temp', 'mean')]))
 Replace the following:
 
 - {{% code-placeholder-key %}}`DATABASE_TOKEN`{{% /code-placeholder-key %}}:
-  An InfluxDB [database token](/influxdb3/cloud-dedicated/admin/tokens/#database-tokens)
+  An InfluxDB [database token](/influxdb3/cloud-dedicated/admin/tokens/database/)
   with read permissions on the databases you want to query.
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}:
   The name of the InfluxDB [database](/influxdb3/cloud-dedicated/admin/databases/) to query.

@@ -19,7 +19,10 @@ document user-facing shortcodes in [DOCS-SHORTCODES.md](../../DOCS-SHORTCODES.md
   context through product partials, and share repeated decisions in a partial.
 - The sole exception is an externally mandated path-derived value; explain it
   in a template comment.
-- Add behavior coverage in Cypress and an example in
+- To read a path segment, use `partial "site-path.html" .`, not
+  `.RelPermalink`. In a PR preview, `.RelPermalink` starts with
+  `/pr-preview/pr-N/`. Use `.RelPermalink` only for links.
+- Add behavior coverage in Playwright with Chromium and an example in
   [content/example.md](../../content/example.md) when appropriate. A Hugo build
   alone is insufficient for runtime behavior.
 - Keep the line-protocol render hook Chroma-compatible and HTML-escape source;

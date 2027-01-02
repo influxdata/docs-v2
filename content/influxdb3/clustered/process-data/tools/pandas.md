@@ -17,7 +17,7 @@ aliases:
 related:
   - /influxdb3/clustered/query-data/execute-queries/client-libraries/python/
 list_code_example: |
-    ```py
+    ```python
     ...
     dataframe = reader.read_pandas()
     dataframe = dataframe.set_index('time')
@@ -60,7 +60,7 @@ Installing `influxdb3-python` also installs the [`pyarrow`](https://arrow.apache
 
 To use pandas, you need to install and import the `pandas` library.
 
-In your terminal, use `pip` to install `pandas` in your active [Python virtual environment](/influxdb3/clustered/query-data/execute-queries/client-libraries/python/#create-a-project-virtual-environment):
+In your terminal, use `pip` to install `pandas` in your active [Python virtual environment](/influxdb3/clustered/query-data/execute-queries/client-libraries/python/#create-a-python-virtual-environment):
 
 ```sh
 pip install pandas
@@ -74,7 +74,7 @@ The following steps use Python, `influxdb3-python`, and `pyarrow` to query Influ
 
     {{% tabs-wrapper %}}
 
-```py { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
+```python { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
 # pandas-example.py
 
 from influxdb_client_3 import InfluxDBClient3
@@ -171,7 +171,7 @@ Next, [use pandas to analyze data](#use-pandas-to-analyze-data).
 
 The following example shows how to use pandas `DataFrame` methods to transform and summarize data stored in {{% product-name %}}.
 
-```py { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
+```python { placeholders="DATABASE_NAME|DATABASE_TOKEN" }
 # pandas-example.py
 
 from influxdb_client_3 import InfluxDBClient3
@@ -224,7 +224,7 @@ The pandas library provides extensive features for working with time series data
 
 The [`pandas.DataFrame.resample()` method](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.resample.html) downsamples and upsamples data to time-based groups--for example:
 
-```py
+```python
 # pandas-example.py
 
 ...

@@ -45,7 +45,7 @@ jobs:
           cache: 'yarn'
 
       - name: Install dependencies
-        run: CYPRESS_INSTALL_BINARY=0 yarn install --frozen-lockfile
+        run: yarn install --frozen-lockfile
 
       - name: Test the prose linter
         run: yarn test:lint-prose

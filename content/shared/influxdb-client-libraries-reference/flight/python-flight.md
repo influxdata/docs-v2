@@ -102,5 +102,5 @@ Replace the following:
 
 - {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}: your {{% product-name %}} database
 - {{% code-placeholder-key %}}`DATABASE_TOKEN`{{% /code-placeholder-key %}}:
-  a [database token](/influxdb3/version/admin/tokens/database/)
+  a [database token](/influxdb3/version/admin/tokens/)
   with sufficient permissions to the specified database

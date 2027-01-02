@@ -8,7 +8,8 @@
     "allowJs": true,
     "checkJs": false,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["e2e/**/*.ts", "support/**/*.ts"]
+  "include": ["**/*.ts", "../playwright.config.ts", "../playwright.live.config.ts"]
 }

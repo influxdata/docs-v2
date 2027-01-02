@@ -1,190 +1,149 @@
 /**
- * Link Check Result Classifier
- * Reclassifies link-checker results before they reach CI's pass/fail logic:
+ * Decides which broken links a pull request must fix.
  *
- *   1. "Cannot find file" warnings become errors (missing local files are
- *      genuinely broken links, but the checker reports them as warnings
- *      since they carry no HTTP status code).
- *   2. Errors whose URL matches an open `area:links` issue are downgraded
- *      to warnings, so a tracked, already-reported broken link doesn't
- *      block unrelated PRs.
+ * Usage:
+ *   node link-check-classify.js <results.json>
+ *   node link-check-classify.js <results.json> <base-results.json> <base-public>
  *
- * Usage: node link-check-classify.js <results.json> [known-issues.json]
- * Rewrites <results.json> in place.
+ * Rewrites <results.json>. The first form counts links to missing pages as
+ * errors. The second form also moves the links that were already broken on the
+ * base branch from `errors` to `preexisting`.
  */
 
-import fs from 'fs';
-import { fileURLToPath } from 'url';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const FILE_NOT_FOUND_PATTERN = /Cannot find file/;
-// Characters that may legitimately follow a matched URL inside issue text;
-// prevents 'https://a/b' from matching an occurrence of 'https://a/bc'.
-const BOUNDARY_CHARS = new Set(['/', ')', '"', "'", '>', '`', ',']);
+const PRODUCTION = 'https://docs.influxdata.com';
+const MISSING_FILE = /^(File not found|Cannot find file)/;
 
-/**
- * Strip surrounding whitespace and a single trailing slash.
- * @param {string} url
- * @returns {string}
- */
-export function normalizeUrl(url) {
-  if (!url) return '';
-  return url.trim().replace(/\/+$/, '');
+/** The path of a built file in its site, such as influxdb/v2/index.html. */
+export function sitePath(file) {
+  return String(file || '').replace(/^(.*\/)?public\//, '');
 }
 
-/**
- * Check whether a normalized URL occurs in issue text at a word boundary.
- * @param {string} url - Broken link URL (will be normalized)
- * @param {string} issueText - Issue title + body
- * @returns {boolean}
- */
-export function urlMatchesIssueText(url, issueText) {
-  const needle = normalizeUrl(url);
-  if (!needle || !issueText) return false;
-
-  let fromIndex = 0;
-  while (true) {
-    const index = issueText.indexOf(needle, fromIndex);
-    if (index === -1) return false;
-
-    const nextChar = issueText[index + needle.length];
-    const isBoundary =
-      nextChar === undefined ||
-      BOUNDARY_CHARS.has(nextChar) ||
-      /\s/.test(nextChar);
-
-    if (isBoundary) return true;
-    fromIndex = index + 1;
-  }
+/** The link as a reader sees it. The checker reports local pages as file URLs. */
+export function linkTarget(url) {
+  return String(url || '').replace(/^file:\/\/(.*?\/public(?=\/|$))?/, '');
 }
 
-/**
- * Find the first known issue whose title/body mentions this URL.
- * @param {string} url
- * @param {Array<{number:number,title:string,text:string,url:string}>} knownIssues
- * @returns {{number:number,title:string,url:string}|null}
- */
-export function matchKnownIssue(url, knownIssues) {
-  if (!url || !Array.isArray(knownIssues)) return null;
-  const match = knownIssues.find((issue) =>
-    urlMatchesIssueText(url, issue.text)
-  );
-  if (!match) return null;
-  return { number: match.number, title: match.title, url: match.url };
+export function isMissingPage({ url, error }) {
+  return String(url).startsWith('file:') && MISSING_FILE.test(error || '');
 }
 
-function recomputeSummary(results) {
-  results.summary = results.summary || {};
-  results.summary.error_count = results.errors.length;
-  results.summary.warning_count = results.warnings.length;
-  results.summary.known_issue_count = results.warnings.filter(
-    (w) => w.knownIssue
-  ).length;
+function summarize(results) {
+  return {
+    ...results,
+    summary: {
+      ...results.summary,
+      error_count: results.errors.length,
+      warning_count: results.warnings.length,
+      preexisting_count: results.preexisting?.length ?? 0,
+    },
+  };
 }
 
-/**
- * Move "Cannot find file" warnings into errors (port of the previous
- * inline jq reclassification).
- * @param {Object} results - Parsed link-check-results.json
- * @returns {Object} - New results object (input is not mutated)
- */
-export function reclassifyFileNotFound(results) {
-  const errors = [...(results.errors || [])];
-  const warnings = [];
-
-  for (const entry of results.warnings || []) {
-    if (FILE_NOT_FOUND_PATTERN.test(entry.error || '')) {
-      errors.push({ ...entry, severity: 'error' });
-    } else {
-      warnings.push(entry);
-    }
-  }
-
-  const next = { ...results, errors, warnings };
-  recomputeSummary(next);
-  return next;
+/** The checker reports a missing page as a warning, because it has no status. */
+export function countMissingPages(results) {
+  const warnings = results.warnings ?? [];
+  return summarize({
+    ...results,
+    errors: [
+      ...(results.errors ?? []),
+      ...warnings
+        .filter(isMissingPage)
+        .map((entry) => ({ ...entry, severity: 'error' })),
+    ],
+    warnings: warnings.filter((entry) => !isMissingPage(entry)),
+  });
 }
 
-/**
- * Downgrade errors matching an open area:links issue to warnings.
- * @param {Object} results - Parsed link-check-results.json
- * @param {Array} knownIssues - Known issue records (see fetch-known-link-issues.js)
- * @returns {Object} - New results object (input is not mutated)
- */
-export function applyKnownIssueDowngrade(results, knownIssues) {
-  if (!Array.isArray(knownIssues) || knownIssues.length === 0) {
-    return { ...results, warnings: [...(results.warnings || [])] };
-  }
-
-  const errors = [];
-  const warnings = [...(results.warnings || [])];
-
-  for (const entry of results.errors || []) {
-    const knownIssue = matchKnownIssue(entry.url, knownIssues);
-    if (knownIssue) {
-      warnings.push({ ...entry, severity: 'warning', knownIssue });
-    } else {
-      errors.push(entry);
-    }
-  }
-
-  const next = { ...results, errors, warnings };
-  recomputeSummary(next);
-  return next;
-}
-
-/**
- * Full classification pipeline: reclassify file-not-found, then downgrade
- * known issues (so a known internal broken link is downgradable too).
- * @param {Object} results
- * @param {Array} knownIssues
- * @returns {Object}
- */
-export function classify(results, knownIssues) {
-  return applyKnownIssueDowngrade(reclassifyFileNotFound(results), knownIssues);
-}
-
-function loadJson(path, fallback) {
+/** Production redirects some paths that the build doesn't contain. */
+export async function worksInProduction(path, request = fetch) {
   try {
-    return JSON.parse(fs.readFileSync(path, 'utf8'));
-  } catch (error) {
-    console.warn(`Could not load ${path}: ${error.message}`);
-    return fallback;
+    const response = await request(new URL(path, PRODUCTION), {
+      signal: AbortSignal.timeout(20_000),
+    });
+    await response.body?.cancel();
+    return response.ok;
+  } catch {
+    return false;
   }
 }
 
-function main() {
-  const [resultsPath, knownIssuesPath] = process.argv.slice(2);
+/** Removes missing pages that production serves. Checks each path once. */
+export async function dropRedirects(errors, works = worksInProduction) {
+  const paths = [
+    ...new Set(
+      errors.filter(isMissingPage).map((entry) => linkTarget(entry.url))
+    ),
+  ];
+  const served = new Set();
+  const workers = Array.from({ length: 8 }, async () => {
+    while (paths.length) {
+      const path = paths.pop();
+      if (await works(path)) served.add(path);
+    }
+  });
+  await Promise.all(workers);
+  return errors.filter(
+    (entry) => !(isMissingPage(entry) && served.has(linkTarget(entry.url)))
+  );
+}
 
-  if (!resultsPath) {
-    console.error(
-      'Usage: node link-check-classify.js <results.json> [known-issues.json]'
+/**
+ * Separates links that were already broken on the base branch.
+ *
+ * An internal link is new if the pull request adds it or breaks its target. An
+ * external site can fail at any time, so an external link is new only if the
+ * pull request adds it to the page.
+ */
+export function separatePreexisting(results, base, readBasePage) {
+  const key = (entry) => `${sitePath(entry.file)} ${linkTarget(entry.url)}`;
+  const brokenOnBase = new Set(countMissingPages(base).errors.map(key));
+  const isPreexisting = (entry) => {
+    if (!/^https?:/.test(entry.url)) return brokenOnBase.has(key(entry));
+    const html = readBasePage(sitePath(entry.file));
+    return [entry.url, entry.url.replaceAll('&', '&amp;')].some((url) =>
+      html.includes(url)
     );
-    process.exit(1);
-  }
+  };
+  return summarize({
+    ...results,
+    errors: results.errors.filter((entry) => !isPreexisting(entry)),
+    preexisting: results.errors.filter(isPreexisting),
+  });
+}
 
-  const results = loadJson(resultsPath, null);
-  if (!results) {
-    console.error(`No results to classify at ${resultsPath}`);
-    process.exit(1);
-  }
-
-  const knownIssues = knownIssuesPath ? loadJson(knownIssuesPath, []) : [];
-  const classified = classify(results, knownIssues);
-
-  const downgraded = classified.warnings.filter((w) => w.knownIssue);
-  for (const entry of downgraded) {
-    console.log(
-      `⤵ Downgraded (known issue #${entry.knownIssue.number}): ${entry.url}`
+async function main([resultsFile, baseFile, basePublic]) {
+  const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
+  let results = read(resultsFile);
+  if (!baseFile) {
+    results = countMissingPages(results);
+  } else {
+    const inBase = (path) => join(basePublic, path);
+    results = separatePreexisting(results, read(baseFile), (path) =>
+      existsSync(inBase(path)) ? readFileSync(inBase(path), 'utf8') : ''
     );
+    const deleted = (entry) =>
+      isMissingPage(entry) && existsSync(inBase(linkTarget(entry.url)));
+    results = summarize({
+      ...results,
+      errors: [
+        ...results.errors.filter(deleted),
+        ...(await dropRedirects(
+          results.errors.filter((entry) => !deleted(entry))
+        )),
+      ],
+    });
   }
-
-  fs.writeFileSync(resultsPath, JSON.stringify(classified, null, 2));
+  writeFileSync(resultsFile, JSON.stringify(results, null, 2));
+  const { error_count, preexisting_count } = results.summary;
   console.log(
-    `Classified: ${classified.errors.length} error(s), ${classified.warnings.length} warning(s), ` +
-      `${downgraded.length} known issue(s)`
+    `${error_count} broken link(s), ${preexisting_count} already broken on the base branch`
   );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main();
+  await main(process.argv.slice(2));
 }

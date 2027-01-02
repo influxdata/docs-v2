@@ -17,7 +17,12 @@ import { load } from 'js-yaml';
 const workflow = (name) =>
   load(readFileSync(new URL(`../workflows/${name}`, import.meta.url), 'utf8'));
 const sync = workflow('sync-link-checker-binary.yml');
-const consumer = workflow('pr-link-check.yml');
+const consumer = load(
+  readFileSync(
+    new URL('../actions/setup-link-checker/action.yml', import.meta.url),
+    'utf8'
+  )
+);
 const step = (job, name) => job.steps.find((entry) => entry.name === name);
 const binaryName = 'link-checker-linux-x86_64';
 const binary = '#!/bin/bash\ntouch executed\n#' + ' fixture'.repeat(200) + '\n';
@@ -100,10 +105,7 @@ const download = step(
   sync.jobs['sync-binary'],
   'Download binary from docs-tooling release'
 ).run;
-const install = step(
-  consumer.jobs['link-check'],
-  'Download link-checker binary'
-).run.replaceAll('${{ secrets.GITHUB_TOKEN }}', 'fixture-token');
+const install = step(consumer.runs, 'Download link-checker binary').run;
 
 for (const [name, options, success] of [
   [

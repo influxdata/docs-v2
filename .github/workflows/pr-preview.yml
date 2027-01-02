@@ -228,7 +228,7 @@ jobs:
         # faithfully represents what production will serve: fingerprinted
         # + SRI JS, minification, real GA/GTM, and the __tests__/test_only
         # exclusions production applies. CI checks that need those fixtures
-        # (Cypress, render checks) build their own copy in their own job
+        # (Playwright, render checks) build their own copy in their own job
         # with the testing/development environment and never consume this
         # deployed preview.
         uses: ./.github/actions/build-docs-site

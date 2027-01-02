@@ -102,7 +102,7 @@ async function buildPageMarkdown(publicDir = 'public', options = {}) {
   console.log(`Found ${totalFiles} HTML files\n`);
 
   // Filter to a site-relative path subtree if requested (used by targeted
-  // generation, e.g. Cypress fixture setup for a single product path).
+  // generation, e.g. checking a single product).
   if (pathFilter) {
     const normalized = pathFilter.replace(/^\/+|\/+$/g, '');
     const prefix = `${publicDir.replace(/\/+$/, '')}/${normalized}`;

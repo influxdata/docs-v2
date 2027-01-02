@@ -1,0 +1,51 @@
+name: Set up the link checker
+description: Installs lychee and the verified link-checker binary in the workspace
+inputs:
+  token:
+    description: Token that reads docs-v2 releases
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install lychee
+      uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+      with:
+        # Skip actual link checking - we just want to install lychee for link-checker to use
+        args: --version
+        # Don't fail if version check fails - we just need lychee installed
+        fail: false
+
+    - name: Download link-checker binary
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        echo "Downloading link-checker binary from docs-v2 releases..."
+
+        # Download from docs-v2's own releases (always accessible)
+        curl -L -H "Accept: application/vnd.github+json" \
+          -H "Authorization: Bearer $GITHUB_TOKEN" \
+          -o link-checker-info.json \
+          "https://api.github.com/repos/influxdata/docs-v2/releases/tags/link-checker-v1.5.0"
+
+        # Extract download URL for linux binary
+        DOWNLOAD_URL=$(jq -r '.assets[] | select(.name == "link-checker-linux-x86_64") | .url' link-checker-info.json)
+
+        if [[ "$DOWNLOAD_URL" == "null" || -z "$DOWNLOAD_URL" ]]; then
+          echo "❌ No linux binary found in release"
+          echo "Available assets:"
+          jq -r '.assets[].name' link-checker-info.json
+          exit 1
+        fi
+
+        echo "📥 Downloading: $DOWNLOAD_URL"
+        curl -L -H "Accept: application/octet-stream" \
+          -H "Authorization: Bearer $GITHUB_TOKEN" \
+          -o link-checker-linux-x86_64 "$DOWNLOAD_URL"
+
+        sha256sum -c .ci/link-checker/link-checker-linux-x86_64.sha256
+        mv link-checker-linux-x86_64 link-checker
+
+        chmod +x link-checker
+        ./link-checker --version

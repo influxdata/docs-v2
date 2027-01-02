@@ -69,7 +69,7 @@ if [ "$BUILD_SCRIPTS" -eq 1 ]; then
   echo "========================================"
   echo "Step 1: Compiling TypeScript scripts"
   echo "========================================"
-  (cd "${REPO_ROOT}" && yarn build:api-docs:scripts)
+  (cd "${REPO_ROOT}" && node_modules/.bin/tsc --project api-docs/scripts/tsconfig.json)
 else
   echo ""
   echo "(Skipping TypeScript build — --no-build)"
