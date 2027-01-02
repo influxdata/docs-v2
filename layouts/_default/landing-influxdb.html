@@ -1,7 +1,7 @@
 {{ partial "header.html" . }}
 {{ partial "topnav.html" . }}
 
-{{ $productPathData := findRE "[^/]+.*?" .RelPermalink }}
+{{ $productPathData := findRE "[^/]+.*?" (partial "site-path.html" .) }}
 {{ $product := index $productPathData 0 }}
 {{ $currentVersion := index $productPathData 1 }}
 {{ $isCloud := in $currentVersion "cloud"}}

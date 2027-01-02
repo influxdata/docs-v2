@@ -1,5 +1,8 @@
 ---
 title: influx - InfluxDB command line interface
+description: >
+  The `influx` command line interface (CLI) provides an interactive shell for the
+  HTTP API associated with `influxd`.
 menu:
   enterprise_influxdb_v1:
     name: influx
