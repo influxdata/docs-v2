@@ -177,16 +177,21 @@ Fields:
 - **hour**: 0-23
 - **day_of_month**: 1-31
 - **month**: 1-12 or JAN-DEC
-- **day_of_week**: 0-7 (0 or 7 is Sunday) or SUN-SAT
+- **day_of_week**: 1-7 (1 is Sunday, 7 is Saturday) or SUN-SAT
 
-Example: Run at 6:00 AM every weekday (Monday-Friday):
+All six fields are required; a 5-field expression is rejected.
+An optional seventh field sets the year.
+Schedules run in UTC, whatever the server's time zone.
+Day names (for example, `MON-FRI`) avoid mistakes with the day numbers.
+
+Example: Run at 6:00 AM UTC every weekday (Monday-Friday):
 
 ```bash { placeholders="AUTH_TOKEN|DATABASE_NAME|PLUGIN_FILENAME|TRIGGER_NAME" }
 influxdb3 create trigger \
   --database DATABASE_NAME \
   --token AUTH_TOKEN \
   --plugin-filename <PLUGIN_FILENAME> \
-  --trigger-spec "cron:0 0 6 * * 1-5" \
+  --trigger-spec "cron:0 0 6 * * MON-FRI" \
   TRIGGER_NAME
 ```
 
