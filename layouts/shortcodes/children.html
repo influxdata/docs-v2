@@ -25,11 +25,9 @@
 			{{ else if eq $hlevel "h3"}} <h3 id="{{ anchorize $title }}"><a href="{{ $url }}" target="{{ $target }}">{{ $title }}</a></h3>
 			{{ else if eq $hlevel "h4"}} <h4 id="{{ anchorize $title }}"><a href="{{ $url }}" target="{{ $target }}">{{ $title }}</a></h4>
 			{{end}}
-			<p>
-				{{- if .Description }}{{- .Description | .RenderString -}}
-				{{ else }}{{- .Summary | .RenderString -}}
-				{{ end -}}
-			</p>
+			{{ if .Description }}<p>{{ .Description | .RenderString }}</p>
+			{{ else }}{{ .Summary }}
+			{{ end }}
 			{{ if .Params.list_image }}
 				{{ $img := .Params.list_image }}
 				{{ if (fileExists ( print "/static" $img )) }}
