@@ -157,18 +157,30 @@ function initComponents(globals) {
 
 /**
  * Initialize all non-component modules
+ *
+ * The page stays hidden until the theme component runs, so a module that
+ * fails must not stop the modules and components after it.
  */
 function initModules() {
-  modals.initialize();
-  apiLibs.initialize();
-  codeControls.initialize();
-  contentInteractions.initialize();
-  datetime.initialize();
-  InfluxDBUrl();
-  notifications.initialize();
-  tabbedContent.initialize();
-  v3Wayfinding.initialize();
-  tcDownloads.initialize();
+  const initializers = [
+    modals.initialize,
+    apiLibs.initialize,
+    codeControls.initialize,
+    contentInteractions.initialize,
+    datetime.initialize,
+    InfluxDBUrl,
+    notifications.initialize,
+    tabbedContent.initialize,
+    v3Wayfinding.initialize,
+    tcDownloads.initialize,
+  ];
+  for (const initialize of initializers) {
+    try {
+      initialize();
+    } catch (error) {
+      reportError(error);
+    }
+  }
 }
 
 /**

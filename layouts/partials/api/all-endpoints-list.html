@@ -14,7 +14,7 @@
 {{/* Derive the parent section URL by trimming the last segment from the
      current page's URL. Hugo's `.Parent.RelPermalink` is unreliable for leaf
      bundles under `type: api` sections. */}}
-{{ $urlPath := strings.TrimPrefix "/" (strings.TrimSuffix "/" .RelPermalink) }}
+{{ $urlPath := strings.TrimPrefix "/" (strings.TrimSuffix "/" (partial "site-path.html" .)) }}
 {{ $allSegments := split $urlPath "/" }}
 {{ $segments := first (sub (len $allSegments) 1) $allSegments }}
 {{ $sectionUrl := printf "/%s/" (delimit $segments "/") }}

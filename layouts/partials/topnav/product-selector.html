@@ -1,5 +1,5 @@
 {{ $scratch := newScratch }}
-{{ $productPathData := findRE "[^/]+.*?" .RelPermalink }}
+{{ $productPathData := findRE "[^/]+.*?" (partial "site-path.html" .) }}
 {{ $product := index $productPathData 0 }}
 {{ $version := index $productPathData 1 }}
 {{ $pageRoot := print $product "/" $version }}
@@ -56,7 +56,7 @@ Identify products by their product path. Dictionary schema:
   {{ if not $productEntry }}
     {{ errorf "product-selector: productPath %q has no entry in $productInfo. Add its dict var to the merge on the $productInfo line." .productPath }}
   {{ end }}
-  {{ $defaultAltProductPage := $.context.GetPage ((replaceRE .pageRoot .productPath $.context.Page.RelPermalink) | replaceRE `\/$` "") }}
+  {{ $defaultAltProductPage := $.context.GetPage ((replaceRE .pageRoot .productPath (partial "site-path.html" $.context.Page)) | replaceRE `\/$` "") }}
   {{ $defaultAltProductPageExists := gt (len $defaultAltProductPage.Title) 0 }}
   {{ $productName := index $productEntry 0 }}
   {{ $productAltLinkKey := index $productEntry 1 }}

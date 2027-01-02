@@ -1,6 +1,7 @@
 import process from 'node:process';
 import {
   createSiteServer,
+  PREVIEW_DIRECTORY,
   readCurrentManifest,
   SITE_DIRECTORY,
   SITE_ORIGIN,
@@ -9,7 +10,10 @@ import {
 
 try {
   const manifest = readCurrentManifest(SITE_DIRECTORY, process.cwd());
-  createSiteServer(SITE_DIRECTORY, manifest)
+  createSiteServer(SITE_DIRECTORY, {
+    ...manifest,
+    preview: PREVIEW_DIRECTORY,
+  })
     .on('error', (error) => {
       console.error(`Can't serve the test site: ${error.message}`);
       process.exit(1);

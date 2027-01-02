@@ -2,7 +2,7 @@
 {{ $CloudLink := "/influxdb/cloud/reference/regions/" }}
 {{ $ServerlessLink := "/influxdb3/cloud-serverless/reference/regions/" }}
 {{ $EnterpriseLink := print "/enterprise_influxdb/v1/administration/config-data-nodes/#http-endpoint-settings" }}
-{{ $isInfluxDB := cond (gt (len (findRE `^/influxdb(?:3)*/|^/enterprise_influxdb/` .RelPermalink)) 0) true false }}
+{{ $isInfluxDB := cond (gt (len (findRE `^/influxdb(?:3)*/|^/enterprise_influxdb/` (partial "site-path.html" .))) 0) true false }}
 {{ $isOSS := in .RelPermalink "/influxdb/v" }}
 {{ $isCloud := in .RelPermalink "/influxdb/cloud/" }}
 {{ $isCore := in .RelPermalink "/influxdb3/core/" }}

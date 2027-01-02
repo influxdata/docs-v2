@@ -9,8 +9,10 @@ export type { Locator, Page } from '@playwright/test';
  */
 export const test = base.extend<{
   blockExternalRequests: void;
+  expectedPageErrors: RegExp[];
   failOnPageErrors: void;
 }>({
+  expectedPageErrors: [[], { option: true }],
   blockExternalRequests: [
     async ({ context, baseURL }, use) => {
       const { origin } = new URL(baseURL ?? '');
@@ -23,13 +25,23 @@ export const test = base.extend<{
     { auto: true },
   ],
   failOnPageErrors: [
-    async ({ context }, use) => {
+    async ({ context, expectedPageErrors }, use) => {
       const errors: string[] = [];
       context.on('weberror', (webError) => {
         errors.push(webError.error().stack ?? String(webError.error()));
       });
       await use();
-      expect(errors, 'uncaught page errors').toEqual([]);
+      const expected = (error: string) =>
+        expectedPageErrors.some((pattern) => pattern.test(error));
+      expect(
+        errors.filter((error) => !expected(error)),
+        'uncaught page errors'
+      ).toEqual([]);
+      for (const pattern of expectedPageErrors) {
+        expect(errors, 'expected page error').toContainEqual(
+          expect.stringMatching(pattern)
+        );
+      }
     },
     { auto: true },
   ],

@@ -35,7 +35,7 @@
 
 {{/* Determine product-specific MCP docs URL based on current page path */}}
 {{- $mcpDocsUrl := "" -}}
-{{- $path := .RelPermalink -}}
+{{- $path := partial "site-path.html" . -}}
 {{- if hasPrefix $path "/influxdb3/core/" -}}
   {{- $mcpDocsUrl = "/influxdb3/core/admin/mcp-server/" -}}
 {{- else if hasPrefix $path "/influxdb3/enterprise/" -}}

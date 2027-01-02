@@ -1,4 +1,4 @@
-{{ $productPathData := findRE "[^/]+.*?" .RelPermalink }}
+{{ $productPathData := findRE "[^/]+.*?" (partial "site-path.html" .) }}
 {{ $product := index $productPathData 0 }}
 {{ $version := index $productPathData 1 }}
 

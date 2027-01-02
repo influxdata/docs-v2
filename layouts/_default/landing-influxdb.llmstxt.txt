@@ -13,9 +13,9 @@
 {{- $productDescription := "" -}}
 
 {{- /* Detect product from URL path */ -}}
-{{- if hasPrefix .RelPermalink "/influxdb/cloud/" -}}
+{{- if hasPrefix (partial "site-path.html" .) "/influxdb/cloud/" -}}
   {{- $productKey = "influxdb_cloud" -}}
-{{- else if hasPrefix .RelPermalink "/influxdb/v2" -}}
+{{- else if hasPrefix (partial "site-path.html" .) "/influxdb/v2" -}}
   {{- $productKey = "influxdb" -}}
 {{- end -}}
 

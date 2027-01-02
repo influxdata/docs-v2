@@ -1,7 +1,7 @@
 {{ $inStdlib := and
-  (in .Page.RelPermalink "/flux/v0/stdlib/")
-  (ne .Page.RelPermalink "/flux/v0/stdlib/")
-  (ne .Page.RelPermalink "/flux/v0/stdlib/all-functions/") }}
+  (in (partial "site-path.html" .Page) "/flux/v0/stdlib/")
+  (ne (partial "site-path.html" .Page) "/flux/v0/stdlib/")
+  (ne (partial "site-path.html" .Page) "/flux/v0/stdlib/all-functions/") }}
 
 {{ if $inStdlib }}
 <button

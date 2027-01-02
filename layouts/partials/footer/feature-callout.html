@@ -1,10 +1,10 @@
 {{ $scratch := newScratch }}
-{{ $productPathData := findRE "[^/]+.*?" .RelPermalink }}
+{{ $productPathData := findRE "[^/]+.*?" (partial "site-path.html" .) }}
 {{ $product := index $productPathData 0 }}
 {{ $currentVersion := index $productPathData 1 }}
 {{ $isCloud := eq "influxdb/cloud" (print $product "/" $currentVersion )}}
 {{ $isOSS := in (print $product "/" $currentVersion ) "influxdb/v"}}
-{{ $isHome := eq .RelPermalink "/" }}
+{{ $isHome := eq (partial "site-path.html" .) "/" }}
 
 {{ $scratch.Set "urlCalloutText" "Set your InfluxDB URL" }}
 {{ if $isCloud }}

@@ -13,6 +13,8 @@ import { extname, join, resolve, sep } from 'node:path';
 export const SITE_PORT = 1315;
 export const SITE_ORIGIN = `http://localhost:${SITE_PORT}`;
 export const SITE_DIRECTORY = '.tmp/test-site';
+export const PREVIEW_DIRECTORY = '.tmp/test-site-preview';
+export const PREVIEW_PATH = '/pr-preview/pr-1/';
 export const BUILD_COMMAND = 'yarn build:test-site';
 
 const MANIFEST = '.build-manifest.json';
@@ -115,11 +117,18 @@ function send(response, status, file) {
   createReadStream(file).pipe(response);
 }
 
-/** Serves a built site the way the production host does. */
-export function createSiteServer(site, { markdown = true } = {}) {
-  const root = resolve(site);
+/**
+ * Serves a built site the way the production host does. With `preview`, also
+ * serves that directory at PREVIEW_PATH, the way the preview host does.
+ */
+export function createSiteServer(site, { markdown = true, preview } = {}) {
   return createServer((request, response) => {
-    const path = decodePath(request.url);
+    const requested = decodePath(request.url);
+    const isPreview = preview && requested?.startsWith(PREVIEW_PATH);
+    const root = resolve(isPreview ? preview : site);
+    const path = isPreview
+      ? requested.slice(PREVIEW_PATH.length - 1)
+      : requested;
     const target = path === null ? null : resolve(root, `.${path}`);
     if (!target || (target !== root && !target.startsWith(root + sep))) {
       response.writeHead(400).end('Bad request');
@@ -133,7 +142,7 @@ export function createSiteServer(site, { markdown = true } = {}) {
     }
     const found = statSync(target, { throwIfNoEntry: false });
     if (found?.isDirectory() && !path.endsWith('/')) {
-      response.writeHead(301, { location: `${path}/` }).end();
+      response.writeHead(301, { location: `${requested}/` }).end();
       return;
     }
     const file = found?.isDirectory() ? join(target, 'index.html') : target;

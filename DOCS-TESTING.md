@@ -273,7 +273,8 @@ If you change a source file after a build, Playwright stops and asks you to buil
 If another process uses port 1315, Playwright stops before running tests.
 
 To test without rebuilding, start a development server and set its address.
-Hugo's server doesn't generate Markdown files, so the Markdown tests fail there.
+Hugo's server doesn't generate Markdown files or a preview copy of the site, so the
+Markdown and PR preview tests fail there.
 
 ```bash
 npx hugo server --environment testing --port 1315
@@ -322,6 +323,7 @@ URLs inside fenced code blocks are ignored. List URLs as bare paths or markdown 
 Related files:
 
 - `.github/workflows/pr-preview.yml` — the workflow
+- `.github/workflows/pr-render-check.yml` — fails if a page renders differently in a preview than in production
 - `.github/scripts/parse-pr-urls.js` — URL extractor
 - `.github/scripts/detect-preview-pages.js` — generates the comment's deep links (deployment itself is unconditional)
 

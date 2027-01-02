@@ -5,6 +5,8 @@ import process from 'node:process';
 import { parseArgs } from 'node:util';
 import {
   digestInputs,
+  PREVIEW_DIRECTORY,
+  PREVIEW_PATH,
   SITE_DIRECTORY,
   SITE_ORIGIN,
   writeManifest,
@@ -24,6 +26,7 @@ function run(command, ...args) {
 
 const digest = digestInputs(process.cwd());
 rmSync(SITE_DIRECTORY, { recursive: true, force: true });
+rmSync(PREVIEW_DIRECTORY, { recursive: true, force: true });
 run('bash', '-c', 'cd api-docs && bash generate-api-docs.sh');
 run(
   hugo,
@@ -33,6 +36,24 @@ run(
   `${SITE_ORIGIN}/`,
   '--destination',
   SITE_DIRECTORY
+);
+run(
+  hugo,
+  '--environment',
+  'testing',
+  '--baseURL',
+  `${SITE_ORIGIN}${PREVIEW_PATH}`,
+  '--renderSegments',
+  'landing',
+  '--destination',
+  PREVIEW_DIRECTORY
+);
+run(
+  'node',
+  '.ci/scripts/check-preview-links.mjs',
+  PREVIEW_DIRECTORY,
+  `${SITE_ORIGIN}${PREVIEW_PATH}`,
+  '--rewrite'
 );
 if (!values['skip-markdown']) {
   run('node', 'scripts/build-llm-markdown.js', '--public-dir', SITE_DIRECTORY);
