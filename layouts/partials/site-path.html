@@ -1,0 +1,11 @@
+{{- /*
+  Return a page's path from the site root, such as /influxdb/cloud/.
+
+  .RelPermalink includes the path in baseURL. In a PR preview, that path is
+  /pr-preview/pr-N/, which shifts every path segment. Use this partial to
+  choose a product or version from a path. Use .RelPermalink for links.
+
+  Usage:
+    {{ $segments := findRE "[^/]+.*?" (partial "site-path.html" .) }}
+*/ -}}
+{{- return print "/" (strings.TrimPrefix site.Home.RelPermalink .RelPermalink) -}}
