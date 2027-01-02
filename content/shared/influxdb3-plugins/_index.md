@@ -212,6 +212,7 @@ Before you begin, make sure:
 
 - [Choose your plugin type](#choose-your-plugin-type)
 - [Create your plugin file](#create-your-plugin-file)
+{{% show-in "enterprise" %}}- [Write plugins for a cluster](#write-plugins-for-a-cluster){{% /show-in %}}
 - [Next Steps](#next-steps)
 
 #### Choose your plugin type
@@ -344,6 +345,48 @@ def process_request(influxdb3_local, query_parameters, request_headers, request_
     # Return a response (automatically converted to JSON)
     return {"status": "success", "message": "Request processed"}
 ```
+
+{{% show-in "enterprise" %}}
+#### Write plugins for a cluster
+
+In a cluster with [more than one process node](#run-plugins-in-a-cluster), consecutive runs of a trigger can run on different nodes.
+
+- **Don't keep state on the node**: Don't use [`influxdb3_local.cache`](/influxdb3/enterprise/plugins/python-api-reference/#cache-data), the file system, or Python global variables to pass data between runs.
+  Each process node has its own copy, so a run can see missing or old values.
+  Store the state in a table instead.
+- **Make runs safe to repeat**: If a process node restarts or crashes during a run, the run can start again on another node.
+  Take timestamps from the input, such as `schedule_time` or the `time` of a row, instead of the current time.
+  A repeated run then overwrites the same points instead of adding new ones.
+- **Document how to set up the trigger**: Users can't tell from the trigger options whether your plugin is safe to run on several nodes at once.
+  Tell them the following:
+  - Whether runs can overlap.
+    If they can, tell users to set `--run-asynchronous` so that several process nodes run the plugin at the same time.
+    If they can't, tell users not to set it.
+  - Whether runs are safe to repeat.
+    If they are, tell users to set `--error-behavior retry`.
+  - To set `--node-spec` to one process node.
+
+The following plugin keeps no state on the node and is safe to repeat.
+Its documentation tells users how to set up the trigger:
+
+```python
+"""Count the rows in the `home` table on a schedule.
+
+Trigger setup:
+- Set --node-spec to one process node.
+- Set --run-asynchronous. Runs can overlap because each run writes its own point.
+- Set --error-behavior retry. A repeated run overwrites the same point.
+"""
+
+
+def process_scheduled_call(influxdb3_local, schedule_time, args=None):
+    rows = influxdb3_local.query("SELECT count(*) AS count FROM home")
+    line = LineBuilder("home_count")
+    line.int64_field("count", rows[0]["count"])
+    line.time_ns(int(schedule_time.timestamp()) * 1_000_000_000)
+    influxdb3_local.write(line)
+```
+{{% /show-in %}}
 
 #### Next steps
 
@@ -1342,45 +1385,243 @@ For more security configuration options, see [Configuration options](/influxdb3/
 
 ## Run plugins in a cluster
 
-In a cluster, we recommend running the Processing Engine on a standalone process node: a node started with `--mode=process` and `--plugin-dir`.
-The process node doesn't store writes or answer data queries.
+In a cluster, plugins run on _process nodes_.
+We recommend [standalone process nodes](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/), which run only `process` mode, no matter how many process nodes you use.
+To set up more than one, see [Run multiple process nodes](/influxdb3/enterprise/admin/processing-engine/multiple-process-nodes/).
 
-The process node starts each trigger type differently:
+Every process node has a scheduler, which starts trigger runs, and a worker, which runs plugins.
+`--node-spec` selects the process node whose scheduler starts the trigger's runs.
+It doesn't select the node that runs the plugin.
 
-- **WAL triggers** (`table:` or `all_tables`): The process node reads each ingest node's WAL files from object storage and passes new rows to `process_writes()`.
-- **Schedule triggers** (`every:` or `cron:`): The process node calls `process_scheduled_call()` on the schedule.
-- **Request triggers** (`request:`): The process node serves `/api/v3/engine/<path>` and calls `process_request()` for each request.
+The scheduler sends each run to the next process node in turn, including its own node.
 
-For every trigger type, plugins reach data through other nodes over the internode protocol:
-`influxdb3_local.query()` runs on a query node, and `influxdb3_local.write()` and plugin log messages go to an ingest node.
-Start every ingest node and every query node with `--internode-bind-addr`.
+### Always set `--node-spec` to one process node {#set-node-spec-to-one-process-node}
 
-For the complete setup, see [Configure a standalone process node](/influxdb3/enterprise/admin/processing-engine/standalone-process-node/).
+Always specify `--node-spec`, and always specify a single process node.
+The default, `all`, selects every process node.
 
-### Pin triggers to the process node
+Schedulers work independently.
+They don't coordinate with each other or remove duplicate runs.
+If `--node-spec` selects more than one process node, each selected scheduler starts its own runs for the same event.
 
-Create each trigger on the process node with [`--node-spec nodes:PROCESS_NODE_ID`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/#options).
-Replace `PROCESS_NODE_ID` with the process node's ID:
+For example, a cluster with three process nodes runs a WAL or schedule trigger as follows:
 
-```bash { placeholders="PROCESS_HOST|AUTH_TOKEN|DATABASE_NAME|PROCESS_NODE_ID" }
-influxdb3 create trigger \
-  --host http://PROCESS_HOST:8181 \
-  --token AUTH_TOKEN \
-  --database DATABASE_NAME \
-  --path schedule_rollup.py \
-  --trigger-spec "every:5s" \
-  --node-spec "nodes:PROCESS_NODE_ID" \
-  hourly_rollup
-```
+| `--node-spec`             | Schedulers that start runs | Plugin runs for each write or scheduled time |
+| :------------------------ | :------------------------- | :------------------------------------------- |
+| `nodes:process0`          | `process0`                 | 1                                            |
+| `nodes:process0,process1` | `process0` and `process1`  | 2                                            |
+| `all` (default)           | All three                  | 3                                            |
 
-The default `--node-spec all` selects every process node.
-If you select multiple process nodes, WAL and schedule triggers can run more than once for the same event.
+The following diagrams show how the same cluster runs a WAL trigger when three ingest nodes each receive one write.
+Each color is one write, and each empty square is room for another run in the scheduler's queue.
+
+With `--node-spec nodes:process0`, only the scheduler on `process0` starts runs for the trigger.
+It starts one run for each write and splits the runs across all three process nodes.
+The plugin runs three times, once for each write:
+
+{{% /show-in %}}
+
+{{< show-in "enterprise" >}}
+{{< diagram >}}
+%%{init: {"flowchart": {"rankSpacing": 250, "nodeSpacing": 15}}}%%
+flowchart LR
+  I0["ingest0<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;"]
+  I1["ingest1<br/>&lt;i class='slot orange'&gt;&lt;/i&gt;"]
+  I2["ingest2<br/>&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  S0["Scheduler<br/>on process0<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  S1["Scheduler<br/>on process1<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;"]
+  S2["Scheduler<br/>on process2<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;"]
+  P0["Worker<br/>on process0<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;"]
+  P1["Worker<br/>on process1<br/>&lt;i class='slot orange'&gt;&lt;/i&gt;"]
+  P2["Worker<br/>on process2<br/>&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  I0 --> S0
+  I1 -- writes --> S0
+  I2 --> S0
+  S0 --> P0
+  S0 -- runs --> P1
+  S0 --> P2
+  I1 ~~~ S1
+  I2 ~~~ S2
+  S1 ~~~ P1
+  S2 ~~~ P2
+  linkStyle 0,3 stroke:#0b6fb8 !important,stroke-width:2px
+  linkStyle 1,4 stroke:#c2540a !important,stroke-width:2px
+  linkStyle 2,5 stroke:#0a8763 !important,stroke-width:2px
+{{< /diagram >}}
+{{< /show-in >}}
+
+{{% show-in "enterprise" %}}
+
+With `--node-spec all`, every scheduler starts its own run for each write and splits its runs across all three process nodes.
+The plugin runs nine times, three times for each write:
+
+{{% /show-in %}}
+
+{{< show-in "enterprise" >}}
+{{< diagram >}}
+%%{init: {"flowchart": {"rankSpacing": 250, "nodeSpacing": 15}}}%%
+flowchart LR
+  I0["ingest0<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;"]
+  I1["ingest1<br/>&lt;i class='slot orange'&gt;&lt;/i&gt;"]
+  I2["ingest2<br/>&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  S0["Scheduler<br/>on process0<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  S1["Scheduler<br/>on process1<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  S2["Scheduler<br/>on process2<br/>&lt;i class=slot&gt;&lt;/i&gt;&lt;i class=slot&gt;&lt;/i&gt;&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  P0["Worker<br/>on process0<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  P1["Worker<br/>on process1<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  P2["Worker<br/>on process2<br/>&lt;i class='slot blue'&gt;&lt;/i&gt;&lt;i class='slot orange'&gt;&lt;/i&gt;&lt;i class='slot green'&gt;&lt;/i&gt;"]
+  I0 --> S0
+  I0 --> S1
+  I0 --> S2
+  I1 --> S0
+  I1 -- writes --> S1
+  I1 --> S2
+  I2 --> S0
+  I2 --> S1
+  I2 --> S2
+  S0 --> P0
+  S0 --> P1
+  S0 --> P2
+  S1 --> P0
+  S1 -- runs --> P1
+  S1 --> P2
+  S2 --> P0
+  S2 --> P1
+  S2 --> P2
+  linkStyle 0,1,2,9,14,16 stroke:#0b6fb8 !important,stroke-width:2px
+  linkStyle 3,4,5,10,12,17 stroke:#c2540a !important,stroke-width:2px
+  linkStyle 6,7,8,11,13,15 stroke:#0a8763 !important,stroke-width:2px
+{{< /diagram >}}
+{{< /show-in >}}
+
+{{% show-in "enterprise" %}}
+
+The effect depends on the trigger type:
+
+| Trigger type | One process node | `all` or several process nodes |
+| :----------- | :--------------- | :----------------------------- |
+| **WAL**      | The scheduler reads the writes from every ingest node and splits the runs across the process nodes. The plugin processes each write once. | Every selected scheduler reads the writes from every ingest node. The plugin processes each write once for each selected node. |
+| **Schedule** | The plugin runs once at each scheduled time. Consecutive runs can use different process nodes. | The plugin runs once for each selected node at each scheduled time. |
+| **Request**  | Only the selected node accepts calls. The plugin runs once for each call, on any process node. | Every selected node accepts calls. The plugin still runs once for each call, on any process node. |
+
+One scheduler is enough to use every process node, so selecting more nodes doesn't make a trigger faster.
+If the selected node is down, no other scheduler takes over, and the trigger doesn't run until the node is back.
 
 ### Route requests to the right node
 
-- Send `/api/v3/engine/<path>` requests for request triggers to the process node.
-  Other nodes return `404` or `405`.
-- Connect external query tools, such as Grafana, to query nodes, for example `https://query.example.com:8181`.
-- Send writes to ingest nodes.
+| Request                                          | Send it to                                   |
+| :----------------------------------------------- | :------------------------------------------- |
+| Create a trigger                                 | Any process node that has the plugin         |
+| Call a request trigger (`/api/v3/engine/<path>`) | The process node in the trigger's `--node-spec` |
+| Enable, disable, or delete a trigger             | Any node                                     |
+| Upload or update a plugin file                   | Every process node                           |
+| Update a `gh:` plugin                            | Any process node                             |
+| Install a Python package                         | Every process node                           |
+| Test a plugin                                    | Any process node                             |
+| Query data or plugin logs                        | Any query node                               |
+| Write data                                       | Any ingest node                              |
+
+If you call a request trigger on another process node, it returns `404`.
+Nodes that don't run the Processing Engine return `405`.
+
+<span id="pin-triggers-to-the-process-node"></span>
+
+### Create a trigger in a cluster
+
+1. Make sure that every process node has the plugin:
+
+   - **[`gh:` plugins](#option-2-reference-plugins-directly-from-github)**: Each process node downloads the plugin, so you don't upload anything.
+   - **Other plugin files**: [Upload the file](#upload-a-plugin-using-the-http-api) to every process node.
+     `influxdb3 create trigger --upload` and `influxdb3 update trigger --path` change only the node that receives the request.
+
+2. [Install the plugin's Python packages](#install-packages-in-a-cluster) on every process node.
+
+3. Create the trigger on any process node that has the plugin.
+   Always set [`--node-spec`](/influxdb3/enterprise/reference/cli/influxdb3/create/trigger/#options) to `nodes:` followed by the ID of one process node:
+
+   ```bash { placeholders="PROCESS_HOST|AUTH_TOKEN|DATABASE_NAME|PROCESS_NODE_ID" }
+   influxdb3 create trigger \
+     --host http://PROCESS_HOST:8181 \
+     --token AUTH_TOKEN \
+     --database DATABASE_NAME \
+     --path schedule_rollup.py \
+     --trigger-spec "every:5s" \
+     --node-spec "nodes:PROCESS_NODE_ID" \
+     --error-behavior retry \
+     hourly_rollup
+   ```
+
+Replace the following:
+
+- {{% code-placeholder-key %}}`PROCESS_HOST`{{% /code-placeholder-key %}}: the host name or IP address of a process node that has the plugin
+- {{% code-placeholder-key %}}`AUTH_TOKEN`{{% /code-placeholder-key %}}: your {{% token-link "database" %}}
+- {{% code-placeholder-key %}}`DATABASE_NAME`{{% /code-placeholder-key %}}: the name of the database
+- {{% code-placeholder-key %}}`PROCESS_NODE_ID`{{% /code-placeholder-key %}}: the node ID of the process node whose scheduler starts the runs
+
+You can't change a trigger's `--node-spec`.
+To select another process node, delete the trigger and create it again.
+
+#### Choose synchronous or asynchronous runs
+
+[Control trigger execution](#control-trigger-execution) with `--run-asynchronous`:
+
+- **Synchronous** (default): Only one run of the trigger is in progress at a time across all process nodes.
+  Consecutive runs can use different nodes, but adding process nodes doesn't make the trigger faster.
+- **Asynchronous** (`--run-asynchronous`): Several process nodes can run the trigger at the same time.
+  Runs can overlap and finish out of order.
+
+Use `--run-asynchronous` only if the plugin's documentation says that runs can overlap.
+If `--node-spec` selects more than one process node, runs can overlap even without `--run-asynchronous`.
+
+#### Choose the error behavior
+
+If a run fails because a process node restarts, crashes, or doesn't have a package, the trigger's [error behavior](#configure-error-handling-for-a-trigger) decides what happens:
+
+- `retry`: The run starts again, usually on another process node.
+  Use it for triggers that must process every write or scheduled time.
+  Check that the plugin is safe to run more than once.
+- `log` (default): The run doesn't start again, so the plugin doesn't process that write or scheduled time.
+- `disable`: The trigger can become disabled when a process node restarts, even if the plugin has no errors.
+
+### Install packages in a cluster
+
+Each process node has its own Python environment, and any process node can run your trigger.
+[Install each package](#manage-plugin-dependencies) on every process node.
+
+If some runs fail with `ModuleNotFoundError`, a process node doesn't have the package.
+
+### Update a plugin in a cluster
+
+- **`gh:` plugins**: [Update the trigger](/influxdb3/enterprise/reference/cli/influxdb3/update/trigger/#update-a-gh-trigger) once, on any process node.
+  Every process node downloads the new version before its next run.
+- **Other plugin files**: [Upload the new file](#update-a-plugin-using-the-http-api) to every process node.
+  Until you finish, some runs use the old version.
+
+### Create tables and columns before you write to them
+
+A WAL trigger can miss data when a write adds a table or a column:
+
+- **New table**: In a cluster with more than one process node, the first run for the table can fail.
+  `--error-behavior retry` doesn't start this run again.
+- **New column**: The plugin can receive the first rows without the new column.
+  No error is logged.
+
+The database stores all the data.
+Only the plugin's input is incomplete.
+
+If your plugin needs every row and column, create the table and its columns with [`influxdb3 create table`](/influxdb3/enterprise/reference/cli/influxdb3/create/table/).
+Then wait for the next [catalog sync](/influxdb3/enterprise/reference/config-options/#catalog-sync-interval) (default `1s`) before you write data.
+
+### Find plugin errors in a cluster
+
+Query [`system.processing_engine_logs`](/influxdb3/enterprise/admin/query-system-data/#query-trigger-logs) on a query node.
+The `node_id` column shows the process node that ran the plugin.
+
+If a run has a `starting execution` message but no `finished execution` message, it's still running or it failed.
+The table doesn't include the error.
+To get the error, do one of the following:
+
+- **Request triggers**: Read the response to your request.
+- **Other triggers**: Run the plugin with [`influxdb3 test`](/influxdb3/enterprise/reference/cli/influxdb3/test/) on a process node, or ask your operator for the lines that contain `trigger execution failed` in the log of the process node in the trigger's `--node-spec`.
 
 {{% /show-in %}}
