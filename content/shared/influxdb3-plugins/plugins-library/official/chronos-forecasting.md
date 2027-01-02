@@ -55,6 +55,10 @@ request with the forecast.
    ```
    A running server keeps the packages it has already loaded, so restart InfluxDB after installing or upgrading them.
 
+When you upgrade from Chronos Forecasting 1.3 to 1.4, the default model changes from
+`amazon/chronos-bolt-tiny` to `amazon/chronos-3-mini`. To keep the previous model, set `model`
+to `amazon/chronos-bolt-tiny` in the trigger configuration or in the HTTP request.
+
 ### Plugin metadata
 
 This plugin includes a JSON metadata schema in its docstring that defines supported trigger types and configuration
@@ -416,6 +420,7 @@ A series without enough history carries its own error instead of a forecast.
 | `results[].notes`                     | With notes enabled: `applied` and `skipped` notes; see [Notes](#notes)                                                       |
 | `results[].status`, `code`, `message` | Instead of a forecast, when the series cannot be forecast (`too_few_points`)                                                 |
 | `notes_warnings`                      | With notes enabled and something to report: run-level warnings; see [Notes](#notes)                                          |
+| `notes_issues`                        | Together with `notes_warnings`: the same warnings with codes; see [Notes result](#result)                                    |
 
 The forecast starts one step after the last history point.
 
@@ -463,8 +468,10 @@ Each successful result then carries `backtest`:
   A share close to the level means the intervals are calibrated.
 - `mae`: the mean absolute difference between the central forecast and the measured points, in the field's units.
 
-`backtest` is `null` when fewer than 10 points precede the held-out ones, or none of these is measured; the forecast
-itself is the same as without the check.
+`backtest` is `null` when fewer than 10 points precede the held-out ones, or none of these is measured; the forecast is
+still returned.
+With N up to the horizon, the check does not change the forecast. With a larger N, the model call covers N steps, and
+the forecast of a Chronos-2 or Chronos-3 model can differ slightly from the one without the check.
 The check reads N more points per series and takes about one more forecast per series.
 With N equal to the horizon, it measures accuracy over the same distance as the forecast; a small N gives a noisy
 estimate.
@@ -485,6 +492,9 @@ A request that fails as a whole answers with an HTTP error status and a JSON bod
 |---------------------|-------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `bad_request`       | `400` | Unknown or invalid parameter, unknown measurement, field or database, a query that does not plan, too many forecasts or forecast points, a series mixing tag sets without `sampling_interval`, a history outside the years 1 to 9999 |
 | `model_unavailable` | `503` | The model failed to download or load, or the notes model failed to load while a body note applies                                                                                                                                    |
+| `packages_missing`  | `500` | chronos-forecasting is not installed, or its version is not supported                                                                                                                                                                |
+| `restart_needed`    | `500` | The packages do not import: they were installed or upgraded after InfluxDB started, or the plugin cannot tell                                                                                                                        |
+| `packages_broken`   | `500` | The packages do not import although InfluxDB started after the last install; told apart on Linux only                                                                                                                                |
 | `internal`          | `500` | A query, the inference or the write failed, or a forecast row cannot be built                                                                                                                                                        |
 | `too_few_points`    | —     | Per series, in `results`, with the request still `200`                                                                                                                                                                               |
 
@@ -492,6 +502,15 @@ A request that fails as a whole answers with an HTTP error status and a JSON bod
 invalid or contradicts another, and body notes sent with a model or a call length that cannot take them; see
 [Notes](#notes).
 
+Packages that do not import answer with the import error and what to do:
+
+```json
+{
+  "status": "error",
+  "code": "restart_needed",
+  "message": "ImportError: cannot import name 'Chronos3Pipeline' from 'chronos'; chronos-forecasting 3.0.0 is installed: restart InfluxDB if packages were installed or upgraded while it was running"
+}
+```
 The plugin logs a `bad_request` at `WARN` and the other codes at `ERROR`.
 
 ## Notes
@@ -694,7 +713,7 @@ body notes have the same key.
 A run reports at most 20 invalid table notes one by one; the rest are counted in one line, such as
 `and 5 more invalid notes in 'forecast_notes'`. `notes_warnings` counts the rows that break a rule. The log also
 counts table notes refused for a series, against its data or for contradicting another note, once per series.
-The `skipped` list of a series is not capped.
+`notes_issues` lists every row that breaks a rule, and the `skipped` list of a series is not capped.
 
 ### Notes with other models and long horizons
 
@@ -713,10 +732,14 @@ When the notes model does not load, which is Qwen3 (see [Cost](#cost-and-offline
 ### Result
 
 - The HTTP response of a series has `notes`: `applied`, the notes the model was told about, and `skipped`, the notes
-  that were not, each with a `reason`.
+  that were not, each with a `reason` and its `code`.
   A note is shown as its `time`, `kind` and `direction`; a `limit` without `time` shows `null`.
+  Its `note` holds the [key](#notes-in-the-request-body) of the note: `time_ns` (the time in nanoseconds, as a string, or
+  `null`), `source_database`, `source_measurement`, `field`, `kind`, `direction` and `tags`.
   `notes_warnings` in the response lists the warnings of the run: an unreadable table, table notes that break a rule,
   notes that need `source_database`, the notes model that did not load.
+  `notes_issues` lists the same warnings as objects with `code`, `message` and `note`, the key of the note for
+  `invalid_note` and `null` for the other codes.
 - A scheduled trigger returns no response: it logs the warnings and the notes that break a rule at `WARN`.
 - The rows the forecast writes carry the integer field `notes`, the number of applied notes of the series, when notes
   are enabled in the run (`notes_table` set or `notes` in the request); otherwise the field is not written.
@@ -726,6 +749,91 @@ When the notes model does not load, which is Qwen3 (see [Cost](#cost-and-offline
   A note about an event inside the held-out stretch becomes a note about the future for the backtest; a note that does
   not hold at the cut is left out of the backtest.
 
+| `code` in `skipped`  | When                                                                               |
+|----------------------|------------------------------------------------------------------------------------|
+| `invalid`            | The note contradicts the data of the series                                        |
+| `contradiction`      | The note contradicts another note                                                  |
+| `too_little_history` | The series has fewer than 8 observed points                                        |
+| `notes_model_failed` | The notes model did not load                                                       |
+| `outside_window`     | A note of the request lies wholly outside the history and the forecast             |
+| `not_applicable`     | Any other [inapplicable](#skipped-and-refused-notes) note                          |
+
+| `code` in `notes_issues`  | When                                                                          |
+|---------------------------|-------------------------------------------------------------------------------|
+| `table_not_found`         | The notes table does not exist                                                |
+| `table_unreadable`        | The notes table could not be read                                             |
+| `too_many_notes`          | The table holds more than 10,000 notes; only the newest are read              |
+| `invalid_note`            | A row of the table breaks a rule                                              |
+| `source_database_missing` | Notes name a `source_database` and the setting is not set                     |
+| `model_not_supported`     | The model is not a Chronos-3 model                                            |
+| `horizon_too_long`        | The horizon, or the model call with `backtest_points`, is over 1024 points    |
+| `notes_model_failed`      | The notes model did not load                                                  |
+
+A response where one table note is skipped and one table row breaks a rule, with the other fields left out:
+
+```json
+{
+  "status": "ok",
+  "results": [
+    {
+      "field": "usage",
+      "tags": {"host": "web-1"},
+      "notes": {
+        "applied": [],
+        "skipped": [
+          {
+            "time": "2026-01-15T02:00:00+00:00",
+            "kind": "shift",
+            "direction": "up",
+            "reason": "direction: up, but value 50 is below the recent level 103",
+            "code": "invalid",
+            "note": {
+              "time_ns": "1768442400000000000",
+              "source_database": null,
+              "source_measurement": "cpu",
+              "field": "usage",
+              "kind": "shift",
+              "direction": "up",
+              "tags": {"host": "web-1"}
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "notes_warnings": [
+    "note {'time': '2026-01-15T04:00:00+00:00', 'kind': 'shift', 'direction': 'sideways'} in 'forecast_notes': direction: expected one of up, down, got 'sideways'"
+  ],
+  "notes_issues": [
+    {
+      "code": "invalid_note",
+      "message": "note {'time': '2026-01-15T04:00:00+00:00', 'kind': 'shift', 'direction': 'sideways'} in 'forecast_notes': direction: expected one of up, down, got 'sideways'",
+      "note": {
+        "time_ns": "1768449600000000000",
+        "source_database": null,
+        "source_measurement": null,
+        "field": null,
+        "kind": "shift",
+        "direction": "sideways",
+        "tags": {"host": "web-1"}
+      }
+    }
+  ]
+}
+```
+An issue that is not about one note has `"note": null`:
+
+```json
+{
+  "notes_issues": [
+    {
+      "code": "model_not_supported",
+      "message": "notes need a Chronos-3 model, got 'amazon/chronos-2'; forecasting without notes",
+      "note": null
+    }
+  ]
+}
+```
 ### Notes examples
 
 A table row, in line protocol, for a shift down to 0 on host `web-1` from 2026-01-15 02:00 UTC to 06:00 UTC:
@@ -769,7 +877,20 @@ Expected output for host `web-1`: the limit applies and the table's shift is can
 {
   "notes": {
     "applied": [
-      {"time": "2026-01-15T03:00:00+00:00", "kind": "limit", "direction": "up"}
+      {
+        "time": "2026-01-15T03:00:00+00:00",
+        "kind": "limit",
+        "direction": "up",
+        "note": {
+          "time_ns": "1768446000000000000",
+          "source_database": null,
+          "source_measurement": null,
+          "field": null,
+          "kind": "limit",
+          "direction": "up",
+          "tags": {}
+        }
+      }
     ],
     "skipped": []
   }
@@ -1018,11 +1139,10 @@ These are no-ops when running outside Docker with a normal user environment.
 
 **`ModuleNotFoundError` or `ImportError` from `torch` or `chronos`**
 
-- The run stops before reading any data with the `internal` error code; the plugin log and the HTTP response name
-  the import error and what to do.
-- With chronos-forecasting 3 installed, restart InfluxDB: the server still runs the packages it loaded before the
-  install or upgrade.
-- Otherwise, install the packages from [Installation steps](#installation-steps) and restart InfluxDB.
+- The run stops before reading any data; the plugin log and the HTTP response carry the code and the import error.
+- `restart_needed`: restart InfluxDB; the server still runs the packages it loaded before the install or upgrade.
+- `packages_missing`: install the packages from [Installation steps](#installation-steps) and restart InfluxDB.
+- `packages_broken`: a restart does not help; reinstall the package the import error names, then restart InfluxDB.
 
 **`model_unavailable`**
 
