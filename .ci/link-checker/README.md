@@ -1,11 +1,12 @@
 # Link-checker binary integrity
 
-`pr-link-check.yml` verifies the downloaded Linux binary against
+The [setup-link-checker action](../../.github/actions/setup-link-checker/action.yml)
+verifies the downloaded Linux binary against
 `link-checker-linux-x86_64.sha256` before making it executable.
 The expected digest is committed so replacing a release asset cannot silently
 change the binary CI runs.
 
-When updating the release version in `.github/workflows/pr-link-check.yml`:
+When updating the release version in the action:
 
 1. Download `link-checker-linux-x86_64` and `checksums.txt` from that release.
 2. Compute the binary's SHA-256 and compare it with the Linux entry in

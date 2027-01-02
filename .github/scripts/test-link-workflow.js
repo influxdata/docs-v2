@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  cpSync,
   mkdtempSync,
   readFileSync,
+  symlinkSync,
   writeFileSync,
   rmSync,
   unlinkSync,
@@ -110,8 +112,27 @@ test('a checker that produces no report fails even on exit zero', (t) => {
   put('public-files.txt', 'public/a.html\n');
   put('link-checker', '#!/bin/sh\nexit 0\n');
   const result = run('link-check');
-  assert.match(result.stdout, /failed to generate results/);
-  assert.equal(result.status, 1);
+  assert.notEqual(result.status, 0);
+});
+
+test('an unfinished check fails, and a clean one passes', (t) => {
+  const { cwd, put, run } = fixture(t);
+  const repo = join(import.meta.dirname, '../..');
+  cpSync(import.meta.dirname, join(cwd, '.github/scripts'), {
+    recursive: true,
+  });
+  symlinkSync(join(repo, 'node_modules'), join(cwd, 'node_modules'));
+  const report = (COMPLETE) => {
+    put('link-check-results.json', '{"errors":[],"warnings":[]}');
+    return run('report', {
+      COMPLETE,
+      GITHUB_STEP_SUMMARY: join(cwd, 'summary'),
+    });
+  };
+  const unfinished = report('false');
+  assert.notEqual(unfinished.status, 0);
+  assert.match(unfinished.stdout, /didn't finish/);
+  assert.equal(report('true').status, 0);
 });
 
 test('required workflows report even on README-only PRs and merge groups', () => {

@@ -67,7 +67,7 @@ LEFTHOOK=0 git push
 ### CI checks on every PR
 
 - **Prose lint** (`.github/workflows/pr-prose-lint.yml`) — annotates style findings; never blocks merge
-- **Link checker** (`.github/workflows/pr-link-check.yml`) — checks changed pages
+- **Link checker** (`.github/workflows/pr-link-check.yml`) — fails for links that the pull request breaks on changed pages
 - **Codeblock lint** (`.github/workflows/test.yml`) — parse/compile check; JSON/YAML/TOML failures block merge
 - **Render regression** (`.github/workflows/pr-render-check.yml`) — checks for whitespace-escaped code blocks
 - **AI artifacts** (`.github/workflows/pr-ai-artifacts-check.yml`) — builds and verifies Markdown twins and JSON-LD `@id` references
@@ -218,7 +218,16 @@ link-checker check \
   public/influxdb3/core/get-started/
 ```
 
-Local checks resolve relative links to the local filesystem. CI checks resolve them to the production site.
+### Links that were already broken
+
+A pull request fails only for the links that it breaks on the pages that it changes:
+
+- It adds a link that doesn't work.
+- It removes or renames the page or heading that a link points to.
+
+CI ignores links that are also broken on the base branch.
+Each week, `.github/workflows/link-report.yml` checks the whole site and lists the broken links in an open issue that has the `area:links` label.
+To update the list sooner, run the **Weekly link report** workflow from the Actions page.
 
 ## Prose Linting
 

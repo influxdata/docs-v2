@@ -9,10 +9,8 @@ body:
       value: |
         ## About this template
 
-        Report a broken link so it can be tracked and fixed. Open issues with
-        this label are matched by the PR link checker: a broken URL that
-        appears in an open `area:links` issue is downgraded to a warning so
-        it stops blocking unrelated pull requests.
+        Report a broken link so that we can fix it. A weekly check also lists
+        broken links in an open issue that has the `area:links` label.
 
   - type: input
     id: broken-url
