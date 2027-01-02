@@ -102,7 +102,14 @@ test('a new broken link adds a comment, and a fix updates it', async () => {
   assert.equal(first.calls[0][0], 'create');
   assert.equal(first.calls[0][1].issue_number, 7);
 
-  const second = fakeGitHub([{ id: 3, body: first.calls[0][1].body }]);
+  const second = fakeGitHub([
+    { id: 2, user: { login: 'someone' }, body: COMMENT_MARKER },
+    {
+      id: 3,
+      user: { login: 'github-actions[bot]' },
+      body: first.calls[0][1].body,
+    },
+  ]);
   await updateComment(second, context, { errors: [] });
   const [name, { comment_id, body }] = second.calls[0];
   assert.deepEqual([name, comment_id], ['update', 3]);

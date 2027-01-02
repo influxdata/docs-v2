@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { countMissingPages, dropRedirects } from './link-check-classify.js';
 import {
   escapeTableCell,
+  isOwnPost,
   linksToFix,
   loadResults,
 } from './link-check-comment.js';
@@ -75,7 +76,12 @@ export async function publishReport(github, context, links, options) {
     state: 'open',
     per_page: 100,
   });
-  const existing = issues.find(({ body }) => body?.includes(REPORT_MARKER));
+  const existing = issues.find(
+    (issue) =>
+      !issue.pull_request &&
+      isOwnPost(issue) &&
+      issue.body?.includes(REPORT_MARKER)
+  );
   if (links.length === 0 && !existing) return;
   const body = renderWeeklyReport(links, options);
   if (!existing) {

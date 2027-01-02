@@ -20,6 +20,11 @@ const workflow = yaml.load(
     'utf8'
   )
 );
+const linkCheck = workflow.jobs['link-check'];
+// GitHub sets pipefail only if the workflow names the shell.
+const shellFlags =
+  linkCheck.defaults?.run?.shell === 'bash' ? ['-eo', 'pipefail'] : ['-e'];
+
 function fixture(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'docs-links-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -28,9 +33,7 @@ function fixture(t) {
   const git = (...args) =>
     execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
   const run = (id, env = {}) => {
-    const script = workflow.jobs['link-check'].steps.find(
-      (step) => step.id === id
-    ).run;
+    const script = linkCheck.steps.find((step) => step.id === id).run;
     const expanded = script.replace(
       /\$\{\{\s*([^}]*?)\s*\}\}/g,
       (_, key) =>
@@ -42,7 +45,7 @@ function fixture(t) {
           'steps.mapping.outputs.public-files': 'public/a.html',
         })[key] ?? ''
     );
-    return spawnSync('bash', ['-eo', 'pipefail', '-c', expanded], {
+    return spawnSync('bash', [...shellFlags, '-c', expanded], {
       cwd,
       encoding: 'utf8',
       env: {
@@ -115,15 +118,15 @@ test('a checker that produces no report fails even on exit zero', (t) => {
   assert.notEqual(result.status, 0);
 });
 
-test('an unfinished check fails, and a clean one passes', (t) => {
+test('unfinished checks and broken links fail, and a clean check passes', (t) => {
   const { cwd, put, run } = fixture(t);
   const repo = join(import.meta.dirname, '../..');
   cpSync(import.meta.dirname, join(cwd, '.github/scripts'), {
     recursive: true,
   });
   symlinkSync(join(repo, 'node_modules'), join(cwd, 'node_modules'));
-  const report = (COMPLETE) => {
-    put('link-check-results.json', '{"errors":[],"warnings":[]}');
+  const report = (COMPLETE, errors = []) => {
+    put('link-check-results.json', JSON.stringify({ errors, warnings: [] }));
     return run('report', {
       COMPLETE,
       GITHUB_STEP_SUMMARY: join(cwd, 'summary'),
@@ -133,6 +136,8 @@ test('an unfinished check fails, and a clean one passes', (t) => {
   assert.notEqual(unfinished.status, 0);
   assert.match(unfinished.stdout, /didn't finish/);
   assert.equal(report('true').status, 0);
+  const broken = { url: '#old', error: 'Fragment not found: #old', file: 'a' };
+  assert.notEqual(report('true', [broken]).status, 0);
 });
 
 test('required workflows report even on README-only PRs and merge groups', () => {

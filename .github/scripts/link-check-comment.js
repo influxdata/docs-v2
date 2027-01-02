@@ -101,6 +101,11 @@ export function renderReport(results, { runUrl, locate } = {}) {
   ].join('\n');
 }
 
+/** Anyone can copy the marker, so check who posted it. */
+export function isOwnPost({ user }) {
+  return user?.login === 'github-actions[bot]';
+}
+
 /** Comments only if the author has something to fix, then keeps it current. */
 export async function updateComment(github, context, results, runUrl) {
   const issue = {
@@ -112,7 +117,9 @@ export async function updateComment(github, context, results, runUrl) {
     ...issue,
     per_page: 100,
   });
-  const existing = comments.find(({ body }) => body?.includes(COMMENT_MARKER));
+  const existing = comments.find(
+    (comment) => isOwnPost(comment) && comment.body?.includes(COMMENT_MARKER)
+  );
   if (!existing && results?.errors.length === 0) return;
   const body = `${COMMENT_MARKER}\n## 🔗 Link check\n\n${renderReport(results, { runUrl })}`;
   if (existing) {

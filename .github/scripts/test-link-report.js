@@ -9,6 +9,7 @@ import {
 
 const options = { runUrl: 'https://run.example', date: '2027-01-04' };
 const context = { repo: { owner: 'o', repo: 'r' } };
+const bot = { login: 'github-actions[bot]' };
 const link = (file, target) => ({
   file,
   target,
@@ -70,7 +71,9 @@ test('the first report opens an issue', async () => {
 test('later reports update the same issue, and close it when all links work', async () => {
   const issues = [
     { number: 1, body: 'Another link issue' },
-    { number: 2, body: `${REPORT_MARKER}\n` },
+    { number: 3, user: { login: 'someone' }, body: REPORT_MARKER },
+    { number: 4, user: bot, body: REPORT_MARKER, pull_request: {} },
+    { number: 2, user: bot, body: `${REPORT_MARKER}\n` },
   ];
   const broken = fakeGitHub(issues);
   await publishReport(broken, context, links, options);

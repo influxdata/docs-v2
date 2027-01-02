@@ -12,6 +12,10 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    defaults:
+      run:
+        # Sets pipefail, so a pipe can't hide a failed command.
+        shell: bash
 
     steps:
       - name: Checkout repository
